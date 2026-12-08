@@ -1,0 +1,9 @@
+[project]
+name = "rag-search-labs"
+version = "0.1.0"
+description = "Elasticsearch로 배우는 RAG 검색 — 실습 코드"
+requires-python = ">=3.12"
+dependencies = [
+    "elasticsearch>=8.19,<8.20",
+    "python-dotenv>=1.0",
+]
