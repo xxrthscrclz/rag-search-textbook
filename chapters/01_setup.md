@@ -180,9 +180,10 @@ git config --global user.email "YOUR-EMAIL@example.com"
 
 ### 내려받기(clone)와 로그인
 
-실습 폴더로 이동한 뒤 복사한 주소로 저장소를 내려받습니다. 경로와 주소는 자신의 것으로 바꿉니다.
+실습 폴더를 만들어 이동한 뒤, 복사한 주소로 저장소를 내려받습니다. 주소는 자신의 것으로 바꿉니다. 폴더가 이미 있다는 메시지가 나오면 무시하고 다음 줄을 실행합니다.
 
 ```bat Windows
+mkdir C:\workspace
 cd /d C:\workspace
 git clone https://github.com/YOUR-GITHUB-USERNAME/es-rag-practice.git
 ```
@@ -235,6 +236,7 @@ cd /d C:\workspace
 git clone https://github.com/xxrthscrclz/rag-search-textbook.git
 cd rag-search-textbook
 uv sync
+code .
 ```
 
 ```bash macOS
@@ -242,9 +244,10 @@ cd ~/workspace
 git clone https://github.com/xxrthscrclz/rag-search-textbook.git
 cd rag-search-textbook
 uv sync
+code .
 ```
 
-`uv sync`는 저장소의 `pyproject.toml`을 읽어 Python 3.12 환경(`.venv` 폴더)을 만들고 필요한 패키지를 설치합니다. 이후 실습 명령은 모두 **`rag-search-textbook` 폴더 안에서** 실행합니다.
+`uv sync`는 저장소의 `pyproject.toml`을 읽어 Python 3.12 환경(`.venv` 폴더)을 만들고 필요한 패키지를 설치합니다. 마지막 `code .`은 교재 저장소를 VS Code로 엽니다. 이후 실습 명령은 모두 **`rag-search-textbook` 폴더 안에서**, 이 VS Code 창의 터미널로 실행합니다.
 
 ```text
 rag-search-textbook/
@@ -307,12 +310,15 @@ Python 개발 환경 준비 완료!
 
 | 운영체제 | 고를 파일 | 압축을 풀 위치(예시) |
 | --- | --- | --- |
-| Windows | **WINDOWS** | `C:\elk\elasticsearch-8.19.21`, `C:\elk\kibana-8.19.21` |
-| macOS (M1 이후) | **MACOS AARCH64** | `~/elk/elasticsearch-8.19.21`, `~/elk/kibana-8.19.21` |
-| macOS (Intel) | **MACOS X86_64** | 위와 같음 |
+| Windows | **Windows** | `C:\elk\elasticsearch-8.19.21`, `C:\elk\kibana-8.19.21` |
+| macOS (M1 이후) | **macOS aarch64** | `~/elk/elasticsearch-8.19.21`, `~/elk/kibana-8.19.21` |
+| macOS (Intel) | **macOS x86_64** | 위와 같음 |
 
 > [!IMPORTANT]
 > 표의 경로는 예시입니다. 다른 곳에 압축을 풀었다면 이후 명령의 경로를 자신의 실제 경로로 바꿉니다. Windows에서는 경로에 한글이나 공백이 없는 곳을 고르세요.
+
+> [!WARNING]
+> Windows 탐색기의 **압축 풀기**는 기본으로 ZIP 이름의 폴더를 하나 더 만들어 `C:\elk\elasticsearch-8.19.21-windows-x86_64\elasticsearch-8.19.21`처럼 풀립니다. 압축 풀 위치를 `C:\elk`로 고쳐서 풀거나, 풀린 뒤 안쪽 `elasticsearch-8.19.21` 폴더를 `C:\elk` 바로 아래로 옮기세요. `bin` 폴더가 `C:\elk\elasticsearch-8.19.21\bin`에 있으면 맞습니다.
 
 > [!NOTE]
 > macOS에서 실행할 때 「개발자를 확인할 수 없기 때문에 열 수 없습니다」라는 창이 뜨면, 브라우저로 받은 파일에 붙는 격리 표시를 지웁니다.
@@ -355,7 +361,7 @@ cd ~/elk/elasticsearch-8.19.21
   <Kibana 등록 토큰>
 ```
 
-macOS에서는 `->` 대신 ✅, ℹ️ 같은 기호로 표시되지만 내용은 같습니다.
+macOS에서는 `->` 대신 ✅, ℹ️ 같은 기호로 표시되지만 내용은 같습니다. 그 아래에 다른 노드를 클러스터에 붙이는 안내(`Configure other nodes to join this cluster`)가 이어질 수 있는데, 이 교재는 노드 하나만 쓰므로 넘어갑니다.
 
 이 중 **`elastic` 비밀번호**와 **Kibana 등록 토큰(enrollment token)**을 바로 복사해 메모장에 붙여 둡니다. 인증서 지문은 이 교재에서 쓰지 않지만 함께 보관해 두면 좋습니다.
 
@@ -534,7 +540,7 @@ Elasticsearch 연결 성공
 
 ## 직접 해보기
 
-1. `hello.py`를 고쳐 자신의 이름을 담은 변수 `name`을 만들고 `"{name}님, 환경 준비 완료!"`를 출력해 보세요. 디버거로 `name` 값이 어떻게 보이는지 확인합니다.
+1. `hello.py`를 고쳐 자신의 이름을 담은 변수 `name`을 만들고 `홍길동님, 환경 준비 완료!`처럼 출력해 보세요. 문자열 앞에 `f`를 붙이면 `f"{name}님, …"`처럼 변수를 끼워 넣을 수 있습니다. 디버거로 `name` 값이 어떻게 보이는지 확인합니다.
 2. Kibana Dev Tools에서 `GET /_cluster/health`를 실행하고 `status` 값을 확인해 보세요.
 3. `check_es.py` 끝에 코드를 더해, 2번에서 본 클러스터 상태(`status`)를 Python에서도 출력해 보세요. Python 클라이언트에서는 `es.cluster.health()`를 씁니다.
 
