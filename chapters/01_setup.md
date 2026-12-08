@@ -7,7 +7,7 @@ subtitle: Python·Git·Elasticsearch·Kibana를 설치하고 서로 연결합니
 goals:
   - VS Code·Python·uv로 Python 파일을 실행하고 디버거로 한 줄씩 따라간다
   - Git으로 변경을 기록하고 GitHub 저장소에 올린다
-  - Elasticsearch와 Kibana 8.19.21을 설치하고 서로 연결한다
+  - Elasticsearch(한국어 분석기 Nori 포함)와 Kibana 8.19.21을 설치하고 서로 연결한다
   - Python 코드에서 Elasticsearch에 접속해 서버 정보를 읽는다
 prereq: 없음 (첫 장)
 lab: labs/01_setup
@@ -324,6 +324,27 @@ Python 개발 환경 준비 완료!
 > macOS에서 실행할 때 「개발자를 확인할 수 없기 때문에 열 수 없습니다」라는 창이 뜨면, 브라우저로 받은 파일에 붙는 격리 표시를 지웁니다.
 > `xattr -d -r com.apple.quarantine ~/elk`
 
+### 한국어 분석기(Nori) 설치
+
+이 교재는 한국어 문장을 단어 단위로 나눠 검색합니다. 이 일을 하는 **Nori** 분석기는 Elasticsearch에 기본으로 들어 있지 않아 플러그인으로 설치합니다. 플러그인은 서버를 켜기 전에 설치해야 다시 켤 필요가 없으므로 **첫 실행 전에** 설치합니다.
+
+```bat Windows
+cd /d C:\elk\elasticsearch-8.19.21\bin
+.\elasticsearch-plugin.bat install analysis-nori
+```
+
+```bash macOS
+cd ~/elk/elasticsearch-8.19.21
+./bin/elasticsearch-plugin install analysis-nori
+```
+
+```text
+-> Installed analysis-nori
+-> Please restart Elasticsearch to activate any plugins installed
+```
+
+`WARNING: plugin has a policy file with no additional entitlements` 경고가 함께 나와도 괜찮습니다. 아직 서버를 켠 적이 없으므로 「restart」 안내는 무시하고 다음으로 넘어갑니다.
+
 ### 실행
 
 터미널을 하나 열고 Elasticsearch를 실행합니다. 첫 실행은 보안 설정 때문에 1~2분 걸릴 수 있습니다.
@@ -454,7 +475,7 @@ Re-enter password for [elastic]: <같은 비밀번호>
 
 ![Kibana 로그인 화면](images/01/kibana-login.png)
 
-처음 로그인하면 **Welcome to Elastic — Start by adding integrations** 화면이 먼저 나옵니다. **Explore on my own**을 누릅니다. 다음과 같은 홈 화면이 나오면 Elasticsearch와 Kibana의 설치와 연결이 끝난 것입니다.
+처음 로그인하면 **Welcome to Elastic — Start by adding integrations** 화면이 먼저 나올 수 있습니다. 나오면 **Explore on my own**을 누릅니다. 다음과 같은 홈 화면이 나오면 Elasticsearch와 Kibana의 설치와 연결이 끝난 것입니다.
 
 ![Kibana 홈 화면](images/01/kibana-home.png)
 
@@ -462,7 +483,7 @@ Re-enter password for [elastic]: <같은 비밀번호>
 
 왼쪽 위 메뉴(`☰`)를 열고 맨 아래 **Management → Dev Tools**를 누릅니다.
 
-1. 처음 열면 Console 안내 창이 뜹니다. **Skip tour**를 누릅니다.
+1. 처음 열면 Console 안내 창이 뜰 수 있습니다. 뜨면 **Skip tour**를 누릅니다.
 2. 왼쪽 입력 칸에는 예시 요청이 미리 들어 있습니다. 아래의 **Clear this input**을 눌러 비웁니다.
 3. 다음 요청을 적고 `Ctrl`+`Enter`(macOS는 `Cmd`+`Enter`)를 누르거나, 줄 오른쪽의 ▶ 버튼을 누릅니다. 입력하는 동안 자동 완성 목록이 떠도 그대로 두고 실행하면 됩니다.
 
@@ -470,7 +491,13 @@ Re-enter password for [elastic]: <같은 비밀번호>
 GET /
 ```
 
-오른쪽에 `200 - OK`와 함께 Elasticsearch 서버 정보가 나타납니다. `version.number`가 `8.19.21`인지 확인하세요. Dev Tools는 다음 장부터 가장 자주 쓰는 화면입니다.
+오른쪽에 `200 - OK`와 함께 Elasticsearch 서버 정보가 나타납니다. `version.number`가 `8.19.21`인지 확인하세요.
+
+이어서 Nori가 설치됐는지도 확인합니다. 입력 칸을 비우고 다음 요청을 실행하면 결과에 `analysis-nori`가 보여야 합니다.
+
+```http Kibana
+GET /_cat/plugins?v
+``` Dev Tools는 다음 장부터 가장 자주 쓰는 화면입니다.
 
 ## 11. Python에서 Elasticsearch 접속하기
 
@@ -550,13 +577,15 @@ Elasticsearch 연결 성공
 | `git clone`에서 `repository not found` | 브라우저에 다른 GitHub 계정으로 로그인했을 수 있습니다. 저장소를 만든 계정으로 로그인합니다. |
 | `check_es.py`에서 `연결 실패` | Elasticsearch 터미널이 켜져 있는지, `.env`의 주소가 `https://`로 시작하는지 확인합니다. |
 | `check_es.py`에서 `인증 실패` | `.env`의 `ES_PASSWORD`가 10절에서 정한 비밀번호와 같은지 확인합니다. |
-| 로그에 `flood stage disk watermark [95%] exceeded`, 또는 Kibana 로그인 실패 | 디스크가 거의 찼습니다. 파일을 지워 10GB 이상 비운 뒤 Elasticsearch를 다시 켭니다. |
+| 로그에 `flood stage disk watermark [95%] exceeded`, 또는 Kibana 로그인 실패 | 디스크가 거의 찼습니다. 파일을 지워 10GB 이상 비운 뒤 Elasticsearch를 다시 켭니다. 당장 비울 수 없다면 `config/elasticsearch.yml` 맨 끝에 `cluster.routing.allocation.disk.threshold_enabled: false`를 추가하고 다시 켭니다(실습용 임시 방법). |
+| Kibana가 `Port 5601 is already in use`로 꺼진다 | Kibana가 이미 다른 터미널에서 실행 중입니다. 켜 둔 Kibana 터미널을 찾아 쓰거나, 그 터미널에서 `Ctrl`+`C`로 끈 뒤 다시 실행합니다. |
+| `analysis-nori`가 목록에 없다 | Elasticsearch를 `Ctrl`+`C`로 끄고 8절의 Nori 설치 명령을 실행한 뒤 다시 켭니다. |
 | `elasticsearch-reset-password`가 `Failed to determine the health of the cluster`로 실패하거나, Kibana가 토큰을 넣어도 연결하지 못한다 | VPN이 켜져 있으면 Elasticsearch가 VPN 주소로 접속하려다 실패할 수 있습니다. 아래 「VPN이 켜져 있을 때」를 따릅니다. |
 
 > [!TIP]
 > **VPN이 켜져 있을 때**
 > 1. Elasticsearch 터미널에서 `Ctrl`+`C`로 서버를 끕니다.
-> 2. `config/elasticsearch.yml` 맨 아래의 `http.host: 0.0.0.0`을 `http.host: localhost`로 바꾸고 저장합니다.
+> 2. Elasticsearch 폴더의 `config/elasticsearch.yml`을 열어 `http.host: 0.0.0.0` 줄을 찾아 `http.host: localhost`로 바꾸고 저장합니다.
 > 3. Elasticsearch를 다시 켜고, 8절의 명령으로 **Kibana 등록 토큰을 새로** 만들어 9절부터 다시 진행합니다.
 >
 > 이렇게 하면 Elasticsearch가 내 컴퓨터 안에서만 접속을 받습니다. 학교나 카페 Wi-Fi에서 쉬운 비밀번호를 쓴다면 VPN이 없어도 이렇게 바꿔 두는 편이 안전합니다.
@@ -586,4 +615,5 @@ print("클러스터 상태:", health["status"])
 - [ ] 교재 저장소를 내려받고 `uv sync`를 마쳤다.
 - [ ] `hello.py`를 실행하고, 중단점에서 `msg` 값을 확인했다.
 - [ ] Kibana에 `elastic` 계정으로 로그인하고 Dev Tools에서 `GET /`를 실행했다.
+- [ ] `GET /_cat/plugins?v` 결과에 `analysis-nori`가 보인다.
 - [ ] `check_es.py`가 `Elasticsearch 연결 성공`과 버전 `8.19.21`을 출력했다.
