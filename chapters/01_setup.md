@@ -328,6 +328,9 @@ Python 개발 환경 준비 완료!
 
 터미널을 하나 열고 Elasticsearch를 실행합니다. 첫 실행은 보안 설정 때문에 1~2분 걸릴 수 있습니다.
 
+> [!IMPORTANT]
+> 실행하기 전에 디스크 여유 공간이 **10GB 이상**인지 확인하세요. Elasticsearch는 디스크 사용량이 95%를 넘으면 데이터를 읽기 전용으로 막습니다. 이 상태에서는 Kibana 로그인과 색인이 실패합니다.
+
 ```bat Windows
 cd /d C:\elk\elasticsearch-8.19.21\bin
 .\elasticsearch.bat
@@ -368,7 +371,7 @@ macOS에서는 `->` 대신 ✅, ℹ️ 같은 기호로 표시되지만 내용�
 > [!CAUTION]
 > 비밀번호와 토큰은 사람마다 다르게 만들어지는 보안 정보입니다. 교재의 예시 값을 쓰지 말고, 공개 저장소나 메신저에 올리지 마세요.
 
-비밀번호를 잊었거나 토큰의 유효 시간(30분)이 지났다면, Elasticsearch가 켜진 상태에서 **새 터미널**을 열고 Elasticsearch 폴더에서 다시 만들 수 있습니다.
+비밀번호를 잊었거나 토큰의 유효 시간(30분)이 지났다면, Elasticsearch가 켜진 상태에서 **새 터미널**을 열고 Elasticsearch 폴더에서 다시 만들 수 있습니다. 비밀번호를 다시 만들 때 `Please confirm that you would like to continue [y/N]`이 나오면 `y`를 입력합니다.
 
 ```bat Windows
 cd /d C:\elk\elasticsearch-8.19.21\bin
@@ -413,6 +416,8 @@ Kibana가 준비되면 브라우저에서 `http://localhost:5601`을 엽니다. 
 Your verification code is:  875 425
 ```
 
+코드 여섯 자리를 모두 넣은 뒤 **Verify**를 누릅니다.
+
 ![Kibana 설정 진행 화면](images/01/kibana-verification-code.png)
 
 설정이 진행되는 동안 브라우저를 닫거나 새로고침하지 않습니다. 끝나면 로그인 화면으로 바뀝니다.
@@ -432,11 +437,15 @@ cd ~/elk/elasticsearch-8.19.21
 ```
 
 ```text
+This tool will reset the password of the [elastic] user.
+You will be prompted to enter the password.
+Please confirm that you would like to continue [y/N]y
+
 Enter password for [elastic]: <새 비밀번호>
 Re-enter password for [elastic]: <같은 비밀번호>
 ```
 
-비밀번호를 입력하는 동안 화면에 아무것도 표시되지 않는 것이 정상입니다.
+계속할지 묻는 질문에는 `y`를 입력합니다. 비밀번호를 입력하는 동안 화면에 아무것도 표시되지 않는 것이 정상입니다.
 
 > [!IMPORTANT]
 > 실습용이라도 다른 서비스에서 쓰는 비밀번호를 재사용하지 마세요. 실제 서비스를 운영할 때는 충분히 긴 비밀번호를 쓰고 안전하게 관리해야 합니다.
@@ -445,19 +454,23 @@ Re-enter password for [elastic]: <같은 비밀번호>
 
 ![Kibana 로그인 화면](images/01/kibana-login.png)
 
-다음과 같은 홈 화면이 나오면 Elasticsearch와 Kibana의 설치와 연결이 끝난 것입니다.
+처음 로그인하면 **Welcome to Elastic — Start by adding integrations** 화면이 먼저 나옵니다. **Explore on my own**을 누릅니다. 다음과 같은 홈 화면이 나오면 Elasticsearch와 Kibana의 설치와 연결이 끝난 것입니다.
 
 ![Kibana 홈 화면](images/01/kibana-home.png)
 
 ### Kibana에서 Elasticsearch에 첫 요청 보내기
 
-왼쪽 메뉴(`☰`) 맨 아래 **Management → Dev Tools**를 엽니다. 왼쪽 입력 칸에 다음 요청을 적고 `Ctrl`+`Enter`(macOS는 `Cmd`+`Enter`)를 누릅니다.
+왼쪽 위 메뉴(`☰`)를 열고 맨 아래 **Management → Dev Tools**를 누릅니다.
+
+1. 처음 열면 Console 안내 창이 뜹니다. **Skip tour**를 누릅니다.
+2. 왼쪽 입력 칸에는 예시 요청이 미리 들어 있습니다. 아래의 **Clear this input**을 눌러 비웁니다.
+3. 다음 요청을 적고 `Ctrl`+`Enter`(macOS는 `Cmd`+`Enter`)를 누르거나, 줄 오른쪽의 ▶ 버튼을 누릅니다. 입력하는 동안 자동 완성 목록이 떠도 그대로 두고 실행하면 됩니다.
 
 ```http Kibana
 GET /
 ```
 
-오른쪽에 Elasticsearch 서버 정보가 나타납니다. `version.number`가 `8.19.21`인지 확인하세요. Dev Tools는 다음 장부터 가장 자주 쓰는 화면입니다.
+오른쪽에 `200 - OK`와 함께 Elasticsearch 서버 정보가 나타납니다. `version.number`가 `8.19.21`인지 확인하세요. Dev Tools는 다음 장부터 가장 자주 쓰는 화면입니다.
 
 ## 11. Python에서 Elasticsearch 접속하기
 
@@ -537,6 +550,16 @@ Elasticsearch 연결 성공
 | `git clone`에서 `repository not found` | 브라우저에 다른 GitHub 계정으로 로그인했을 수 있습니다. 저장소를 만든 계정으로 로그인합니다. |
 | `check_es.py`에서 `연결 실패` | Elasticsearch 터미널이 켜져 있는지, `.env`의 주소가 `https://`로 시작하는지 확인합니다. |
 | `check_es.py`에서 `인증 실패` | `.env`의 `ES_PASSWORD`가 10절에서 정한 비밀번호와 같은지 확인합니다. |
+| 로그에 `flood stage disk watermark [95%] exceeded`, 또는 Kibana 로그인 실패 | 디스크가 거의 찼습니다. 파일을 지워 10GB 이상 비운 뒤 Elasticsearch를 다시 켭니다. |
+| `elasticsearch-reset-password`가 `Failed to determine the health of the cluster`로 실패하거나, Kibana가 토큰을 넣어도 연결하지 못한다 | VPN이 켜져 있으면 Elasticsearch가 VPN 주소로 접속하려다 실패할 수 있습니다. 아래 「VPN이 켜져 있을 때」를 따릅니다. |
+
+> [!TIP]
+> **VPN이 켜져 있을 때**
+> 1. Elasticsearch 터미널에서 `Ctrl`+`C`로 서버를 끕니다.
+> 2. `config/elasticsearch.yml` 맨 아래의 `http.host: 0.0.0.0`을 `http.host: localhost`로 바꾸고 저장합니다.
+> 3. Elasticsearch를 다시 켜고, 8절의 명령으로 **Kibana 등록 토큰을 새로** 만들어 9절부터 다시 진행합니다.
+>
+> 이렇게 하면 Elasticsearch가 내 컴퓨터 안에서만 접속을 받습니다. 학교나 카페 Wi-Fi에서 쉬운 비밀번호를 쓴다면 VPN이 없어도 이렇게 바꿔 두는 편이 안전합니다.
 
 ## 직접 해보기
 
