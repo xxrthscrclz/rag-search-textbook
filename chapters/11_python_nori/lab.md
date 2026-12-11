@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> 1장에서 준비한 환경을 그대로 씁니다. Elasticsearch와 Kibana를 켜 두고, 교재 저장소 폴더(`rag-search-textbook`)를 VS Code로 열어 그 터미널에서 명령을 실행합니다. 1장에서 받아 둔 저장소라면 교재 저장소 폴더에서 `git pull`을 실행해 최신 실습 코드와 데이터를 받아 둡니다.
+> 1장에서 준비한 환경을 그대로 씁니다. Elasticsearch와 Kibana를 켜 두고, 교재 저장소 폴더(`rag-search-textbook`)를 VS Code로 열어 그 터미널에서 명령을 실행합니다. 1장에서 받아 둔 저장소라면 교재 저장소 폴더에서 `git pull`을 실행해 최신 실습 코드와 데이터를 받아 둡니다. `uv run …`처럼 `Windows`·`macOS` 표시가 없는 명령 상자는 두 운영체제에서 똑같이 실행합니다.
 
 ## 1. 샘플 주문 데이터를 Kibana에서 검색하기
 
@@ -32,7 +32,7 @@ GET /kibana_sample_data_ecommerce/_count
 }
 ```
 
-`index_not_found_exception` 오류가 나오면 샘플 데이터를 아직 넣지 않은 것입니다. 다음 순서로 넣습니다.
+4장에서 샘플 데이터를 넣었다면 이미 들어 있습니다. `index_not_found_exception` 오류가 나오면 아직 넣지 않은 것이므로 다음 순서로 넣습니다.
 
 1. Kibana 왼쪽 위 메뉴(`☰`) → **Home**을 엽니다.
 2. **Try sample data**를 누릅니다. 브라우저 주소창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 입력해도 같은 화면이 열립니다.
@@ -316,10 +316,7 @@ PUT /rag-nori-nouns-kibana
   "settings": {
     "analysis": {
       "tokenizer": {
-        "korean_tokenizer": {
-          "type": "nori_tokenizer",
-          "decompound_mode": "discard"
-        }
+        "korean_tokenizer": { "type": "nori_tokenizer", "decompound_mode": "discard" }
       },
       "filter": {
         "noun_pos": {
@@ -594,10 +591,10 @@ data/miracl-ko-small/
 ├─ corpus.jsonl          검색 대상 문단 1,000개
 ├─ queries.jsonl         평가 질문 50개
 ├─ qrels.jsonl           정답지 (질문과 문단 쌍의 관련도)
-├─ qrels.tsv             정답지의 다른 형식 (14장)
+├─ qrels.tsv             MIRACL 원본 판정 (TREC 형식, 14장)
 ├─ facets-by-title.json  제목별 주제·문서 유형 (16·17장)
 ├─ metadata.json         만든 방법과 파일 정보
-├─ embeddings/           미리 계산해 둔 문단·질문 벡터 (16장)
+├─ embeddings/           미리 계산해 둔 문단·질문 벡터 (16~18장)
 └─ README.md             데이터 설명 · SOURCE-*.md 원본 데이터 카드
 ```
 
@@ -710,7 +707,7 @@ GET /rag-nori-nouns-kibana/_analyze
 <details>
 <summary>3번 풀이</summary>
 
-`DOCID = "426#4"`로 바꾸면 제목 `불교`, 문서 ID `426`, 문단 번호 `4`가 나오고, 마지막 줄은 `질문 1330 | 불교의 시작은 어디인가? | 관련도 0`입니다. 본문에는 불교가 「현 네팔과 인도 북동부 지방에 있던 마가다 왕국을 중심으로 성립되었다」고 적혀 있어 질문에 답하는 내용이 있는데도 관련 없음(0)으로 판정돼 있습니다. 정답지도 사람이 만든 것이라 틀릴 수 있습니다. 정답지를 검토하고 고치는 방법은 14장에서 다룹니다.
+`DOCID = "426#4"`로 바꾸면 제목 `불교`, 문서 ID `426`, 문단 번호 `4`가 나오고, 마지막 줄은 `질문 1330 | 불교의 시작은 어디인가? | 관련도 0`입니다. 본문에는 불교가 「현 네팔과 인도 북동부 지방에 있던 마가다(Magadha) 왕국을 중심으로 성립되었다」고 적혀 있어 질문에 답하는 내용이 있는데도 관련 없음(0)으로 판정돼 있습니다. 정답지도 사람이 만든 것이라 틀릴 수 있습니다. 정답지를 검토하고 고치는 방법은 14장에서 다룹니다.
 
 </details>
 
@@ -738,7 +735,7 @@ GET /rag-nori-nouns-kibana/_analyze
 | 증상 | 확인할 것 |
 | --- | --- |
 | `es_basics.py`가 `인덱스가 없습니다`로 끝난다, 또는 Kibana에서 `index_not_found_exception` | 샘플 데이터를 넣지 않았습니다. 1절의 순서로 **Sample eCommerce orders**를 추가합니다. |
-| `_analyze`에서 `Unknown tokenizer type [nori_tokenizer]` | Nori 플러그인이 없습니다. `GET /_cat/plugins?v`로 확인하고, 없으면 1장 8절의 설치 명령을 실행한 뒤 Elasticsearch를 다시 켭니다. |
+| `_analyze`에서 `failed to find global tokenizer under [nori_tokenizer]`, 또는 인덱스를 만들 때 `Unknown tokenizer type [nori_tokenizer]` | Nori 플러그인이 없습니다. `GET /_cat/plugins?v`로 확인하고, 없으면 1장 8절의 설치 명령을 실행한 뒤 Elasticsearch를 다시 켭니다. |
 | `PUT /rag-nori-nouns-kibana`에서 `resource_already_exists_exception` | 같은 이름의 인덱스가 이미 있습니다. 설정을 고쳐 다시 만들려면 `DELETE /rag-nori-nouns-kibana`를 먼저 실행합니다. 인덱스의 분석기 설정은 만든 뒤에 그대로 바꿀 수 없습니다. |
 | Kibana에서 `parsing_exception` 또는 `json_parse_exception` | 본문 JSON의 쉼표·괄호·따옴표를 확인합니다. 요청 줄(`PUT /…`)과 본문 `{` 사이에 빈 줄이 있으면 본문이 빠진 채 보내집니다. |
 | `nori_index.py`를 고쳐 다시 실행했는데 매핑이 그대로다 | 인덱스가 이미 있으면 새로 만들지 않습니다. Kibana에서 `DELETE /rag-nori-nouns-python`을 실행한 뒤 다시 실행합니다. |

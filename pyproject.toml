@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# 15장부터: 임베딩·리랭커 모델을 내 컴퓨터에서 돌린다 (uv sync --extra models)
+# 15장부터: 임베딩·리랭커 모델을 내 컴퓨터에서 돌린다 (uv sync --all-extras 로 함께 설치)
 models = [
     "sentence-transformers>=5.1,<6",
 ]

@@ -42,7 +42,7 @@ PUT index3
 | --- | --- | --- |
 | 문자열 | `text` | 분석기로 낱말을 나눠 색인. 전문 검색용 (2장 C6) |
 | | `keyword` | 값 전체를 용어 하나로 색인. 정확히 일치 검색·집계·정렬용 |
-| 정수 | `byte` · `short` · `integer` · `long` | 담을 수 있는 범위: byte ±127, short ±32,767, integer 약 ±21억, long 약 ±922경 |
+| 정수 | `byte` · `short` · `integer` · `long` | 담을 수 있는 범위: byte는 -128부터 127까지, short는 -32,768부터 32,767까지, integer는 약 ±21억, long은 약 ±922경 |
 | 실수 | `float` · `double` | 32비트·64비트 부동소수점 |
 | | `half_float` | 16비트 부동소수점. 공간은 작지만 **유효 숫자가 3자리 남짓**이라 값이 반올림됨 |
 | | `scaled_float` | 정해진 배율(`scaling_factor`)을 곱해 정수로 저장. 가격처럼 소수 자릿수가 정해진 값에 알맞음 |
@@ -53,6 +53,7 @@ PUT index3
 | 범위 | `integer_range` · `date_range` 등 | 「10~20」처럼 값의 범위 자체를 저장 |
 | 객체 | `object` | JSON 객체. 안의 필드는 `geoip.city_name`처럼 점으로 이어 부름 |
 | | `nested` | 객체 배열에서 각 객체를 따로따로 검색해야 할 때 |
+| 관계 | `join` | 같은 인덱스 안의 문서끼리 부모·자식 관계를 표현 |
 
 > [!NOTE]
 > 4장과 6장에서 쓰는 Kibana 샘플 주문 데이터는 가격 필드를 `half_float`로 저장합니다. 그래서 집계로 구한 합계가 원본(`_source`)의 값을 더한 것과 조금 다를 수 있습니다. 6장에서 이 차이를 직접 확인합니다.
@@ -75,7 +76,7 @@ flowchart LR
 | `index_patterns` | 적용할 인덱스 이름 패턴. `*`는 아무 글자 |
 | `template.settings` | 샤드 수(`number_of_shards`), 복제본 수(`number_of_replicas`), 분석기 등 |
 | `template.mappings` | 필드 형식 |
-| `template.aliases` | 인덱스에 붙일 별칭 |
+| `template.aliases` | 인덱스에 붙일 별칭(인덱스를 가리키는 다른 이름) |
 | `priority` | 여러 템플릿이 맞을 때의 우선순위 (C4). 생략하면 0 |
 
 ### 적용되는 시점
@@ -105,8 +106,8 @@ flowchart LR
 
 - 패턴이 겹치는 두 템플릿에 **같은 priority**를 주면 템플릿을 만들 때 오류가 납니다(`multiple index templates may not match during index creation`). 어느 것을 쓸지 정할 수 없기 때문입니다.
 - 여러 템플릿의 내용을 조합하고 싶으면 **컴포넌트 템플릿(component template)**을 만들어 인덱스 템플릿의 `composed_of`에 나열합니다.
-- `POST _index_template/_simulate_index/인덱스이름`은 실제로 만들지 않고 「이 이름으로 만들면 어떤 설정이 될지」를 보여 줍니다. 겹친 템플릿은 `overlapping`에 나옵니다.
-- Elasticsearch와 Kibana에는 `logs-*-*`, `metrics-*-*` 같은 **내장 템플릿**이 있습니다(priority 100 이상). 이 패턴과 겹치는 이름을 쓰면 내장 템플릿이 이길 수 있으니, 실습용 템플릿은 `test_*`처럼 겹치지 않는 이름을 씁니다.
+- `POST _index_template/_simulate_index/인덱스이름`은 실제로 만들지 않고 「이 이름으로 만들면 어떤 설정이 될지」를 보여 줍니다. 응답의 `overlapping`에는 적용된 템플릿과 **패턴이 겹치는** 다른 템플릿이 나옵니다. 그 인덱스 이름에 맞았다는 뜻은 아니므로, 실제로 적용되는 것은 `template`의 내용으로 판단합니다.
+- Elasticsearch와 Kibana에는 `logs-*-*`, `metrics-*-*` 같은 **내장 템플릿**이 있습니다(이 둘은 priority 100). 이 패턴과 겹치는 이름을 쓰면 내장 템플릿이 이길 수 있으니, 실습용 템플릿은 `test_*`처럼 겹치지 않는 이름을 씁니다.
 
 ## C5. 다이내믹 템플릿
 
@@ -164,7 +165,7 @@ Elasticsearch에는 미리 만들어진 분석기와 부품이 있습니다.
 
 | 내장 분석기 | 구성 | `"The 10 most loving dog breeds"` |
 | --- | --- | --- |
-| `standard` (기본값) | standard 토크나이저 + 소문자 | `the` `10` `most` `loving` `dog` `breeds` |
+| `standard` (기본값) | standard 토크나이저 + 소문자 (불용어 필터도 들어 있지만 기본으로 꺼져 있음) | `the` `10` `most` `loving` `dog` `breeds` |
 | `whitespace` | 공백에서만 자름. 대소문자 유지 | `The` `10` `most` `loving` `dog` `breeds` |
 | `simple` | 글자가 아닌 곳에서 자르고 소문자 | 숫자 `10`이 사라짐 |
 | `stop` | simple + 영어 불용어(the, a, is…) 제거 | `most` `loving` `dog` `breeds` |
@@ -181,6 +182,7 @@ Elasticsearch에는 미리 만들어진 분석기와 부품이 있습니다.
 | `nori_tokenizer` | 토크나이저 | 한국어 형태소로 자름 (C9) |
 | `lowercase` · `uppercase` | 토큰 필터 | 소문자로 · 대문자로 |
 | `stop` | 토큰 필터 | 불용어 버리기 (목록을 직접 줄 수도 있음) |
+| `stemmer` | 토큰 필터 | 영어 낱말의 끝(-ing, -s 등)을 떼어 바탕 모양(어간)으로 줄임 (`loving` → `love`, `breeds` → `breed`) |
 | `html_strip` | 캐릭터 필터 | HTML 태그를 지우고 `&amp;` 같은 표기를 글자로 바꿈 |
 
 ### `_analyze`로 미리 보기
@@ -222,7 +224,7 @@ PUT customer_analyzer
 
 - `filter`(또는 `tokenizer`, `char_filter`) 칸에 부품을 **설정을 바꿔** 새 이름으로 정의하고(`my_stopwords` = `lions`만 버리는 stop 필터), `analyzer` 칸에서 그 이름을 씁니다.
 - 커스텀 분석기는 **그 인덱스 안에서만** 쓸 수 있습니다. `POST _analyze`(인덱스 없이)에 `my_analyzer`를 주면 `failed to find global analyzer` 오류가 납니다.
-- 매핑에서 `"analyzer": "my_analyzer"`로 text 필드에 지정합니다. 이미 데이터가 든 필드의 분석기는 바꿀 수 없습니다(C1과 같은 이유).
+- 매핑에서 `"analyzer": "my_analyzer"`로 text 필드에 지정합니다. 이미 있는 필드의 분석기는 문서가 없더라도 바꿀 수 없습니다(`Cannot update parameter [analyzer]` 오류). 바꾸려면 C1처럼 새 인덱스를 만들어 옮깁니다.
 
 ### 필터 순서가 결과를 바꾼다
 
@@ -254,6 +256,8 @@ PUT customer_analyzer
 
 ### 색인과 검색에 주는 영향
 
+실습 10절에서 「국민대학교에서 Elasticsearch를 배웠습니다」, 「서울에는 대학교가 많습니다」, 「초등학교 운동장에서 뛰었습니다」 세 문서를 두 방식으로 색인해 검색한 결과입니다.
+
 | 검색어 | standard로 색인한 필드 | Nori(mixed + 품사 필터)로 색인한 필드 |
 | --- | --- | --- |
 | `학교` | 0건 — 용어가 `국민대학교에서` 한 덩어리 | 「국민대학교」「대학교」「초등학교」가 든 문서 모두 |
@@ -280,7 +284,7 @@ PUT customer_analyzer
 2. `log_*` 패턴의 템플릿을 만들기 전에 `log_2026` 인덱스가 이미 있었습니다. 템플릿을 만든 뒤 `log_2026`에 문서를 넣으면 템플릿의 매핑이 적용되나요?
 3. `multi_*`(priority 1)와 `multi_data_*`(priority 2) 템플릿이 있을 때 `multi_data_x` 인덱스의 매핑에는 두 템플릿의 필드가 모두 들어가나요?
 4. 불용어 필터와 소문자 필터를 함께 쓸 때 어느 것을 먼저 두어야 하고, 반대로 두면 어떤 문제가 생기나요?
-5. 「초등학교」가 든 문서를 「학교」로 찾으려면 Nori의 `decompound_mode`를 무엇으로 두어야 하나요? `none`이면 어떻게 되나요?
+5. 「서울에는 대학교가 많습니다」가 든 문서를 「학교」로 찾으려면 Nori의 `decompound_mode`를 무엇으로 두어야 하나요? `none`이면 어떻게 되나요?
 
 <details>
 <summary>확인 질문 풀이</summary>
@@ -289,6 +293,6 @@ PUT customer_analyzer
 2. 적용되지 않습니다. 템플릿은 인덱스가 새로 만들어지는 순간에만 적용되고, `log_2026`은 이미 있던 인덱스입니다.
 3. 아닙니다. priority가 큰 `multi_data_*` 템플릿 하나만 적용되어 그 매핑만 들어갑니다. 조합하려면 컴포넌트 템플릿을 씁니다.
 4. 소문자 필터를 먼저 둡니다. 반대로 두면 불용어 검사 때 `Lions`처럼 대문자가 남아 있어 소문자로 적은 불용어 `lions`와 달라 버려지지 않습니다.
-5. `discard`(기본값)나 `mixed`로 두면 「초등」「학교」로 나뉘어 찾을 수 있습니다. 단, 이 예시의 「초등학교」는 사전 때문에 `none`에서도 「초등」「학교」로 나뉩니다. `none`이 막는 것은 「대학교」처럼 사전에 복합명사로 등록된 말의 분해입니다. 「국민대학교」를 `none`으로 색인하면 `대학교`로 남아 「학교」로 찾을 수 없습니다.
+5. `discard`(기본값)나 `mixed`로 둡니다. 「대학교」가 `대` `학교`로 나뉘어 「학교」로 찾을 수 있습니다. `none`이면 `대학교`가 한 덩어리로 남아 「학교」로는 찾을 수 없습니다. `none`이 막는 것은 「대학교」처럼 사전에 복합명사로 등록된 말의 분해입니다. 「초등학교」는 사전에 복합명사로 등록되어 있지 않아 `none`에서도 「초등」「학교」로 나뉩니다.
 
 </details>

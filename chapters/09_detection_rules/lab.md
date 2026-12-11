@@ -17,7 +17,7 @@ block-beta
 ```
 
 > [!IMPORTANT]
-> 7장에서 켠 **Filebeat가 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 켜져 있어야 합니다.
+> 7장에서 켠 **Filebeat가 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 켜져 있어야 합니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
 
 ## 1. Kibana 암호화 키 설정하기
 
@@ -51,15 +51,15 @@ cd ~/elk/kibana-8.19.21
 ./bin/kibana-encryption-keys generate
 ```
 
-설명 몇 줄 뒤에 **Settings:** 아래로 세 줄이 나옵니다. 키는 32자리 무작위 글자이며 실행할 때마다 다릅니다(아래는 가린 예입니다).
+설명 몇 줄 뒤에 **Settings:** 아래로 세 줄이 나옵니다. 키는 숫자와 a부터 f까지의 영문자로 된 64자리 무작위 글자이며 실행할 때마다 다릅니다(아래는 가린 예입니다).
 
 ```text
 ## Kibana Encryption Key Generation Utility
 …
 Settings:
-xpack.encryptedSavedObjects.encryptionKey: 0a1b2c…(32자)
-xpack.reporting.encryptionKey: 3d4e5f…(32자)
-xpack.security.encryptionKey: 6a7b8c…(32자)
+xpack.encryptedSavedObjects.encryptionKey: 0a1b2c…(64자)
+xpack.reporting.encryptionKey: 3d4e5f…(64자)
+xpack.security.encryptionKey: 6a7b8c…(64자)
 ```
 
 이 명령은 키를 **보여 주기만** 하고 파일에는 쓰지 않습니다. VS Code로 `kibana.yml`을 열어 **맨 아래에 세 줄을 그대로 붙여 넣고** 저장합니다.
@@ -77,7 +77,7 @@ code ~/elk/kibana-8.19.21/config/kibana.yml
 
 ### Kibana 다시 켜기
 
-설정 파일은 Kibana가 켜질 때 한 번 읽으므로, **Kibana를 실행 중인 터미널**에서 `Ctrl`+`C`로 끄고 1장처럼 다시 켭니다.
+설정 파일은 Kibana가 켜질 때 한 번 읽으므로, **Kibana를 실행 중인 터미널**에서 `Ctrl`+`C`로 끄고 1장처럼 다시 켭니다. Windows에서 `일괄 작업을 끝내시겠습니까 (Y/N)?`가 나오면 `Y`를 입력하고 `Enter`를 누릅니다.
 
 ```bat Windows
 cd /d C:\elk\kibana-8.19.21\bin
@@ -161,6 +161,8 @@ POST _license/start_trial?acknowledge=true
 
 > [!NOTE]
 > Kibana가 바뀐 라이선스를 알아채는 데 30초에서 1분쯤 걸립니다. 7절에서 Webhook 커넥터가 라이선스 때문에 막혀 있으면 1분쯤 기다렸다가 화면을 새로 고칩니다.
+>
+> 이 장은 모든 권한을 가진 `elastic` 계정으로 진행합니다. 다른 계정으로 한다면 라이선스를 바꾸는 데 Elasticsearch의 클러스터 권한 `manage`가, 커넥터를 만들고 규칙에 액션을 붙이는 데 Kibana **Actions and Connectors** 기능의 `All` 권한이 필요합니다.
 
 ## 3. 탐지 조건 정하기
 
@@ -194,7 +196,7 @@ event.dataset: "spring.application" and event.category: "authentication" and eve
 | Threshold | `10` |
 
 > [!TIP]
-> 화면 오른쪽 위의 **Rule preview**를 열고 기간을 **Last 1 hour**로 둔 채 **Refresh**를 누르면, 저장하기 전에 이 조건으로 지난 1시간에 경보가 몇 개 생겼을지 미리 볼 수 있습니다. 8장에서 넣은 로그가 있으면 미리보기 경보가 나옵니다.
+> 화면 오른쪽의 **Rule preview** 창(닫혀 있으면 오른쪽 위 **Rule preview** 버튼으로 엽니다)에서 기간을 **Last 1 hour**로 둔 채 **Refresh**를 누르면, 저장하기 전에 이 조건으로 지난 1시간에 경보가 몇 개 생겼을지 미리 볼 수 있습니다. 8장에서 넣은 로그가 있으면 창 아래 표에 미리보기 경보가 한 줄씩 나옵니다. 위쪽 그래프 칸에 `No results found`가 보여도 아래 표를 봅니다. About 단계 전이라 심각도는 기본값 `low`로 보입니다.
 
 **Continue**를 누릅니다.
 
@@ -244,7 +246,7 @@ uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append
   └ 그중 로그인 실패 (198.51.100.23 / admin): 59건
 ```
 
-1~2분 기다린 뒤 **Security → Alerts**를 엽니다. 오른쪽 위 기간을 **Last 15 minutes**로 하면 아래 표에 `반복 로그인 실패 탐지` 경보가 한 줄 생깁니다. 줄 왼쪽의 펼치기 아이콘(↗)을 누르면 오른쪽에 상세 창이 열립니다. **Table** 탭의 검색란에 `kibana.alert.threshold_result`를 넣어 봅니다.
+1~2분 기다린 뒤 **Security → Alerts**를 엽니다. 오른쪽 위 기간(처음에는 `Today`) 왼쪽의 달력 아이콘을 누르고 **Commonly used**에서 **Last 15 minutes**를 고르면, 아래 표에 `반복 로그인 실패 탐지` 경보가 한 줄 생깁니다. 줄 왼쪽 **Actions** 칸의 첫 아이콘(↗, View details)을 누르면 오른쪽에 상세 창이 열립니다. **Table** 탭의 검색란에 `kibana.alert.threshold_result`를 넣어 봅니다.
 
 ![Alerts 화면의 경보 상세 — 묶음 값과 센 수](images/alert-details.png)
 
@@ -272,7 +274,7 @@ GET .alerts-security.alerts-default/_search
   "source.ip": "198.51.100.23",
   "user.name": "admin",
   "kibana.alert.severity": "high",
-  "kibana.alert.uuid": "ff96a182a5aa0c29b62dd4db5f003a4de2deaed63a5af099f04a9eb7d3ec9e83",
+  "kibana.alert.uuid": "154d5e220c181af907f7c5d56427365f70d2f575370ab0cd36515c1084485f82",
   "kibana.alert.threshold_result": { "count": 59 }
 }
 ```
@@ -445,7 +447,7 @@ Test 탭의 **Body**에 6절에서 보낸 JSON을 그대로 넣고 **Run**을 �
 수신 앱 터미널에도 6절과 같은 내용이 한 번 더 찍힙니다. 이번에는 브라우저가 아니라 **Kibana가 보낸** 것입니다.
 
 > [!WARNING]
-> Body 입력란은 `{`를 치면 `}`를 자동으로 붙여 줍니다. JSON을 붙여 넣은 뒤 마지막 줄에 `}`가 **두 개** 생기지 않았는지 확인합니다. 하나 더 붙으면 수신 앱이 422로 거절하고, Results에 `error calling webhook, invalid response`가 나옵니다.
+> Body 입력란은 `{`를 치면 `}`를 자동으로 붙여 줍니다. 그래서 `{`를 먼저 친 뒤 붙여 넣거나 JSON을 손으로 치면 마지막 줄에 `}`가 **두 개** 생깁니다. 빈 입력란에 그대로 붙여 넣고, 끝의 `}`가 하나인지 확인합니다. 하나 더 붙으면 수신 앱이 422로 거절하고, Results에 **Test failed to run**과 `error calling webhook, invalid response`, `[422] Unprocessable Entity`가 나옵니다.
 
 나중에 커넥터를 다시 열려면 **Stack Management → Connectors** 목록에서 `siem-local-webhook` 이름을 누르고 **Test** 탭을 고릅니다.
 
@@ -453,7 +455,7 @@ Test 탭의 **Body**에 6절에서 보낸 JSON을 그대로 넣고 **Run**을 �
 
 > 📘 개념 [C10. Mustache 변수와 알림 빈도](concept.md#c10-mustache-변수와-알림-빈도)
 
-이제 「경보가 생기면 무엇을 보낼지」를 규칙에 붙입니다. **Security → Rules**에서 `반복 로그인 실패 탐지`를 눌러 열고, 오른쪽 위 **Edit rule settings** → **Actions** 탭으로 갑니다.
+이제 「경보가 생기면 무엇을 보낼지」를 규칙에 붙입니다. **Security → Rules** → **Detection rules (SIEM)** 목록에서 `반복 로그인 실패 탐지`를 눌러 열고, 오른쪽 위 **Edit rule settings** → **Actions** 탭으로 갑니다.
 
 1. **Select a connector type**에서 **Webhook**을 누릅니다. 커넥터가 `siem-local-webhook` 하나뿐이면 자동으로 골라집니다.
 2. **Action frequency**의 왼쪽 버튼 **Summary of alerts**를 눌러 **For each alert**로 바꿉니다. 오른쪽 **Per rule run**은 그대로 둡니다.
@@ -493,15 +495,15 @@ uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append
 ```text
 INFO:     SIEM 경보 수신:
 {
-  "alert_id": "c8c6b2bf17795faec1edce32c27ac9cf257ac68b072fa9dcf4863fb525bbb3ac",
-  "rule_id": "bf31f320-aacb-42b6-82ee-033a4b6e1dba",
+  "alert_id": "8ce0c93249f24c825d5e6c02ae4105cdd6b4820d78aafc513ee56f77674cdbf1",
+  "rule_id": "8e61f17e-bfcd-44d9-a58f-21f8130b34f5",
   "rule_name": "반복 로그인 실패 탐지",
   "severity": "high",
-  "action_time": "2026-12-11T04:23:47.013Z",
+  "action_time": "2026-12-11T05:15:46.659Z",
   "source_ip": "198.51.100.23",
   "user_name": "admin"
 }
-INFO:     127.0.0.1:60037 - "POST /webhook/siem HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50854 - "POST /webhook/siem HTTP/1.1" 200 OK
 ```
 
 **Security → Alerts**에서 가장 위 경보를 펼치고 Table 탭에서 `kibana.alert.uuid`를 찾아, 수신 앱이 받은 `alert_id`와 같은지 비교합니다. 5절의 Dev Tools 요청으로 봐도 됩니다. ID·시각 값은 사람마다 다릅니다. `action_time`은 Kibana가 보낸 시각이며 끝의 `Z`는 UTC(한국 시간보다 9시간 이른 세계 표준시)라는 뜻입니다.
@@ -525,7 +527,7 @@ Kibana를 실행한 터미널에는 실패 원인이 찍힙니다. 수신 앱에
 [ERROR][plugins.actions] Action '…' failed: error calling webhook, request failed: [ECONNREFUSED] connect ECONNREFUSED 127.0.0.1:8081
 ```
 
-이제 6절 명령으로 수신 앱을 다시 켭니다. Kibana는 실패한 전송을 시간 간격을 늘려 가며 몇 번 다시 시도하므로, 몇 분 안에 놓쳤던 경보가 늦게 도착하고 Logs 탭에 **Succeeded** 줄이 생깁니다. 다시 시도가 모두 끝난 뒤라면 그 경보는 앱에 오지 않습니다. 그래도 경보 문서는 Alerts에 남아 있으므로 사람이 확인할 수 있습니다.
+이제 6절 명령으로 수신 앱을 다시 켭니다. Kibana는 실패한 전송을 시간 간격을 두고 몇 번 다시 시도하므로(그동안 Logs 탭에 Failed 줄이 더 생길 수 있습니다), 몇 분 안에 놓쳤던 경보가 늦게 도착하고 Logs 탭에 **Succeeded** 줄이 생깁니다. 늦게 온 경보의 `action_time`은 처음 보내려던 시각 그대로입니다. 다시 시도가 모두 끝난 뒤라면 그 경보는 앱에 오지 않습니다. 그래도 경보 문서는 Alerts에 남아 있으므로 사람이 확인할 수 있습니다.
 
 | 본 것 | 정상인가 | 뜻 |
 | --- | --- | --- |

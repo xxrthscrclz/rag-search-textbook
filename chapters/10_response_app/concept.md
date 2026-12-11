@@ -64,8 +64,8 @@ sequenceDiagram
 | --- | --- | --- |
 | `low`·`medium` 경보 | 200, `action` 없음 | Succeeded |
 | `high` 경보, 차단 성공 | 200, `action`에 `blocked: true` | Succeeded |
-| `high` 경보, 인증 앱 꺼짐 | 503 | Failed |
-| 계약 위반 | 422 | Failed |
+| `high` 경보, 인증 앱 꺼짐 | 503 | Failed (`retry later`, 잠시 뒤 다시 보냄) |
+| 계약 위반 | 422 | Failed (`invalid response`, 다시 보내지 않음) |
 
 ## C5. 자동 시험 — 서버 없이 계약과 동작 확인하기
 
@@ -73,7 +73,7 @@ Kibana·Elasticsearch를 켜고 로그를 넣어 경보를 기다리는 시험�
 
 | 도구 | 하는 일 |
 | --- | --- |
-| `unittest` | Python에 들어 있는 시험 도구. `test_`로 시작하는 함수를 찾아 실행 |
+| `unittest` | Python에 들어 있는 시험 도구. `test`로 시작하는 파일에서 시험 클래스(`unittest.TestCase`)의 `test_`로 시작하는 메서드를 찾아 실행 |
 | FastAPI `TestClient` | 서버를 켜지 않고 앱에 요청을 보내 응답을 받음 |
 | `unittest.mock.patch` | 인증 앱 호출(`httpx.post`)을 가짜로 바꿔, 네트워크 없이 성공·실패를 흉내 냄 |
 

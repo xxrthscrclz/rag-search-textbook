@@ -27,14 +27,17 @@ flowchart LR
 | `queries.jsonl` | 질문 ID(`query_id`), 질문 | 검색과 평가 |
 | `qrels.jsonl` | 질문 ID × 청크 ID의 관련도 | 평가 (14장) |
 | `facets-by-title.json` | 제목별 주제·문서 유형 | 필터 (16장, 17장) |
-| `embeddings/*.npz` | 미리 계산한 문단·질문 벡터 | 모델 없이 색인·검색 (16장) |
+| `embeddings/*.npz` | 미리 계산한 문단·질문 벡터 | 모델 없이 색인·검색 (16~18장) |
 
 ## C2. 인덱스와 문단 ID — 단계를 잇는 열쇠
 
-| 인덱스 | 만든 장 | 색인할 때 한 일 |
-| --- | --- | --- |
-| `rag-miracl-ko-bm25` | 12장 | 제목·본문을 Nori로 분석해 BM25로 검색할 수 있게 색인 |
-| `rag-miracl-ko-bge-m3-title-body` | 16장 | 같은 Nori 색인 + 「제목 + 본문」의 bge-m3 벡터 + 분류 필드 |
+| 인덱스 | 만든 장 | 색인할 때 한 일 | 쓰는 곳 |
+| --- | --- | --- | --- |
+| `rag-miracl-ko-bm25` | 12장 | 제목·본문을 Nori로 분석해 BM25로 검색할 수 있게 색인 | 13·14장의 BM25 검색과 평가 |
+| `rag-miracl-ko-bge-m3` | 16장 | 같은 Nori 색인 + 본문만의 bge-m3 벡터 + 분류 필드 | 16장에서 제목 붙이기 효과를 비교할 때 |
+| `rag-miracl-ko-bge-m3-title-body` | 16장 | 같은 Nori 색인 + 「제목 + 본문」의 bge-m3 벡터 + 분류 필드 | 17장의 BM25·kNN·RRF·리랭킹, 이 장의 검색 화면 |
+
+17장과 이 장은 `rag-miracl-ko-bge-m3-title-body` **하나로** BM25와 kNN을 모두 검색합니다. 제목·본문을 12장과 같은 Nori 분석기로 색인했으므로, 이 인덱스의 BM25 결과는 12장 인덱스 `rag-miracl-ko-bm25`의 결과와 점수·순서가 같습니다(17장 실습 1절). 12장 인덱스는 이 결과를 대조하는 기준일 뿐, 17장과 이 장에서는 쓰지 않습니다.
 
 **문서 벡터는 색인할 때** 만들고, **질문 벡터는 질문이 들어올 때** 만듭니다(15장 C6). 모든 인덱스와 정답지가 같은 **문단 ID**(`64649#3` 등)를 쓰므로, 방식별 결과를 ID로 합치고(RRF), 정답지와 대조하고(평가), Kibana에서 본문을 꺼내 읽을 수 있습니다.
 
@@ -64,19 +67,19 @@ GET /rag-miracl-ko-bge-m3-title-body/_mget?_source=title,text
 - 후보에는 있는데 **순위가 낮다면** RRF 가중치나 리랭킹을 비교합니다.
 - 결과가 이상하면 정답지도 의심합니다. 본문을 직접 읽어 관련도를 확인합니다.
 
-## C4. Streamlit — 파이썬만으로 만드는 화면
+## C4. Streamlit — Python만으로 만드는 화면
 
-**Streamlit**은 HTML·CSS·JavaScript 없이 파이썬 코드만으로 데이터 화면을 만드는 오픈소스 웹 프레임워크입니다. `st.title()`, `st.dataframe()`처럼 함수를 부르는 순서대로 화면에 요소가 쌓입니다.
+**Streamlit**은 HTML·CSS·JavaScript 없이 Python 코드만으로 데이터 화면을 만드는 오픈소스 웹 프레임워크입니다. `st.title()`, `st.dataframe()`처럼 함수를 부르는 순서대로 화면에 요소가 쌓입니다.
 
 | 개념 | 뜻 | 이 장의 예 |
 | --- | --- | --- |
 | 다시 실행 | 사용자가 위젯을 만질 때마다 **파일 전체를 위에서부터 다시 실행**합니다 | 질문을 바꾸면 검색을 다시 함 |
-| 위젯 | 입력을 받는 요소. 함수가 현재 값을 돌려줍니다 | `st.selectbox`, `st.slider`, `st.checkbox`, `st.text_input` |
+| 위젯 | 입력을 받는 요소. 함수가 현재 값을 돌려줍니다 | `st.selectbox`, `st.number_input`, `st.checkbox`, `st.text_input` |
 | `@st.cache_resource` | 접속·모델처럼 **한 번 만들어 계속 쓸 것**을 저장 | Elasticsearch 접속, 리랭커 |
 | `@st.cache_data` | 파일에서 읽은 **데이터**를 저장 | 질문·정답지·질문 벡터 |
 | 탭·사이드바 | 화면 나누기 | `st.tabs`, `st.sidebar` |
 
-다시 실행 방식 때문에 캐시가 중요합니다. 캐시가 없으면 체크박스 하나를 누를 때마다 리랭커 모델(약 2.3GB)을 다시 불러옵니다.
+다시 실행 방식 때문에 캐시가 중요합니다. 캐시가 없으면 체크박스 하나를 누를 때마다 리랭커 모델(약 2.3GB)을 디스크에서 메모리로 다시 불러옵니다.
 
 화면에 넣을 기능과 지금까지 쓴 검색 코드를 AI 도구에 알려 주면 Streamlit 코드를 빠르게 만들 수 있습니다. 다만 만든 화면의 숫자가 **터미널에서 확인한 값과 같은지** 반드시 검증합니다.
 
@@ -90,7 +93,7 @@ uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address loca
 - 기본값은 **모든 네트워크 주소**에서 접속을 받습니다. 그래서 같은 와이파이의 다른 사람도 내 화면(과 내 Elasticsearch 검색 결과)에 들어올 수 있습니다. `--server.address localhost`를 붙여 내 컴퓨터에서만 접속받게 합니다(1장의 Elasticsearch와 같은 원칙).
 - 처음 실행하면 터미널에 이메일 주소를 묻는 질문이 나올 수 있습니다. 비워 두고 Enter를 누르면 됩니다.
 - Streamlit은 기본으로 익명 사용 통계를 보냅니다. 끄려면 `--browser.gatherUsageStats false`를 붙입니다.
-- 설정 파일 `config.toml`은 **홈 폴더의 `.streamlit/`**이나 **실행한 폴더의 `.streamlit/`**에서만 읽습니다. 실습 파일 옆에 두면 읽히지 않습니다. 이 교재는 설정 파일 없이 명령 옵션만 씁니다.
+- 설정 파일 `config.toml`은 **`.streamlit/` 폴더 안**에 두어야 읽힙니다. 읽는 곳은 홈 폴더의 `.streamlit/`, 명령을 실행한 폴더의 `.streamlit/`, 그리고 이 교재가 쓰는 Streamlit 1.68에서는 실행할 파일이 있는 폴더의 `.streamlit/`입니다(뒤에 읽은 것이 앞의 값을 덮어씀). `.streamlit/` 없이 실습 파일 옆에 `config.toml`만 두면 읽히지 않습니다. 이 교재는 설정 파일 없이 명령 옵션만 씁니다.
 - 끌 때는 터미널에서 `Ctrl+C`를 누릅니다.
 
 ## 핵심 정리
@@ -99,7 +102,7 @@ uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address loca
 - 모든 인덱스와 정답지가 같은 문단 ID를 써서 결과를 합치고 채점하고 본문을 꺼내 읽을 수 있습니다(C2).
 - 비교할 때는 같은 질문·정답지·Top K로, 설정을 하나씩 바꾸고, 후보에 없는지 순위가 낮은지를 나눠 봅니다(C3).
 - Streamlit은 위젯을 만질 때마다 파일 전체를 다시 실행하므로, 접속·모델·데이터는 캐시에 둡니다(C4).
-- Streamlit은 `--server.address localhost`로 내 컴퓨터에서만 띄우고, 설정 파일은 홈이나 실행 폴더의 `.streamlit/`에 둡니다(C5).
+- Streamlit은 `--server.address localhost`로 내 컴퓨터에서만 띄우고, 설정 파일은 `.streamlit/` 폴더 안에 둡니다(C5).
 
 ## 확인 질문
 

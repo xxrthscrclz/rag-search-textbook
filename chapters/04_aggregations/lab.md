@@ -12,36 +12,39 @@ Kibana에 들어 있는 샘플 주문 데이터(주문 4,675건)를 넣고, 주�
 이 장의 요청은 모두 읽기만 하므로 지울 인덱스가 없습니다. 샘플 데이터는 6장에서 다시 쓰니 지우지 않습니다.
 
 > [!NOTE]
+> Elasticsearch와 Kibana를 켜고(1장 8·9절) **☰ → Management → Dev Tools**를 엽니다(1장 10절). 요청은 코드 상자 하나를 통째로 붙여 넣고 `Ctrl`+`Enter`(macOS는 `Cmd`+`Enter`)로 실행합니다.
+>
 > 샘플 데이터의 주문 날짜는 **넣은 날을 기준으로** 앞뒤 2주쯤에 걸쳐 만들어집니다. 그래서 날짜가 나오는 결과는 교재와 다릅니다. 요일과 시각은 원본 그대로 유지되므로, 날짜와 상관없는 건수·금액은 교재와 같게 나옵니다.
 
 ## 1. 샘플 데이터 넣기
-
-> 📘 개념 [C1. 집계 요청과 응답](concept.md#c1-집계-요청과-응답)
 
 Kibana에서 넣는 방법과 명령으로 넣는 방법 중 하나를 고릅니다.
 
 ### Kibana 화면에서 넣기
 
-1. 브라우저 주소 창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 엽니다. 메뉴로 가려면 **☰ → Home**에서 **Try sample data**를 누릅니다.
-2. 샘플 데이터 카드 목록이 바로 보이지 않으면 **Other sample data sets**를 눌러 펼칩니다.
-3. **Sample eCommerce orders** 카드의 **Add data**를 누릅니다.
-4. 몇 초 뒤 버튼이 **View data**로 바뀌면 끝입니다.
+1. 브라우저 주소 창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 엽니다. 메뉴로 가려면 **☰ → Home**을 누르고, 가운데의 **Try sample data**를 누릅니다.
+2. **More ways to add data** 화면의 **Sample data** 탭이 열립니다. 카드 목록은 처음에 접혀 있으므로, **Explore our live demo environment** 상자 아래의 **Other sample data sets**를 눌러 펼칩니다.
+3. 맨 왼쪽 **Sample eCommerce orders** 카드의 **Add data**를 누릅니다. 옆의 flight·web logs 카드는 이 교재에서 쓰지 않습니다.
+4. 몇 초 뒤 카드 위에 **INSTALLED** 표시가 붙고, 버튼이 **View data**로 바뀌면(왼쪽에 **Remove**가 생깁니다) 끝입니다.
+
+![Other sample data sets를 펼친 모습 — 넣은 뒤의 eCommerce 카드(INSTALLED, View data)](images/sample-data-ecommerce.png "85%")
+
+그림은 eCommerce 데이터를 넣은 뒤의 화면입니다. 넣기 전에는 eCommerce 카드도 옆의 두 카드처럼 오른쪽 아래에 **Add data** 버튼만 있습니다. **Remove**는 샘플 데이터를 지우는 버튼이니 누르지 않습니다.
 
 ### 명령으로 넣기
 
-터미널에서 Kibana API를 부릅니다. `비밀번호` 자리에 1장 10절에서 정한 `elastic` 비밀번호를 넣습니다. Windows 10 이후에는 `curl`이 들어 있습니다.
+터미널에서 Kibana API를 부릅니다. Windows 10 이후에는 `curl`이 들어 있습니다. 명령은 Windows와 macOS에서 같습니다.
 
-```bat Windows
-curl -u elastic:비밀번호 -X POST -H "kbn-xsrf: true" http://localhost:5601/api/sample_data/ecommerce
-```
-
-```bash macOS
-curl -u elastic:비밀번호 -X POST -H "kbn-xsrf: true" http://localhost:5601/api/sample_data/ecommerce
+```bat
+curl -u elastic -X POST -H "kbn-xsrf: true" http://localhost:5601/api/sample_data/ecommerce
 ```
 
 ```text
+Enter host password for user 'elastic':
 {"elasticsearchIndicesCreated":{"kibana_sample_data_ecommerce":4675},"kibanaSavedObjectsLoaded":8}
 ```
+
+`Enter host password for user 'elastic':`가 나오면 1장 10절에서 정한 `elastic` 비밀번호를 입력하고 `Enter`를 누릅니다. 입력하는 동안 화면에 아무것도 보이지 않는 것이 정상입니다. 비밀번호를 명령에 직접 적으면 macOS 터미널이 `*`·`!` 같은 기호를 다르게 해석해 실패할 수 있어 이렇게 따로 입력합니다.
 
 `kbn-xsrf` 머리글은 Kibana API에 「브라우저 밖의 프로그램이 의도적으로 보낸 요청」임을 알리는 표시로, 빠지면 400 오류가 납니다. 주소가 9200(Elasticsearch)이 아니라 **5601(Kibana)**인 점에 주의합니다.
 
@@ -122,9 +125,7 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "stats_aggs": {
-      "avg": {
-        "field": "products.base_price"
-      }
+      "avg": { "field": "products.base_price" }
     }
   }
 }
@@ -160,10 +161,7 @@ GET kibana_sample_data_ecommerce/_search
     "stats_aggs": {
       "percentiles": {
         "field": "products.base_price",
-        "percents": [
-          25,
-          50
-        ]
+        "percents": [25, 50]
       }
     }
   }
@@ -181,7 +179,34 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-상품의 25%는 17.32 이하, 절반은 26.83 이하입니다. 평균(34.89)이 중앙값(26.83)보다 큰 것은 비싼 상품 몇 개가 평균을 끌어올리기 때문입니다.
+상품 가격의 25%는 약 17.32 이하, 절반은 약 26.83 이하입니다. 평균(34.89)이 중앙값보다 큰 것은 비싼 상품 몇 개가 평균을 끌어올리기 때문입니다.
+
+`percentiles`는 근삿값입니다. 상품 가격을 모두 정렬해 정확히 구하면 25% 위치는 16.98, 50% 위치는 25.98입니다. `tdigest`의 `compression`을 기본값 100에서 500으로 올려 다시 구해 봅니다.
+
+```http Kibana
+GET kibana_sample_data_ecommerce/_search
+{
+  "size": 0,
+  "aggs": {
+    "stats_aggs": {
+      "percentiles": {
+        "field": "products.base_price",
+        "percents": [25, 50],
+        "tdigest": { "compression": 500 }
+      }
+    }
+  }
+}
+```
+
+```text
+"values": {
+  "25.0": 16.984375,
+  "50.0": 26.339980750740207
+}
+```
+
+25% 위치는 정확한 값과 같아졌고, 50% 위치도 26.83에서 26.34로 정확한 값(25.98)에 가까워졌습니다. 정확도를 높인 만큼 메모리를 더 씁니다.
 
 ### 다섯 가지를 한 번에
 
@@ -193,9 +218,7 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "price_stats": {
-      "stats": {
-        "field": "taxful_total_price"
-      }
+      "stats": { "field": "taxful_total_price" }
     }
   }
 }
@@ -219,7 +242,7 @@ GET kibana_sample_data_ecommerce/_search
 
 > 📘 개념 [C3. cardinality — 고유 값 수는 근삿값](concept.md#c3-cardinality--고유-값-수는-근삿값)
 
-요일이 몇 종류인지 셉니다. 집계 이름 `carid_aggs`는 원래 강의 자료의 이름을 그대로 쓴 것입니다(cardinality의 줄임).
+요일이 몇 종류인지 셉니다. 집계 이름 `carid_aggs`는 cardinality를 줄여 붙인 이름입니다. 이름은 마음대로 정해도 됩니다.
 
 ```http Kibana
 GET kibana_sample_data_ecommerce/_search
@@ -227,10 +250,7 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "carid_aggs": {
-      "cardinality": {
-        "field": "day_of_week",
-        "precision_threshold": 100
-      }
+      "cardinality": { "field": "day_of_week", "precision_threshold": 100 }
     }
   }
 }
@@ -248,28 +268,16 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "cardinality_low": {
-      "cardinality": {
-        "field": "order_id",
-        "precision_threshold": 1
-      }
+      "cardinality": { "field": "order_id", "precision_threshold": 1 }
     },
     "cardinality_default": {
-      "cardinality": {
-        "field": "order_id"
-      }
+      "cardinality": { "field": "order_id" }
     },
     "cardinality_high": {
-      "cardinality": {
-        "field": "order_id",
-        "precision_threshold": 40000
-      }
+      "cardinality": { "field": "order_id", "precision_threshold": 40000 }
     },
     "distinct_order_ids": {
-      "terms": {
-        "field": "order_id",
-        "size": 10000,
-        "shard_size": 10000
-      }
+      "terms": { "field": "order_id", "size": 10000, "shard_size": 10000 }
     }
   }
 }
@@ -298,9 +306,7 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "carid_aggs": {
-      "terms": {
-        "field": "day_of_week"
-      }
+      "terms": { "field": "day_of_week" }
     }
   }
 }
@@ -371,15 +377,11 @@ GET kibana_sample_data_ecommerce/_search
 {
   "size": 0,
   "query": {
-    "term": {
-      "day_of_week": "Monday"
-    }
+    "term": { "day_of_week": "Monday" }
   },
   "aggs": {
     "query_aggs": {
-      "sum": {
-        "field": "products.base_price"
-      }
+      "sum": { "field": "products.base_price" }
     }
   }
 }
@@ -409,10 +411,7 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "histogram_aggs": {
-      "histogram": {
-        "field": "products.base_price",
-        "interval": 100
-      }
+      "histogram": { "field": "products.base_price", "interval": 100 }
     }
   }
 }
@@ -439,22 +438,10 @@ GET kibana_sample_data_ecommerce/_search
       "range": {
         "field": "products.base_price",
         "ranges": [
-          {
-            "from": 0,
-            "to": 50
-          },
-          {
-            "from": 50,
-            "to": 100
-          },
-          {
-            "from": 100,
-            "to": 200
-          },
-          {
-            "from": 200,
-            "to": 1000
-          }
+          { "from": 0, "to": 50 },
+          { "from": 50, "to": 100 },
+          { "from": 100, "to": 200 },
+          { "from": 200, "to": 1000 }
         ]
       }
     }
@@ -482,7 +469,7 @@ GET kibana_sample_data_ecommerce/_search
 | histogram | 4672 + 263 + 12 + 1 + 1 + 1 = 4950 | 4675 |
 | range | 4341 + 1902 + 263 + 13 = 6519 | 4675 |
 
-`products.base_price`는 주문마다 상품 수만큼 값이 있는 배열입니다. 상품 가격이 30과 70인 주문은 histogram에서는 `0~100` 구간 하나에 한 번 세지만, range에서는 `0~50`과 `50~100` 두 구간에 한 번씩 세어집니다. 그래서 구간을 잘게 나눌수록 합이 커집니다. range에는 1000 이상 구간이 없어 1079.98짜리 상품 가격은 어느 range 버킷에도 들어가지 않습니다. 다만 그 주문에는 349.98~419.98짜리 상품도 함께 있어, 주문 자체는 `200.0-1000.0` 버킷에 세어집니다.
+`products.base_price`는 주문마다 상품 수만큼 값이 있는 배열입니다. 상품 가격이 20과 70인 주문(개념 C5의 주문 A)은 histogram에서는 `0~100` 구간 하나에 한 번 세지만, range에서는 `0~50`과 `50~100` 두 구간에 한 번씩 세어집니다. 그래서 구간을 잘게 나눌수록 합이 커질 수 있습니다. range에는 1000 이상 구간이 없어 1079.98짜리 상품 가격은 어느 range 버킷에도 들어가지 않습니다. 다만 그 주문(739290)에는 349.98·399.98·419.98짜리 상품도 함께 있어, 주문 자체는 `200.0-1000.0` 버킷에 세어집니다.
 
 ## 8. 집계 겹치기
 
@@ -498,15 +485,10 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "term_aggs": {
-      "terms": {
-        "field": "day_of_week",
-        "size": 5
-      },
+      "terms": { "field": "day_of_week", "size": 5 },
       "aggs": {
         "avg_aggs": {
-          "avg": {
-            "field": "products.base_price"
-          }
+          "avg": { "field": "products.base_price" }
         }
       }
     }
@@ -540,20 +522,13 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "term_aggs": {
-      "terms": {
-        "field": "day_of_week",
-        "size": 5
-      },
+      "terms": { "field": "day_of_week", "size": 5 },
       "aggs": {
         "avg_aggs": {
-          "avg": {
-            "field": "products.base_price"
-          }
+          "avg": { "field": "products.base_price" }
         },
         "sum_aggs": {
-          "sum": {
-            "field": "products.base_price"
-          }
+          "sum": { "field": "products.base_price" }
         }
       }
     }
@@ -573,16 +548,10 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "histogram_aggs": {
-      "histogram": {
-        "field": "products.base_price",
-        "interval": 100
-      },
+      "histogram": { "field": "products.base_price", "interval": 100 },
       "aggs": {
         "term_aggs": {
-          "terms": {
-            "field": "day_of_week",
-            "size": 2
-          }
+          "terms": { "field": "day_of_week", "size": 2 }
         }
       }
     }
@@ -613,20 +582,13 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "histogram_aggs": {
-      "histogram": {
-        "field": "products.base_price",
-        "interval": 100
-      },
+      "histogram": { "field": "products.base_price", "interval": 100 },
       "aggs": {
         "sum_aggs": {
-          "sum": {
-            "field": "taxful_total_price"
-          }
+          "sum": { "field": "taxful_total_price" }
         },
         "cum_sum": {
-          "cumulative_sum": {
-            "buckets_path": "sum_aggs"
-          }
+          "cumulative_sum": { "buckets_path": "sum_aggs" }
         }
       }
     }
@@ -655,22 +617,15 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "term_aggs": {
-      "terms": {
-        "field": "day_of_week",
-        "size": 2
-      },
+      "terms": { "field": "day_of_week", "size": 2 },
       "aggs": {
         "sum_aggs": {
-          "sum": {
-            "field": "products.base_price"
-          }
+          "sum": { "field": "products.base_price" }
         }
       }
     },
     "sum_total_price": {
-      "sum_bucket": {
-        "buckets_path": "term_aggs>sum_aggs"
-      }
+      "sum_bucket": { "buckets_path": "term_aggs>sum_aggs" }
     }
   }
 }
@@ -822,15 +777,10 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "by_country": {
-      "terms": {
-        "field": "geoip.country_iso_code",
-        "size": 5
-      },
+      "terms": { "field": "geoip.country_iso_code", "size": 5 },
       "aggs": {
         "avg_price": {
-          "avg": {
-            "field": "taxful_total_price"
-          }
+          "avg": { "field": "taxful_total_price" }
         }
       }
     }
@@ -891,15 +841,10 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "aggs": {
     "by_gender": {
-      "terms": {
-        "field": "customer_gender"
-      },
+      "terms": { "field": "customer_gender" },
       "aggs": {
         "top_categories": {
-          "terms": {
-            "field": "category.keyword",
-            "size": 3
-          }
+          "terms": { "field": "category.keyword", "size": 3 }
         }
       }
     }
@@ -933,7 +878,7 @@ GET kibana_sample_data_ecommerce/_search
     )
 ```
 
-머리글 줄 끝에도 `  최고 금액`을 더하면 표가 맞습니다. 월요일의 최고 금액은 2250.00(가장 비싼 주문), 다른 요일은 250~393입니다.
+머리글 줄 끝에도 `  최고 금액`을 더하면 표가 맞습니다. 월요일의 최고 금액은 2250.00(가장 비싼 주문, 원본 값 2249.92가 `half_float`로 반올림된 값), 다른 요일은 250부터 393까지입니다.
 
 </details>
 
@@ -963,12 +908,13 @@ GET kibana_sample_data_ecommerce/_search
 | 증상 | 확인할 것 |
 | --- | --- |
 | `index_not_found_exception … kibana_sample_data_ecommerce` | 샘플 데이터를 넣지 않았습니다. 1절을 합니다. |
-| 샘플 데이터를 넣는 `curl`이 `401` | 비밀번호가 틀렸습니다. `-u elastic:비밀번호`를 확인합니다. |
+| 샘플 데이터를 넣는 `curl`이 `401` | 비밀번호가 틀렸습니다. 명령을 다시 실행해 1장 10절에서 정한 비밀번호를 입력합니다. |
 | 샘플 데이터를 넣는 `curl`이 `Request must contain a kbn-xsrf header.` (400) | `-H "kbn-xsrf: true"`가 빠졌습니다. |
 | 샘플 데이터를 넣는 `curl`이 연결 실패 | 주소가 `http://localhost:5601`(Kibana)인지, Kibana 터미널이 켜져 있는지 확인합니다. |
 | `Fielddata is disabled on [필드]` | text 필드로 집계했습니다. `필드.keyword`를 씁니다. |
-| `aggregations`가 응답에 없다 | 본문의 `aggs` 철자, 중괄호 짝을 확인합니다. Dev Tools 왼쪽에 빨간 표시가 있으면 JSON 오류입니다. |
+| `aggregations`가 응답에 없다 | 본문의 `aggs` 철자, 중괄호 짝을 확인합니다. Dev Tools 입력 칸에 빨간 물결 밑줄이 생기면 JSON 오류입니다. |
 | `Unknown aggregation type [avgg] did you mean [avg]?` | 집계 종류 이름의 오타입니다. 메시지가 알려 주는 이름으로 고칩니다. |
 | terms 결과가 10개만 나온다 | `size` 기본값이 10입니다. 더 필요하면 `size`를 늘립니다. |
-| `buckets_path` 오류(`No aggregation found for path [경로]`) | 경로의 집계 이름이 요청의 이름과 같은지, 형제 집계면 `버킷집계>메트릭` 꼴인지 확인합니다. |
+| `buckets_path` 오류(`No aggregation … found for path [경로]`) | 경로의 집계 이름이 요청의 이름과 같은지, 형제 집계면 `버킷집계>메트릭` 꼴인지 확인합니다. |
+| `cumulative_sum aggregation [이름] must have a histogram, date_histogram or auto_date_histogram as parent` | 부모 집계(`cumulative_sum`, `derivative`)를 `terms` 안에 넣었습니다. `histogram`이나 `date_histogram` 안에 넣습니다. |
 | `weekday_report.py`에서 `인덱스가 없습니다` | 샘플 데이터를 넣지 않았거나 지웠습니다. 1절을 합니다. |

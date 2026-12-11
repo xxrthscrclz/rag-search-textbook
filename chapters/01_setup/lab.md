@@ -29,8 +29,8 @@ flowchart LR
 
 [VS Code 다운로드 페이지](https://code.visualstudio.com/Download)에서 설치 파일을 내려받습니다.
 
-- **Windows**: 일반적인 64비트 컴퓨터라면 **User Installer x64**를 고르고, 기본 설정 그대로 설치합니다.
-- **macOS**: **Mac**용 파일을 내려받아 압축을 풀고, `Visual Studio Code` 앱을 **응용 프로그램** 폴더로 옮깁니다. VS Code를 연 뒤 `Cmd`+`Shift`+`P` → **Shell Command: Install 'code' command in PATH**를 실행하면 터미널에서 `code` 명령을 쓸 수 있습니다. 관리자 권한을 묻는 창이 뜨면 **OK**를 누르고 Mac 로그인 암호를 입력합니다.
+- **Windows**: **User Installer**에서 일반적인 64비트 컴퓨터라면 **x64**를, Windows ARM 컴퓨터라면 **Arm64**를 고르고, 기본 설정 그대로 설치합니다.
+- **macOS**: macOS용 `.dmg` 파일을 내려받아 열고, `Visual Studio Code`를 **응용 프로그램**(Applications) 폴더로 끌어다 놓습니다. VS Code를 연 뒤 `Cmd`+`Shift`+`P`를 누르고 `shell command`를 입력해 **Shell Command: Install 'code' … in PATH** 명령을 실행하면 터미널에서 `code` 명령을 쓸 수 있습니다. 관리자 권한을 묻는 창이 뜨면 **OK**를 누르고 Mac 로그인 암호를 입력합니다.
 
 설치가 끝나면 터미널을 **새로 열고** 다음 명령으로 확인합니다.
 
@@ -51,7 +51,7 @@ code --version
 
 | 운영체제 | 고를 파일 |
 | --- | --- |
-| Windows | **Windows installer (64-bit)** (`embeddable package`, `ARM64`가 아닌 것) |
+| Windows | **Windows installer (64-bit)** (`embeddable package`, `ARM64`가 아닌 것. Windows ARM 컴퓨터도 이것을 고릅니다) |
 | macOS | **macOS 64-bit universal2 installer** |
 
 Windows에서 설치 파일을 실행하면 다음 화면이 나타납니다.
@@ -108,7 +108,7 @@ pip install uv
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-macOS 명령은 인터넷에서 받은 설치 스크립트를 바로 실행합니다. 주소가 정확히 `astral.sh`인지 확인하고, 출처를 모르는 `| sh` 명령은 실행하지 마세요. 설치 끝에 `restart your shell or run: source …` 안내가 나오면, 그 명령을 치지 말고 터미널을 새로 열면 됩니다.
+macOS 명령은 인터넷에서 받은 설치 스크립트를 바로 실행합니다. 주소가 정확히 `astral.sh`인지 확인하고, 출처를 모르는 `| sh` 명령은 실행하지 마세요. 설치 끝에 `either restart your shell or run:` 안내와 `source …` 명령이 나오면, 그 명령을 치지 말고 터미널을 새로 열면 됩니다.
 
 터미널을 새로 열고 확인합니다.
 
@@ -132,7 +132,7 @@ uv 0.x.x
 
 > 📘 개념 [C5. Git — 변경을 기록하는 방법](concept.md#c5-git--변경을-기록하는-방법)
 
-- **Windows**: [Git for Windows](https://git-scm.com/install/windows)에서 **x64 Setup**을 내려받아 기본 설정 그대로 설치합니다.
+- **Windows**: [Git for Windows](https://git-scm.com/install/windows)에서 **x64 Setup**(Windows ARM 컴퓨터는 **ARM64 Setup**)을 내려받아 기본 설정 그대로 설치합니다. GitHub 로그인을 맡는 **Git Credential Manager**도 함께 설치됩니다.
 - **macOS**: 터미널에서 `git --version`을 실행합니다. Git이 없으면 **명령어 라인 개발자 도구**를 설치하겠냐는 창이 뜹니다. **설치** → 사용권 계약 **동의**를 누르면 몇 분간 내려받습니다. 「소프트웨어가 설치되었습니다」가 나오면 터미널에서 `git --version`을 다시 실행합니다.
 
 ```bat
@@ -162,19 +162,19 @@ git config --global user.email "YOUR-EMAIL@example.com"
 | 항목 | 값 |
 | --- | --- |
 | Repository name | `es-rag-practice` |
-| Visibility | **Private** |
-| Add a README file | 체크 |
+| Choose visibility | **Private** |
+| Add README | **On** |
 | Add .gitignore | `Python` |
 
 ![GitHub 저장소 이름 입력 화면](images/github-create-repository.png)
 
 만든 저장소 화면에서 **Code → Local → HTTPS**를 고르고 주소를 복사합니다.
 
-![GitHub 저장소의 HTTPS 주소](images/github-clone-https.png)
+![GitHub 저장소의 HTTPS 주소](images/github-clone-https.png "45%")
 
 ### 내려받기(clone)와 로그인
 
-**macOS에서는 clone하기 전에**, 로그인할 때 비밀번호 대신 넣을 **개인 액세스 토큰**을 만들어 둡니다. Windows는 이 단계를 건너뜁니다.
+Private 저장소는 내려받을 때부터 로그인이 필요합니다. Windows는 clone할 때 브라우저로 로그인하므로 토큰 만들기를 건너뜁니다. **macOS에서는 clone하기 전에**, 로그인할 때 비밀번호 대신 넣을 **개인 액세스 토큰**을 만들어 둡니다.
 
 1. GitHub 오른쪽 위 프로필 사진 → **Settings** → 왼쪽 맨 아래 **Developer settings**를 누릅니다.
 2. **Personal access tokens → Fine-grained tokens** → **Generate new token**을 누릅니다.
@@ -183,9 +183,30 @@ git config --global user.email "YOUR-EMAIL@example.com"
 5. **Permissions**에서 **Contents**를 **Read and write**로 바꿉니다. 목록에 없으면 **Add permissions**에서 **Contents**를 추가합니다.
 6. 맨 아래 **Generate token**을 누르고, `github_pat_`로 시작하는 토큰을 바로 복사합니다. 이 화면을 벗어나면 다시 볼 수 없습니다.
 
-이렇게 만든 토큰은 연습 저장소 하나에만 쓸 수 있어, 새어 나가도 피해가 그 저장소로 한정됩니다. 로그인에 한 번 쓰고 나면 키체인에 저장되므로, 메모장 등에 붙여 두었다면 지웁니다. 토큰이 새어 나갔다면 같은 화면에서 **Delete**로 폐기합니다.
+이렇게 만든 토큰은 연습 저장소 하나에만 쓸 수 있어, 새어 나가도 피해가 그 저장소로 한정됩니다.
 
-한 번 로그인하면 Windows는 자격 증명 관리자, macOS는 키체인에 저장되어 다음부터는 묻지 않습니다.
+이제 실습 폴더를 만들어 이동한 뒤, 복사한 주소로 저장소를 내려받습니다. `YOUR-GITHUB-USERNAME` 자리에는 자신의 GitHub 사용자 이름이 들어갑니다(복사한 주소를 그대로 붙여 넣으면 됩니다). Windows에서 폴더가 이미 있다는 메시지가 나오면 무시하고 다음 줄을 실행합니다.
+
+```bat Windows
+mkdir C:\workspace
+cd /d C:\workspace
+git clone https://github.com/YOUR-GITHUB-USERNAME/es-rag-practice.git
+```
+
+```bash macOS
+mkdir -p ~/workspace && cd ~/workspace
+git clone https://github.com/YOUR-GITHUB-USERNAME/es-rag-practice.git
+```
+
+처음 내려받을 때 로그인을 묻습니다.
+
+- **Windows**: 로그인 창이 열리면 **Sign in with your browser**를 누릅니다. 브라우저에서 GitHub에 로그인하고, 접근을 승인하는 화면이 나오면 **Authorize**로 시작하는 초록 버튼을 누릅니다. 브라우저에 인증이 끝났다는 화면이 나오면 터미널로 돌아옵니다.
+- **macOS**: `Username for 'https://github.com':`에 GitHub 사용자 이름을, 이어서 나오는 `Password for …`에 앞에서 복사한 토큰을 붙여 넣고 `Enter`를 누릅니다. 붙여 넣어도 화면에 아무것도 나타나지 않는 것이 정상입니다.
+
+> [!WARNING]
+> Git이 비밀번호를 물어도 **GitHub 계정 비밀번호는 쓸 수 없습니다.** Windows는 브라우저 로그인, macOS는 개인 액세스 토큰으로 로그인합니다.
+
+`Cloning into 'es-rag-practice'...`가 나온 뒤 오류 없이 끝나면 `es-rag-practice` 폴더가 생깁니다. 한 번 로그인하면 Windows는 자격 증명 관리자, macOS는 키체인에 저장되어 다음부터는 묻지 않습니다. macOS에서 토큰을 메모장 등에 붙여 두었다면 이제 지웁니다. 토큰이 새어 나갔다면 토큰을 만든 화면에서 **Delete**로 폐기합니다.
 
 ### 수정 → 커밋 → 푸시
 
@@ -204,7 +225,9 @@ VS Code에서 `README.md`에 다음 한 줄을 추가하고 저장합니다.
 Elasticsearch로 RAG 검색을 실습하는 저장소입니다.
 ```
 
-VS Code 터미널(**Terminal → New Terminal**)에서 변경을 기록하고 GitHub에 올립니다.
+이제 VS Code 안의 터미널(**Terminal → New Terminal**)을 씁니다. Windows에서는 이 터미널이 처음에 PowerShell로 열리므로, 교재 명령과 같은 명령 프롬프트로 바꿔 둡니다. `Ctrl`+`Shift`+`P` → **Terminal: Select Default Profile**(한국어: **터미널: 기본 프로필 선택**) → **Command Prompt**를 고른 뒤, 열려 있던 터미널은 휴지통 아이콘(**Kill Terminal**)으로 닫고 새로 엽니다. 이 설정은 다른 폴더를 연 VS Code 창에도 그대로 적용됩니다.
+
+VS Code 터미널에서 변경을 기록하고 GitHub에 올립니다.
 
 ```bat
 git add .
@@ -260,7 +283,7 @@ rag-search-textbook/
 └─ .env.example     Elasticsearch 접속 정보 양식
 ```
 
-`uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 모든 장에서 쓰는 기본 패키지(Elasticsearch 클라이언트, `.env` 읽기, 10장의 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장에서는 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않습니다.
+`uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 기본으로 설치되는 패키지(Elasticsearch 클라이언트, `.env` 읽기, 9·10장의 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장에서는 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않고, 15장에서 18장용 `ui`와 함께 `uv sync --all-extras`로 설치합니다. Intel 맥, macOS 13 이하의 맥, Windows ARM 컴퓨터는 모델을 돌리지 못하거나 매우 느릴 수 있어 15장부터 미리 계산한 벡터로 실습합니다(15장 실습 1절 「모델을 돌릴 수 없는 컴퓨터」). 1장은 어느 컴퓨터든 똑같이 진행합니다.
 
 ```toml file=pyproject.toml
 [project]
@@ -277,7 +300,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# 15장부터: 임베딩·리랭커 모델을 내 컴퓨터에서 돌린다 (uv sync --extra models)
+# 15장부터: 임베딩·리랭커 모델을 내 컴퓨터에서 돌린다 (uv sync --all-extras 로 함께 설치)
 models = [
     "sentence-transformers>=5.1,<6",
 ]
@@ -318,7 +341,7 @@ Python 개발 환경 준비 완료!
 
 ![중단점 설정 (화면 속 코드는 예시)](images/vscode-breakpoint.png "55%")
 
-![디버그 모드에서 변수 확인 (화면 속 코드는 예시)](images/vscode-debug-mode.png)
+![디버그 모드에서 변수 확인 (화면 속 코드는 예시)](images/vscode-debug-mode.png "80%")
 
 | 기능 | 단축키 | 하는 일 |
 | --- | --- | --- |
@@ -357,7 +380,7 @@ tar -xf "%USERPROFILE%\Downloads\kibana-8.19.21-windows-x86_64.zip" -C C:\elk
 
 Kibana는 파일이 11만 개가 넘어 10분 넘게 걸릴 수 있습니다. 그동안 화면에 아무것도 나오지 않는 것이 정상이니, 다음 입력 줄(`C:\elk>`)이 다시 나타날 때까지 창을 닫지 마세요. 다 풀린 뒤 `C:\elk\elasticsearch-8.19.21\bin`, `C:\elk\kibana-8.19.21\bin` 폴더가 있으면 맞습니다.
 
-`Failed to open`이 나오면 파일 이름이나 위치가 다른 것입니다. 같은 파일을 두 번 받으면 `… (1).zip`처럼 이름이 바뀝니다. 파일 탐색기에서 zip을 오른쪽 클릭 → **경로로 복사**(`Ctrl`+`Shift`+`C`)한 뒤, 명령의 `"%USERPROFILE%\Downloads\….zip"` 부분을 지우고 붙여 넣습니다(따옴표까지 함께 복사됩니다).
+`Failed to open`이 나오면 파일 이름이나 위치가 다른 것입니다. 같은 파일을 두 번 받으면 `… (1).zip`처럼 이름이 바뀝니다. 파일 탐색기에서 zip을 오른쪽 클릭 → **경로로 복사**(`Ctrl`+`Shift`+`C`, Windows 10은 `Shift`를 누른 채 오른쪽 클릭)한 뒤, 명령의 `"%USERPROFILE%\Downloads\….zip"` 부분을 지우고 붙여 넣습니다(따옴표까지 함께 복사됩니다).
 
 > [!WARNING]
 > 탐색기의 **압축 풀기**는 쓰지 마세요. 다운로드 폴더에 풀면 Kibana의 파일 경로가 Windows 경로 길이 제한(260자)을 넘어 일부 파일이 풀리지 않고, ZIP 이름의 폴더가 하나 더 생겨 이후 명령의 경로와 달라집니다.
@@ -408,6 +431,29 @@ cd ~/elk/elasticsearch-8.19.21
 ```
 
 `WARNING: plugin has a policy file with no additional entitlements` 경고가 함께 나와도 괜찮습니다. 아직 서버를 켠 적이 없으므로 「restart」 안내는 무시하고 다음으로 넘어갑니다.
+
+### 메모리가 8GB인 컴퓨터라면 (선택)
+
+Elasticsearch는 켜질 때 컴퓨터 메모리를 보고 쓸 메모리(JVM 힙)의 크기를 스스로 정합니다. 메모리가 8GB인 컴퓨터에서는 Kibana와 15장부터 쓰는 AI 모델까지 함께 띄우면 메모리가 모자랄 수 있으므로, 처음 실행하기 전에 힙을 **2GB**로 정해 둡니다. 이 교재의 모든 실습은 힙 2GB에서 확인했습니다. 메모리가 16GB 이상이면 건너뜁니다.
+
+VS Code로 `config` 폴더 안 `jvm.options.d` 폴더에 `heap.options` 파일을 만듭니다.
+
+```bat Windows
+cd /d C:\elk\elasticsearch-8.19.21
+code config\jvm.options.d\heap.options
+```
+
+```bash macOS
+cd ~/elk/elasticsearch-8.19.21
+code config/jvm.options.d/heap.options
+```
+
+열린 빈 파일에 다음 두 줄을 적고 저장합니다. 첫 줄은 시작 크기, 둘째 줄은 최대 크기이며 둘을 같게 둡니다.
+
+```text
+-Xms2g
+-Xmx2g
+```
 
 ### 실행
 
@@ -584,11 +630,14 @@ Password for the [elastic] user successfully reset.
 
 이제 Kibana 로그인 화면에서 **Username**에 `elastic`, **Password**에 방금 정한 비밀번호를 입력합니다.
 
-![Kibana 로그인 화면](images/kibana-login.png)
+![Kibana 로그인 화면](images/kibana-login.png "40%")
 
 처음 로그인하면 **Welcome to Elastic — Start by adding integrations** 화면이 먼저 나올 수 있습니다. 나오면 **Explore on my own**을 누릅니다. 다음과 같은 홈 화면이 나오면 Elasticsearch와 Kibana의 설치와 연결이 끝난 것입니다.
 
-![Kibana 홈 화면](images/kibana-home.png)
+![Kibana 홈 화면](images/kibana-home.png "85%")
+
+> [!NOTE]
+> 직접 설치한 Elasticsearch는 무료 **Basic** 라이선스로 시작하고, 이 교재의 실습은 대부분 Basic에서 됩니다. 9장에서는 Webhook 전송에 필요한 30일 체험판(**Trial**)을 켜는데, Trial은 같은 8.x 버전에서 **한 번만** 켤 수 있습니다. 그 전에는 Kibana 화면의 **Start trial** 같은 버튼을 누르지 마세요.
 
 ### Kibana에서 Elasticsearch에 첫 요청 보내기
 
@@ -747,6 +796,7 @@ print("클러스터 상태:", health["status"])
 
 - 실습 환경은 **VS Code·Python(uv)**, **Elasticsearch**, **Kibana** 세 덩어리이고, 모두 내 컴퓨터에서 실행됩니다.
 - Elasticsearch는 `https://localhost:9200`, Kibana는 `http://localhost:5601`에서 동작합니다. 두 터미널은 실습 내내 켜 둡니다.
+- 다음 장부터는 실습 전에 8절의 실행 명령으로 Elasticsearch를, 9절의 명령으로 Kibana를 각각 다른 터미널에서 켭니다. 두 번째부터는 보안 안내나 등록 과정 없이 바로 켜집니다.
 - 실습 명령은 교재 저장소 폴더에서 `uv run labs/…/파일.py` 형태로 실행합니다.
 - 접속 정보는 `.env`에 두고, 코드와 GitHub에는 비밀번호를 남기지 않습니다.
 - 같은 요청을 **Kibana Dev Tools**에서 먼저 시험하고 **Python**으로 옮깁니다.
@@ -758,10 +808,10 @@ print("클러스터 상태:", health["status"])
 | 증상 | 확인할 것 |
 | --- | --- |
 | Windows에서 `cd /d`가 오류를 내거나, 줄 앞이 `PS C:\…>`로 시작한다 | PowerShell 창입니다. 시작 메뉴에서 `cmd`를 검색해 **명령 프롬프트**를 엽니다. Windows 11의 **Windows 터미널** 창에서는 탭 옆 `∨` → **명령 프롬프트**로 열고, **설정**(`Ctrl`+`,`) → **시작** → **기본 프로필**을 **명령 프롬프트**로 바꾸면 `+`로도 열립니다. VS Code 터미널은 `Ctrl`+`Shift`+`P` → **Terminal: Select Default Profile**(한국어: **터미널: 기본 프로필 선택**) → **Command Prompt**를 고릅니다. |
-| `'uv'은(는) 내부 또는 외부 명령…이 아닙니다` / `command not found` | 터미널과 VS Code를 모두 닫았다가 다시 엽니다. Python 설치 때 **Add python.exe to PATH**를 체크했는지 확인합니다. |
+| `'uv'은(는) 내부 또는 외부 명령…이 아닙니다` / `command not found` | 터미널과 VS Code를 모두 닫았다가 다시 엽니다. Python 설치 때 **Add python.exe to PATH**를 체크했는지 확인합니다. 체크하지 않았다면 Python 설치 파일을 다시 실행해 **Modify** → **Next** → **Add Python to environment variables**를 체크하고 **Install**을 누릅니다. |
 | `pip install uv` 끝에 `… which is not on PATH` 경고 | uv가 PATH 밖에 설치됐습니다. `python -m uv --version`으로 확인되면, 이후 `uv` 대신 `python -m uv`를 써도 됩니다. |
 | Kibana에서 토큰이 맞지 않다고 나온다 | 토큰 유효 시간(30분)이 지났을 수 있습니다. 8절의 명령으로 새 토큰을 만듭니다. |
-| `git clone`에서 `repository not found` | 브라우저에 다른 GitHub 계정으로 로그인했을 수 있습니다. 저장소를 만든 계정으로 로그인합니다. |
+| `git clone`에서 `repository not found` | 주소의 사용자 이름이 맞는지 봅니다. Windows는 다른 GitHub 계정으로 로그인했을 수 있습니다. **제어판 → 자격 증명 관리자 → Windows 자격 증명**에서 `git:https://github.com` 항목을 제거하고, 저장소를 만든 계정으로 다시 로그인합니다. macOS는 토큰의 **Repository access**에 `es-rag-practice`를 골랐는지 확인합니다. |
 | macOS `git clone`에서 `Authentication failed` | `Password`에 GitHub 비밀번호를 넣었을 수 있습니다. 5절의 개인 액세스 토큰을 넣습니다. 토큰을 만들 때 `es-rag-practice` 저장소와 **Contents: Read and write**를 골랐는지도 확인합니다. |
 | `check_es.py`에서 `.env 파일이 없거나…` | 교재 저장소 폴더에 `.env`가 있는지, `ES_PASSWORD=` 뒤에 비밀번호를 적고 저장했는지 확인합니다. Windows는 `dir .env*`로 `.env.txt`로 저장되지 않았는지 보고, 그렇다면 `ren .env.txt .env`로 이름을 바꿉니다. |
 | `check_es.py`에서 `내 컴퓨터(localhost)에만 접속합니다` | `.env`의 `ES_URL`이 `https://localhost:9200`인지 확인합니다. |

@@ -15,6 +15,6 @@ lab_goals:                     # 실습 PDF 첫 쪽
   - 반복 로그인 실패를 찾는 Threshold 규칙을 만들고 Alerts에서 경보를 확인한다
   - FastAPI 수신 앱을 실행하고 Webhook 커넥터를 만들어 Test로 연결을 확인한다
   - 규칙에 Webhook 액션을 붙여 실제 경보 JSON을 받고, 일부러 끊어 실패 지점을 찾는다
-prereq: 8장 SIEM으로 보안 모니터링 구조 잡기 (Filebeat 실행, filebeat-* 데이터)
+prereq: 8장 SIEM 구조 잡기 (Filebeat 실행, filebeat-* 데이터)
 lab: labs/09_detection_rules
 data: 7장 샘플 로그 생성기로 지금 시각의 로그를 덧붙여 씀

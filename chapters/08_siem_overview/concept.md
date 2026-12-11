@@ -11,7 +11,7 @@
 | SIEM이 하는 일 | 7장 샘플 로그의 예 |
 | --- | --- |
 | 모으기 | Nginx 접근 로그와 Spring 앱 로그를 한곳에 저장 |
-| 탐지하기 | 「같은 IP가 같은 계정으로 6분 안에 로그인을 10번 넘게 실패」 조건에 맞으면 경보 |
+| 탐지하기 | 「같은 IP가 같은 계정으로 6분 안에 로그인을 10번 이상 실패」 조건에 맞으면 경보 |
 | 조사 돕기 | 경보를 누르면 근거가 된 로그 59건, 같은 IP의 이후 행동(관리자 화면 접근, 고객 데이터 내려받기)을 이어서 조회 |
 
 경보가 났다는 것은 **정해 둔 조건에 맞았다**는 뜻일 뿐입니다. 정말 계정이 도용됐는지는 관련 로그를 더 보고 사람이 판단합니다. 비밀번호를 잊은 직원이 여러 번 틀렸을 수도 있습니다.
@@ -167,7 +167,7 @@ SIEM은 **탐지와 조사**, SOAR는 **대응 절차의 연결과 자동화**�
 
 | 시점 | 일어난 일 |
 | --- | --- |
-| 2019년 4월 | [ECS 1.0 공개](https://ir.elastic.co/News--Events/news/news-details/2019/Elastic-Introduces-Elastic-Common-Schema-ECS-to-Enable-Uniform-Data-Modeling/default.aspx) — 서로 다른 로그를 공통 필드로 정리 |
+| 2019년 4월 | [ECS 1.0 정식 공개](https://www.elastic.co/about/press/elastic-introduces-elastic-common-schema-ecs-to-enable-uniform-data-modeling) — 서로 다른 로그를 공통 필드로 정리 |
 | 2019년 5월 | [OpenTelemetry 출범](https://www.cncf.io/blog/2019/05/21/a-brief-history-of-opentelemetry-so-far/) — OpenTracing과 OpenCensus를 합침 |
 | 2020~2021년 | Elastic이 [OpenTelemetry 연동](https://www.elastic.co/blog/whats-new-elastic-observability-7-9-0-unified-agent-kpi-overview-dashboard/)과 [직접 수신](https://www.elastic.co/blog/whats-new-elastic-observability-7-13-0)을 지원 |
 | 2023년 4월 | [ECS와 Semantic Conventions를 하나로 합치기로 함](https://opentelemetry.io/blog/2023/ecs-otel-semconv-convergence/) |

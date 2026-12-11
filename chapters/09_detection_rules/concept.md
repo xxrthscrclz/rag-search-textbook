@@ -34,6 +34,7 @@ Elastic Security에는 여러 규칙 유형이 있습니다. 찾으려는 행동
 | Event Correlation (EQL) | 이벤트가 **정해진 순서**로 일어남 | 로그인 실패 여러 번 → 성공 → 고객 데이터 내려받기 |
 | Indicator match | 이벤트 값이 **위협 정보 목록**에 있음 | 알려진 공격 IP에서 온 요청 |
 | New terms | 처음 보는 값이 나타남 | 그 계정에 처음 보는 IP로 로그인 |
+| ES\|QL | ES\|QL(파이프 방식 조회 언어) 검색 결과의 줄 | IP별 실패 수가 기준을 넘은 줄 |
 | Machine learning | 평소와 다른 패턴 | 평소보다 훨씬 많은 요청 |
 
 로그인 실패 한 번은 흔한 일입니다. 문제는 **같은 곳에서 짧은 시간에 여러 번** 일어날 때이므로, 이번 실습은 **Threshold**를 씁니다.
@@ -86,11 +87,11 @@ block-beta
 추가 조회 시간이 필요한 까닭은 8장 C12의 **수집 지연**입니다. 사건이 일어난 시각(`@timestamp`)과 Elasticsearch에 도착한 시각 사이에는 틈이 있습니다. 「최근 1분」만 보면, 1분 넘게 늦게 도착한 이벤트는 이미 지나간 구간에 속해 영영 검사되지 않습니다. 조회 구간을 넉넉히 잡으면 늦게 온 이벤트도 다음 실행에서 잡힙니다. 겹친 구간을 다시 봐도 C3의 TIP처럼 같은 이벤트로 경보를 또 만들지는 않습니다.
 
 > [!NOTE]
-> 실행 주기를 아주 짧게 하면 Elasticsearch가 할 일이 늘어납니다. 운영에서는 보통 5분 주기를 쓰고(규칙 만들기 화면의 기본값), 실습에서는 결과를 빨리 보려고 1분으로 줄였습니다.
+> 실행 주기를 아주 짧게 하면 Elasticsearch가 할 일이 늘어납니다. 규칙 만들기 화면의 기본값은 5분마다 실행이고, 실습에서는 결과를 빨리 보려고 1분으로 줄였습니다.
 
 ## C5. 경보 — 규칙이 만드는 문서
 
-경보도 Elasticsearch 문서입니다. 규칙이 조건에 맞는 결과를 찾으면 `.alerts-security.alerts-default`라는 경보 전용 인덱스에 문서를 씁니다. **Security → Alerts** 화면은 이 인덱스를 보여 줍니다.
+경보도 Elasticsearch 문서입니다. 규칙이 조건에 맞는 결과를 찾으면 경보 전용 인덱스에 문서를 씁니다. 이 인덱스는 별칭(alias, 인덱스의 다른 이름) `.alerts-security.alerts-default`로 부르고, **Security → Alerts** 화면이 이 인덱스를 보여 줍니다.
 
 | 경보의 필드 | 뜻 |
 | --- | --- |
@@ -113,6 +114,7 @@ Elastic Stack은 기능마다 필요한 **구독 등급**(라이선스)이 다�
 | Security 탐지 규칙·Alerts 화면 | ✅ | ✅ |
 | Server log·Index 커넥터 | ✅ | ✅ |
 | **Webhook 커넥터** (Gold 이상 기능) | ❌ | ✅ |
+| Elasticsearch 내장 RRF `retriever.rrf` (17장 C6) | ❌ | ✅ |
 
 Basic에서 Webhook 커넥터를 만들려고 하면 `Action type .webhook is disabled because your basic license does not support it.` 오류로 거절됩니다. 그래서 이번 장은 **Trial** 라이선스를 켭니다. Trial은 유료 기능을 모두 써 볼 수 있는 체험 라이선스입니다([Trial 시작 API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/start-trial.html)).
 
@@ -172,8 +174,9 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 | 받는 쪽의 반응 | Kibana가 보는 결과 |
 | --- | --- |
 | `200` 같은 2xx 응답 | 성공 (Test 화면: `Test was successful`) |
-| `422` 같은 4xx·5xx 응답 | 실패: `error calling webhook, invalid response` |
-| 앱이 꺼져 있어 접속 자체가 안 됨 | 실패: `error calling webhook, request failed: [ECONNREFUSED] …` |
+| `422` 같은 4xx 응답 | 실패: `error calling webhook, invalid response`. 보낸 내용이 틀렸다고 보고 다시 보내지 않음 |
+| `503` 같은 5xx 응답 | 실패: `error calling webhook, retry later`. 받는 쪽이 잠시 탈이 났다고 보고 잠시 뒤 다시 보냄 |
+| 앱이 꺼져 있어 접속 자체가 안 됨 | 실패: `error calling webhook, request failed: [ECONNREFUSED] …`. 잠시 뒤 다시 보냄 |
 
 `127.0.0.1`은 **자기 자신의 컴퓨터**를 가리키는 주소입니다. 이 주소로 보내는 것은 Kibana와 수신 앱이 같은 컴퓨터에 있기 때문입니다. Kibana가 다른 서버나 Docker 안에 있다면 그쪽에서 수신 앱에 닿을 수 있는 주소를 써야 합니다. 이번 실습은 같은 컴퓨터 안에서만 오가므로 인증을 **None**으로 두었지만, 실제 운영에서는 인증(Basic authentication, 비밀 헤더 등)과 HTTPS를 씁니다.
 
@@ -183,11 +186,11 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 
 | Body에 쓴 것 | 실제로 보내진 값 |
 | --- | --- |
-| `{{alert.id}}` | `c8c6b2bf…b3ac` (경보의 `kibana.alert.uuid`) |
-| `{{context.rule.id}}` | `bf31f320-aacb-…` (규칙 ID) |
+| `{{alert.id}}` | `8ce0c932…cdbf1` (경보의 `kibana.alert.uuid`) |
+| `{{context.rule.id}}` | `8e61f17e-bfcd-…` (규칙 ID) |
 | `{{context.rule.name}}` | `반복 로그인 실패 탐지` |
 | `{{context.rule.severity}}` | `high` |
-| `{{date}}` | `2026-12-11T04:23:47.013Z` (액션을 보낸 시각, UTC) |
+| `{{date}}` | `2026-12-11T05:15:46.659Z` (액션을 보낸 시각, UTC) |
 | `{{#context.alerts}}{{source.ip}}{{/context.alerts}}` | `198.51.100.23` |
 | `{{#context.alerts}}{{user.name}}{{/context.alerts}}` | `admin` |
 
@@ -272,7 +275,7 @@ block-beta
 1. 규칙을 「5분마다 실행, 추가 조회 시간 0분」으로 바꾸면 어떤 경보가 빠질 수 있나요?
 2. Group by를 `source.ip` 하나만 두면 이번 실습의 경보는 어떻게 달라질까요? 반대로 `user.name` 하나만 두면 어떤 공격을 놓칠 수 있나요?
 3. 커넥터 Test는 성공하는데 실제 경보는 수신 앱에 오지 않습니다. 어디를 확인해야 하나요?
-4. 수신 앱 터미널에는 아무것도 찍히지 않았는데, Connectors → Logs에는 `invalid response: [422]` 실패가 있습니다. 무엇이 문제일 가능성이 큰가요?
+4. 수신 앱 터미널에 「SIEM 경보 수신」이 찍히지 않았는데, Connectors → Logs에는 `invalid response: [422]` 실패가 있습니다. 무엇이 문제일 가능성이 큰가요?
 5. Trial이 끝난 뒤 이 장을 복습합니다. 규칙과 Alerts는 확인할 수 있을까요? 수신 앱은 어떻게 시험할 수 있나요?
 
 <details>

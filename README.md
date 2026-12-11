@@ -50,30 +50,37 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 ## 준비물
 
-- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지가 설치되지 않아, 15~18장은 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다)
-- 메모리 8GB 이상 권장 (Elasticsearch·Kibana·AI 모델을 함께 띄웁니다)
+- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지(torch)가 설치되지 않아, 15장부터 18장까지는 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다. Windows ARM(Snapdragon 등)은 x64용 Python·Elasticsearch·Kibana를 에뮬레이션으로 돌리므로 Windows 11이어야 하고, 모델 계산이 느리거나 실패하면 같은 방법으로 진행합니다)
+- 메모리 8GB 이상 권장 (Elasticsearch·Kibana·AI 모델을 함께 띄웁니다. 8GB라면 1장 8절에서 Elasticsearch 힙을 2GB로 정합니다)
 - 디스크 사용률 85% 아래 (256GB 디스크라면 약 40GB 이상 여유)
 - GitHub 계정
 
 ## 교재 구성
 
 - **1부 · 기초 (1~6장)**: 실습 환경을 만들고, Kibana Dev Tools로 색인·검색·매핑·분석기·집계를 익힙니다. 6장은 주문 데이터로 푸는 종합 실습입니다.
-- **2부 · 로그와 보안 관제 (7~10장)**: Filebeat로 로그를 모아 대시보드로 보고, SIEM 탐지 규칙으로 경보를 만들어 대응 앱까지 연결합니다.
+- **2부 · 로그와 보안 관제 (7~10장)**: Filebeat로 로그를 모아 대시보드로 보고, SIEM 탐지 규칙으로 경보를 만들어 대응 앱까지 연결합니다. 경보를 Webhook으로 보내려면 9장에서 Elastic의 30일 무료 체험판(Trial)을 켭니다. 8.x 버전에서 한 번만 켤 수 있으므로 9장 전에는 켜지 않습니다.
 - **3부 · RAG 검색 (11~18장)**: 한국어 위키백과 문단 1,000개와 질문 50개로 색인 → BM25 → 검색 평가(nDCG·MRR·Recall) → 임베딩과 벡터 검색 → RRF·리랭커 → 검색 화면까지 RAG의 검색 단계를 만듭니다.
 
-모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 학교 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 한 번 약 4.5GB를 내려받습니다(15장).
+모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 학교 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 실행할 때 모두 약 4.5GB를 내려받습니다(bge-m3는 15장, 리랭커는 17장).
 
 ## 실습 시작하기
+
+처음이라면 1장 실습을 처음부터 따라 합니다. 요약하면 VS Code·Python·uv·Git을 설치하고(1장 1~4절), 교재 저장소를 내려받아 패키지를 설치합니다.
 
 ```bash
 git clone https://github.com/xxrthscrclz/rag-search-textbook.git
 cd rag-search-textbook
 uv sync
 cp .env.example .env
+```
+
+Windows 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다. 이어서 Elasticsearch·Kibana를 설치해 켜고(1장 8~10절), `.env`의 `ES_PASSWORD=` 뒤에 `elastic` 비밀번호를 적어 저장한 뒤 접속을 확인합니다.
+
+```bash
 uv run labs/01_setup/check_es.py
 ```
 
-1장 8~10절에서 Elasticsearch를 설치하고 켠 뒤에 실행합니다. 15장부터는 AI 모델 패키지가 필요해 `uv sync --all-extras`로 한 번 더 설치합니다. Windows 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다. `.env`를 만든 뒤 `ES_PASSWORD=` 뒤에 Elasticsearch 비밀번호를 적어야 `check_es.py`가 접속합니다. 자세한 설치 과정은 1장을 보세요.
+`Elasticsearch 연결 성공`과 서버 버전 `8.19.21`이 나오면 준비가 끝난 것입니다. 15장부터는 AI 모델 패키지가 필요해 `uv sync --all-extras`로 한 번 더 설치하고, 그 뒤로는 `uv sync`를 다시 할 때도 `--all-extras`를 붙입니다(모델을 돌릴 수 없는 컴퓨터는 `--extra ui`, 15장 실습 1절).
 
 ## 폴더
 

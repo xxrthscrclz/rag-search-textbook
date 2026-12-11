@@ -176,7 +176,8 @@ function makeMarked(ctx) {
         const tag = label ? `<span class="os os-${label.toLowerCase().replace(/[^a-z]/g, '')}">${esc(label)}</span>` : '';
         const head = file ? `<div class="file"><span>파일</span>${esc(file)}</div>` : '';
         const kind = l === 'text' || !l ? 'out' : 'src';
-        return `<div class="code ${kind}${file ? ' has-file' : ''}">${head}${tag}<pre><code>${body}</code></pre></div>\n`;
+        const long = text.split('\n').length > 24 ? ' long' : '';   // 긴 상자는 쪽을 넘겨 이어지게 (앞 쪽에 큰 빈칸이 남지 않게)
+        return `<div class="code ${kind}${file ? ' has-file' : ''}${long}">${head}${tag}<pre><code>${body}</code></pre></div>\n`;
       },
       blockquote({ tokens }) {
         const inner = this.parser.parse(tokens);
@@ -226,13 +227,16 @@ function fixBold(src) {
     const codes = [];
     const held = p.replace(/`[^`\n]+`/g, (m) => `\u0000${codes.push(m) - 1}\u0000`);   // 코드 표시는 잠시 빼 두고
     return held.replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, '<strong>$1</strong>')       // **…`코드`…** 도 굵게
+      .replace(/(?<!~)~(?!~)/g, '\\~')                                                    // 1~6장 같은 범위가 취소선이 되지 않게
       .replace(/\u0000(\d+)\u0000/g, (_, n) => codes[n]);
   }).join('');
 }
 
 function render(md, ctx) {
   return makeMarked(ctx).parse(fixBold(md))
-    .replace(/<table>(\s*<thead>\s*<tr>\s*<th[^>]*>(?:증상|명령)<\/th>)/g, '<table class="wide1">$1');   // 첫 칸이 긴 표
+    .replace(/<table>(\s*<thead>\s*<tr>\s*<th[^>]*>(?:증상|명령)<\/th>)/g, '<table class="wide1">$1')   // 첫 칸이 긴 표
+    .replace(/<table( class="[^"]*")?>([\s\S]*?<\/table>)/g, (m, cls, rest) =>              // 줄이 많은 표는 쪽을 넘겨 이어지게
+      (rest.match(/<tr>/g) || []).length > 5 ? `<table class="${((cls || '').replace(/ class="|"/g, '') + ' long').trim()}">${rest}` : m);
 }
 
 // 개념 표시 줄을 바꾼다. mode: 'chip' (실습 PDF) | 'drop' (나란히 PDF)

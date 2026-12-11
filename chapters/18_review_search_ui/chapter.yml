@@ -15,6 +15,6 @@ lab_goals:                     # 실습 PDF 첫 쪽
   - 검색 검증 화면을 실행해 청크·정답지·검색 결과를 브라우저에서 확인한다
   - 화면의 결과가 17장 터미널 결과와 같은지 검증한다
   - 화면에 기능을 하나 더해 본다
-prereq: 17장 RRF로 합치고 리랭커로 다듬기
+prereq: 17장 RRF로 합치고 리랭커로 다듬기 (16장의 rag-miracl-ko-bge-m3-title-body 인덱스, 15장에서 설치한 streamlit)
 lab: labs/18_review_search_ui
 data: data/miracl-ko-small (queries.jsonl · qrels.jsonl · embeddings/)

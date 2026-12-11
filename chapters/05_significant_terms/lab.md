@@ -110,6 +110,8 @@ for b in groups["aggregations"]["by_group"]["buckets"]:
 es.close()
 ```
 
+터미널에서 교재 저장소 폴더(`rag-search-textbook`)로 옮겨 간 뒤 실행합니다. 명령은 Windows와 macOS에서 같습니다.
+
 ```bat
 uv run labs/05_significant_terms/load_idol_data.py
 ```
@@ -135,9 +137,6 @@ idol_meme_demo_v1 인덱스를 만들었습니다.
 
 `group`과 `tags`는 모두 keyword입니다. 그룹 이름과 태그를 나누지 않고 그대로 집계하기 위해서입니다. 노드가 하나뿐이라 `number_of_replicas`를 0으로 두어 인덱스가 green이 됩니다.
 
-> [!TIP]
-> Python 없이 Dev Tools만으로 넣을 수도 있습니다. 위 표처럼 `PUT idol_meme_demo_v1`(본문은 스크립트의 `settings`·`mappings`)을 보낸 뒤, `POST idol_meme_demo_v1/_bulk?refresh=wait_for` 아래 줄에 데이터 파일 200줄을 VS Code에서 모두 복사해 붙여 넣고 실행합니다. 응답의 `"errors": false`를 확인합니다.
-
 Dev Tools에서 확인합니다.
 
 ```http Kibana
@@ -145,6 +144,34 @@ GET idol_meme_demo_v1/_count
 ```
 
 `"count": 100`이 나오면 됩니다.
+
+### Python 없이 Dev Tools로 넣기 (선택)
+
+스크립트를 실행했다면 건너뜁니다. Python을 쓰지 않고 넣으려면, 먼저 스크립트와 같은 설정으로 인덱스를 만듭니다.
+
+```http Kibana
+PUT idol_meme_demo_v1
+{
+  "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+  "mappings": {
+    "properties": {
+      "group": { "type": "keyword" },
+      "tags": { "type": "keyword" }
+    }
+  }
+}
+```
+
+입력 칸을 비우고 `POST idol_meme_demo_v1/_bulk?refresh=wait_for`를 적은 뒤, 그 아래 줄에 VS Code로 연 데이터 파일 200줄을 모두 복사해 붙여 넣고 실행합니다.
+
+```http Kibana
+POST idol_meme_demo_v1/_bulk?refresh=wait_for
+{"index":{"_id":"cortis-01"}}
+{"group":"CORTIS","tags":["컴백","직캠","영크크","늙크크"]}
+… 데이터 파일의 나머지 198줄 …
+```
+
+응답의 `"errors": false`를 확인하고, 위의 `_count`로 100건인지 셉니다.
 
 ## 2. 먼저 예상해 보기
 
@@ -158,9 +185,7 @@ GET idol_meme_demo_v1/_search
   "size": 0,
   "aggs": {
     "all_tags": {
-      "terms": {
-        "field": "tags"
-      }
+      "terms": { "field": "tags" }
     }
   }
 }
@@ -202,16 +227,11 @@ GET idol_meme_demo_v1/_search
 {
   "size": 0,
   "query": {
-    "term": {
-      "group": "CORTIS"
-    }
+    "term": { "group": "CORTIS" }
   },
   "aggs": {
     "popular_tags": {
-      "terms": {
-        "field": "tags",
-        "size": 10
-      }
+      "terms": { "field": "tags", "size": 10 }
     },
     "distinctive_tags": {
       "significant_terms": {
@@ -284,9 +304,7 @@ GET idol_meme_demo_v1/_search
 {
   "size": 0,
   "query": {
-    "term": {
-      "group": "CORTIS"
-    }
+    "term": { "group": "CORTIS" }
   },
   "aggs": {
     "distinctive_tags": {
@@ -296,9 +314,7 @@ GET idol_meme_demo_v1/_search
         "min_doc_count": 3,
         "jlh": {},
         "background_filter": {
-          "terms": {
-            "group": ["CORTIS", "BTS"]
-          }
+          "terms": { "group": ["CORTIS", "BTS"] }
         }
       }
     }
@@ -336,9 +352,7 @@ GET idol_meme_demo_v1/_search
 {
   "size": 0,
   "query": {
-    "term": {
-      "group": "CORTIS"
-    }
+    "term": { "group": "CORTIS" }
   },
   "aggs": {
     "distinctive_tags": {
@@ -348,9 +362,7 @@ GET idol_meme_demo_v1/_search
         "min_doc_count": 3,
         "jlh": {},
         "background_filter": {
-          "term": {
-            "group": "CORTIS"
-          }
+          "term": { "group": "CORTIS" }
         }
       }
     }
@@ -380,10 +392,7 @@ GET idol_meme_demo_v1/_search
   "size": 0,
   "aggs": {
     "by_group": {
-      "terms": {
-        "field": "group",
-        "size": 10
-      },
+      "terms": { "field": "group", "size": 10 },
       "aggs": {
         "distinctive_tags": {
           "significant_terms": {
@@ -613,23 +622,15 @@ GET kibana_sample_data_ecommerce/_search
   "size": 0,
   "query": {
     "range": {
-      "taxful_total_price": {
-        "gte": 150
-      }
+      "taxful_total_price": { "gte": 150 }
     }
   },
   "aggs": {
     "popular": {
-      "terms": {
-        "field": "category.keyword",
-        "size": 5
-      }
+      "terms": { "field": "category.keyword", "size": 5 }
     },
     "distinctive": {
-      "significant_terms": {
-        "field": "category.keyword",
-        "size": 5
-      }
+      "significant_terms": { "field": "category.keyword", "size": 5 }
     }
   }
 }
@@ -688,9 +689,7 @@ GET idol_meme_demo_v1/_search
 {
   "size": 0,
   "query": {
-    "term": {
-      "group": "CORTIS"
-    }
+    "term": { "group": "CORTIS" }
   },
   "aggs": {
     "distinctive_tags": {
@@ -718,7 +717,7 @@ GET idol_meme_demo_v1/_search
 }
 ```
 
-영크크의 배경 비율이 15%에서 27%로 올라, 점수가 1.8에서 0.73으로 떨어지고 늙크크(1.2)보다 아래로 내려갔습니다. 전경(코르티스 글)은 하나도 바뀌지 않았는데 **다른 곳에서 흔해진 것만으로** 특징이 약해진 것입니다. 이 상태에서 `compare_tags.py`를 실행하면 계산값(0.733)과 Elasticsearch 점수(0.893)가 다르게 나오는데, 같은 이유입니다.
+영크크의 배경 비율이 15%에서 27%로 올라, 점수가 1.8에서 0.73으로 떨어지고 늙크크(1.2)보다 아래로 내려갔습니다. 전경(코르티스 글)은 하나도 바뀌지 않았는데 **다른 곳에서 흔해진 것만으로** 특징이 약해진 것입니다. 이 상태에서 `compare_tags.py`를 실행하면 영크크의 계산값(0.733)과 Elasticsearch 점수(0.893), 늙크크의 계산값(1.200)과 점수(1.392)가 서로 다르게 나오는데, 같은 이유입니다. 스크립트는 배경을 실제 문서 100개로 세고, Elasticsearch는 지움 표시된 옛 문서까지 112개로 세기 때문입니다.
 
 원래대로 되돌립니다.
 

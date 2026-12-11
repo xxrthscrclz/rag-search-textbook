@@ -108,7 +108,8 @@ a code { color: inherit; }
 blockquote { margin: 10px 0; padding: 4px 14px; border-left: 3px solid var(--line); color: var(--ink2); }
 
 /* ── 정답 상자 ── */
-.answer { margin: 8px 0 14px; padding: 9px 14px; border: 1.5px dashed var(--c-line); border-radius: 10px; background: #fff; break-inside: avoid; }
+.answer { margin: 8px 0 14px; padding: 9px 14px; border: 1.5px dashed var(--c-line); border-radius: 10px; background: #fff; break-inside: auto; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.answer-t { break-after: avoid; }
 .answer-t { font-size: 8.2pt; font-weight: 850; letter-spacing: .08em; color: var(--c-ink); margin-bottom: 3px; }
 
 /* ── 표 ── */
@@ -208,3 +209,21 @@ table.wide1 td:first-child { width: 40%; }
 .fig-from b { background: var(--c); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 7.8pt; }
 .pair-figs figure.diagram svg { max-height: 120mm; }
 h2.sec { break-inside: avoid; }
+/* 가로판 표지: 목표 두 목록 + 정보 + 차례가 한 쪽에 들어가도록 촘촘하게 */
+.k-side .op-band { padding: 12px 22px; }
+.k-side .op-num { font-size: 56pt; }
+.k-side .op-title { font-size: 23pt; margin-top: 4px; }
+.k-side .op-how { margin-top: 8px; padding: 7px 12px; font-size: 8.8pt; }
+.k-side .op-label { margin: 10px 0 5px; }
+.k-side .op-goals li { font-size: 8.9pt; margin: 0 0 4px; gap: 8px; }
+.k-side .op-goals li::before { width: 17px; height: 17px; font-size: 7.6pt; }
+.k-side .op-info { margin-top: 8px; }
+.k-side .op-info div { padding: 6px 11px; }
+.k-side .op-info span { font-size: 8.8pt; }
+.k-side .op-toc { columns: 4; column-gap: 16px; }
+.k-side .op-toc li { padding: 2px 0; font-size: 8.4pt; gap: 7px; }
+.k-side .op-toc .n { min-width: 17px; height: 16px; font-size: 7.2pt; }
+.code.long { break-inside: auto; }
+.code pre { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+table.long { break-inside: auto; }
+table.long tr { break-inside: avoid; }

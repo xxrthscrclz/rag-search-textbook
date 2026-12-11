@@ -5,7 +5,7 @@ name: RAG_검색_개론과_Python_Nori   # PDF 이름: 11_RAG_검색_개론과_P
 title: RAG 검색 개론과 Python·Nori
 subtitle: 검색이 RAG에서 하는 일과 평가 방법을 정리하고, Python 클라이언트와 한국어 분석기 Nori를 익힙니다
 concept_goals:                 # 개념 정리 PDF 첫 쪽
-  - RAG 흐름에서 색인·BM25·벡터 검색·RRF·재순위·평가가 맡는 일을 설명한다
+  - RAG 흐름에서 색인·BM25·벡터 검색·RRF·리랭킹·평가가 맡는 일을 설명한다
   - 정답지(관련도 판정)로 nDCG·MRR·Recall을 계산하는 방법을 이해한다
   - Dev Tools 요청과 Python 클라이언트 메서드, 검색 응답의 구조를 대응시킨다
   - Nori의 decompound_mode와 품사 필터(stoptags)가 토큰을 어떻게 바꾸는지 이해한다
@@ -15,6 +15,7 @@ lab_goals:                     # 실습 PDF 첫 쪽
   - Kibana에서 시험한 검색 요청을 Python 클라이언트로 똑같이 보낸다
   - _analyze로 Nori가 한국어 문장을 나누는 방식을 확인한다
   - 명사 중심 Nori 분석기를 넣은 인덱스를 Kibana와 Python으로 만든다
+  - 분석기를 지정하지 않은 인덱스와 비교해 keyword·text 매핑과 standard·Nori 분석의 차이를 확인한다
   - JSONL 코퍼스에서 문단 하나를 읽고, 그 문단을 판정한 질문을 찾는다
 prereq: 1장 (Elasticsearch·Kibana·Nori 설치, .env 준비)
 lab: labs/11_python_nori

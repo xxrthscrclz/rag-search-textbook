@@ -1,6 +1,6 @@
 # 미리 계산한 bge-m3 벡터
 
-`BAAI/bge-m3`(1,024차원, `normalize_embeddings=True`)로 미리 계산한 벡터다. 모델을 내려받지 못했거나 계산이 느린 컴퓨터에서 16·17·18장 실습을 따라 할 때 쓴다. 만든 코드는 `labs/16_vector_search/save_embeddings.py`다.
+`BAAI/bge-m3`(1,024차원, `normalize_embeddings=True`)로 미리 계산한 벡터다. 모델을 내려받지 못했거나 계산이 느린 컴퓨터에서 16·17·18장 실습을 따라 할 때 쓴다. 모델을 돌릴 수 없는 컴퓨터(torch가 설치되지 않는 Intel 맥·macOS 13 이하, 모델 계산이 매우 느리거나 실패하는 Windows ARM)는 `uv sync --extra ui`로 numpy·streamlit만 설치한 뒤 이 파일로 진행한다(15장 실습 1절). 17장 `compare_methods.py`와 18장 검색 화면은 모델을 돌릴 수 있는 컴퓨터에서도 이 파일의 질문 벡터를 쓴다. 질문 벡터는 평가 질문 50개뿐이고, 리랭커 점수는 들어 있지 않다. 만든 코드는 `labs/16_vector_search/save_embeddings.py`다.
 
 | 파일 | 내용 | 배열 |
 |---|---|---|

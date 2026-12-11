@@ -4,7 +4,7 @@
 
 > 📘 개념 [C1. 매핑 — 다이내믹 매핑과 명시적 매핑](concept.md#c1-매핑--다이내믹-매핑과-명시적-매핑)
 
-| 이 장에서 만드는 것 | 이름 |
+| 종류 | 이 장에서 만드는 이름 |
 | --- | --- |
 | 인덱스 | `index3`, `test_index1`, `test_index2`, `train_index1`, `multi_data_index`, `multi_user_index`, `dynamic_index1`, `dynamic_index2`, `customer_analyzer`, `nori_index` (직접 해보기: `dynamic_index3`, `html_index`) |
 | 인덱스 템플릿 | `test_template`, `multi_template1`, `multi_template2` |
@@ -13,10 +13,10 @@
 
 > [!NOTE]
 > Elasticsearch와 Kibana를 켜고 **☰ → Management → Dev Tools**를 엽니다(1장 8·9절). 요청이 여러 개인 코드 상자는 커서를 요청마다 옮겨 가며 하나씩 실행합니다(`Ctrl`+`Enter`, macOS는 `Cmd`+`Enter`).
+>
+> 이 장을 처음부터 다시 할 때는 12절의 두 요청과 `DELETE _index_template/test_template`을 먼저 실행해 빈 상태에서 시작합니다. 남아 있으면 `resource_already_exists_exception`이 나거나 매핑이 교재와 다르게 나옵니다. 템플릿이 없어 `index_template_missing_exception`이 나오는 것은 괜찮습니다.
 
 ## 1. 내가 만든 인덱스만 보기
-
-> 📘 개념 [C1. 매핑 — 다이내믹 매핑과 명시적 매핑](concept.md#c1-매핑--다이내믹-매핑과-명시적-매핑)
 
 2장의 `_cat/indices`는 `.`으로 시작하는 내부 인덱스까지 보여 줬습니다. 경로에 인덱스 패턴을 주면 원하는 것만 볼 수 있습니다.
 
@@ -27,7 +27,7 @@ GET _cat/indices/*,-.*?v=true&s=index&h=index,status,docs.count
 `*,-.*`는 「모든 인덱스(`*`) 중에서 `.`으로 시작하는 것(`.*`)은 빼라」는 뜻입니다. 2장 10절에서 실습 인덱스를 모두 지웠다면 다음처럼 열 제목만 나옵니다. 다른 장을 먼저 했다면 그 장의 인덱스가 보일 수 있습니다.
 
 ```text
-index                        status docs.count
+index status docs.count
 ```
 
 ## 2. 매핑을 직접 정해 인덱스 만들기
@@ -113,7 +113,28 @@ PUT index3/_doc/1
       …
 ```
 
-`GET index3/_mapping`으로 최종 매핑을 보면 `age`(short), `email`(keyword), `gender`(keyword), `name`(text) 네 필드가 있습니다. 2장의 다이내믹 매핑과 달리 `name`에 `.keyword` 하위 필드가 없습니다. 직접 정한 대로만 만들어집니다.
+문서는 저장되지 않았습니다. 최종 매핑을 봅니다.
+
+```http Kibana
+GET index3/_mapping
+```
+
+```text
+{
+  "index3": {
+    "mappings": {
+      "properties": {
+        "age": { "type": "short" },
+        "email": { "type": "keyword" },
+        "gender": { "type": "keyword" },
+        "name": { "type": "text" }
+      }
+    }
+  }
+}
+```
+
+2장의 다이내믹 매핑과 달리 `name`에 `.keyword` 하위 필드가 없습니다. 직접 정한 대로만 만들어집니다.
 
 ## 3. 인덱스 템플릿 만들기
 
@@ -179,9 +200,11 @@ GET test_index1
     },
     "settings": {
       "index": {
+        "routing": { … },
         "number_of_shards": "3",
-        "number_of_replicas": "1",
         "provided_name": "test_index1",
+        "creation_date": "…",
+        "number_of_replicas": "1",
         …
 ```
 
@@ -322,7 +345,7 @@ POST _index_template/_simulate_index/multi_data_index2
 }
 ```
 
-`overlapping`은 「패턴은 맞았지만 우선순위에 밀려 적용되지 않은 템플릿」입니다.
+`template`은 이 이름으로 만들면 적용될 설정과 매핑입니다. `overlapping`에는 **적용된 템플릿과 패턴이 겹치는 다른 템플릿**이 나옵니다. 여기서는 `multi_template1`(`multi_*`)도 이 이름에 맞았지만 priority가 낮아 밀렸습니다.
 
 > [!NOTE]
 > 패턴이 겹치는 템플릿에 같은 priority를 주면 만드는 단계에서 거절됩니다. 예를 들어 `multi_data_*` 패턴, priority 2인 템플릿을 하나 더 만들면 `… that have the same priority [2], multiple index templates may not match during index creation, please use a different priority` 오류가 납니다.
@@ -392,7 +415,7 @@ GET dynamic_index1/_mapping
 }
 ```
 
-문자열인 `name`은 규칙에 따라 `keyword` 하나로, 숫자인 `age`는 규칙에 맞지 않아 보통의 다이내믹 매핑대로 `long`이 되었습니다.
+응답에는 앞에서 정한 `dynamic_templates`가 먼저 나오고, 그 아래 `properties`에 실제로 만들어진 필드가 나옵니다. 문자열인 `name`은 규칙에 따라 `keyword` 하나로, 숫자인 `age`는 규칙에 맞지 않아 보통의 다이내믹 매핑대로 `long`이 되었습니다.
 
 ### 이름으로 고르기 — match와 unmatch
 
@@ -546,6 +569,19 @@ POST _analyze
 
 결과는 `THE` `10` `MOST` `LOVING` `DOG` `BREEDS`입니다. 토크나이저가 자른 토큰을 필터가 대문자로 바꿨습니다.
 
+이번에는 소문자 필터 뒤에 낱말을 어간으로 줄이는 `stemmer` 필터를 더합니다.
+
+```http Kibana
+POST _analyze
+{
+  "tokenizer": "standard",
+  "filter": ["lowercase", "stemmer"],
+  "text": "The 10 most loving dog breeds"
+}
+```
+
+결과는 `the` `10` `most` `love` `dog` `breed`입니다. `loving`이 `love`로, `breeds`가 `breed`로 줄었습니다. 이 필터를 쓴 필드는 검색어도 같이 줄이므로 `love`로 찾아도 `loving`이 든 문서가 나옵니다.
+
 ## 9. 커스텀 분석기
 
 > 📘 개념 [C8. 커스텀 분석기](concept.md#c8-커스텀-분석기)
@@ -657,11 +693,11 @@ POST _analyze
 | `standard` | `국민대학교에서` `검색` `엔진을` `배웠습니다` |
 | `nori` | `국민` `대` `학교` `검색` `엔진` `배우` |
 
-standard는 띄어쓰기 단위로만 자르고, nori는 형태소로 자른 뒤 조사(`에서`, `을`)와 어미(`었`, `습니다`)를 버리고 동사를 기본형(`배우`)으로 남깁니다.
+standard는 띄어쓰기 단위로만 자르고, nori는 형태소로 자른 뒤 조사(`에서`, `을`)와 어미(`었`, `습니다`)를 버리고 동사는 어간(`배우`)만 남깁니다.
 
 ### 토크나이저만 써 보기
 
-`nori` 분석기 안의 토크나이저만 쓰면 품사 필터가 없어 조사·어미까지 모두 보입니다. `decompound_mode`를 바꿔 가며 실행합니다.
+`nori` 분석기 안의 토크나이저만 쓰면 품사 필터가 없어 조사·어미까지 모두 보입니다. 두 요청을 실행한 뒤, 둘째 요청의 `"mixed"`를 `"none"`으로 바꿔 한 번 더 실행합니다.
 
 ```http Kibana
 POST _analyze
@@ -686,7 +722,18 @@ POST _analyze
 | `none` | `국민` `대학교` `에서` `검색` `엔진` `을` `배웠` `습니다` |
 | `mixed` | `국민` `대학교` `대` `학교` `에서` `검색` `엔진` `을` `배웠` `배우` `었` `습니다` |
 
-`"tokenizer": "nori_tokenizer"` 다음 줄에 `"filter": ["nori_part_of_speech"]`를 더하면 조사·어미가 빠져 `nori` 분석기와 같은 결과가 됩니다.
+`decompound_mode`를 주지 않으면 `discard`입니다. 여기에 품사 필터 `nori_part_of_speech`를 더하면 조사·어미가 빠집니다.
+
+```http Kibana
+POST _analyze
+{
+  "tokenizer": "nori_tokenizer",
+  "filter": ["nori_part_of_speech"],
+  "text": "국민대학교에서 검색 엔진을 배웠습니다"
+}
+```
+
+결과는 `국민` `대` `학교` `검색` `엔진` `배우`로, 앞의 `nori` 분석기와 같습니다.
 
 ### Nori 분석기로 색인하고 검색하기
 
@@ -739,7 +786,7 @@ POST nori_index/_analyze
 }
 ```
 
-결과는 `국민` `대학교` `대` `학교` `elasticsearch` `배웠` `배우`입니다. 문서 세 개를 넣습니다.
+결과는 `국민` `대학교` `대` `학교` `elasticsearch` `배웠` `배우`입니다. `배웠`은 mixed 모드가 나누기 전의 원래 모양도 남겨서 보입니다. 문서 세 개를 넣습니다.
 
 ```http Kibana
 POST nori_index/_bulk?refresh=true
@@ -778,7 +825,7 @@ GET nori_index/_search
 | `contents.std`에 `학교` | 0건 | 용어가 `국민대학교에서`, `대학교가`, `초등학교`처럼 덩어리 |
 | `contents`에 `학교` | 3건 (2·1·3번) | 세 문서 모두 `학교`로 나뉘어 색인됨 |
 
-`"대학교"`로 바꿔 `contents`를 검색하면 1·2번 두 건만 나옵니다. 검색어도 `대학교` `대` `학교`로 분석되지만, 「대」와 「학교」는 붙어 있는 구로 찾기 때문에 「초등학교」는 맞지 않습니다. `"elasticsearch"`나 `"ELASTICSEARCH"`로 찾으면 소문자 필터 덕분에 1번 문서가 나옵니다.
+`"대학교"`로 바꿔 `contents`를 검색하면 1·2번 두 건만 나옵니다. 검색어도 `대학교` `대` `학교`로 분석되지만, Elasticsearch는 이것을 「`대학교`, 또는 `대` 바로 뒤에 `학교`」로 찾습니다. 「초등학교」에는 `학교`만 있고 `대학교`도 `대`도 없어 맞지 않습니다. `"elasticsearch"`나 `"ELASTICSEARCH"`로 찾으면 소문자 필터 덕분에 1번 문서가 나옵니다.
 
 ## 11. Python으로 분석기 비교하기
 
@@ -841,8 +888,9 @@ for name, body in setups:
     except ESConnectionError:
         sys.exit(f"연결 실패: Elasticsearch가 켜져 있는지, 주소({os.environ['ES_URL']})가 맞는지 확인하세요.")
     except BadRequestError as e:
-        # Nori 플러그인이 없으면 여기로 온다
-        print(f"[{name}] 실패: {e.message} — Nori가 설치됐는지 1장 8절을 확인하세요.")
+        # Nori 플러그인이 없으면 여기로 온다 (예: failed to find global analyzer [nori])
+        reason = e.body["error"]["reason"] if isinstance(e.body, dict) else e.message
+        print(f"[{name}] 실패: {reason} — Nori가 설치됐는지 1장 8절을 확인하세요.")
         continue
     tokens = [t["token"] for t in resp["tokens"]]
     print(f"[{name}]")
@@ -901,7 +949,7 @@ uv run labs/03_mapping_analyzer/analyze_text.py "초등학교 운동장에서 �
 
 > 📘 개념 [C3. 인덱스 템플릿](concept.md#c3-인덱스-템플릿)
 
-「직접 해보기」까지 마친 뒤 이 장에서 만든 것을 지웁니다. 템플릿을 먼저 지우지 않으면, 같은 이름의 인덱스를 다시 만들 때 템플릿이 또 적용됩니다.
+**「직접 해보기」를 마친 뒤** 이 장에서 만든 것을 지웁니다. 「직접 해보기」 1번이 5절의 두 템플릿을 쓰기 때문입니다. 템플릿을 먼저 지우지 않으면, 같은 이름의 인덱스를 다시 만들 때 템플릿이 또 적용됩니다.
 
 ```http Kibana
 DELETE _index_template/multi_template1,multi_template2
@@ -915,7 +963,7 @@ DELETE index3,test_index1,test_index2,train_index1,multi_data_index,multi_user_i
 
 > 📘 개념 [C4. 템플릿 우선순위](concept.md#c4-템플릿-우선순위) · [C5. 다이내믹 템플릿](concept.md#c5-다이내믹-템플릿) · [C8. 커스텀 분석기](concept.md#c8-커스텀-분석기) · [C9. 한국어 분석기 Nori](concept.md#c9-한국어-분석기-nori)
 
-1. 5절의 두 템플릿이 있을 때 `multi_data_2026`, `multi_log`, `data_multi_1` 세 이름으로 인덱스를 만들면 각각 어떤 매핑이 되는지 먼저 예상하고, `_simulate_index`로 확인해 보세요.
+1. 5절의 두 템플릿이 있을 때 `multi_data_2026`, `multi_log`, `data_multi_1` 세 이름으로 인덱스를 만들면 각각 어떤 매핑이 되는지 먼저 예상하고, `_simulate_index`로 확인해 보세요. 12절을 먼저 실행해 템플릿이 없다면 5절의 두 `PUT _index_template` 요청을 다시 실행합니다.
 2. 새로 들어오는 **문자열 필드를 모두 Nori로 분석하는 text**(하위 필드 `keyword` 포함)로 만드는 다이내믹 템플릿을 가진 인덱스 `dynamic_index3`을 만들고, `{"title": "국민대학교 도서관"}`을 넣은 뒤 `title`에 `match "학교"`로 검색해 보세요.
 3. HTML 태그를 지우고(`html_strip` 캐릭터 필터), standard로 자르고, 소문자로 바꾸는 커스텀 분석기 `html_analyzer`를 가진 인덱스 `html_index`를 만들고 `"<p>Elastic &amp; <b>Kibana</b></p>"`를 분석해 보세요.
 4. `analyze_text.py`로 `"엘라스틱서치를 배웠다"`를 분석해 보세요. `엘라스틱서치`가 어떻게 잘리나요? 한 낱말로 남기려면 어떻게 해야 할까요?
@@ -935,9 +983,9 @@ POST _index_template/_simulate_index/data_multi_1
 | --- | --- | --- |
 | `multi_data_2026` | 1, 2 | `multi_template2` → `name: keyword`만 |
 | `multi_log` | 1 | `multi_template1` → `age: integer`, `name: text` |
-| `data_multi_1` | 없음 | `{}` (빈 응답) — 적용할 템플릿이 없어 다이내믹 매핑을 따름 |
+| `data_multi_1` | 없음 | `{}` (빈 응답) — `multi_`로 **시작하지** 않아 다이내믹 매핑을 따름 |
 
-`data_multi_1`은 `multi_`로 **시작하지** 않으므로 어느 패턴에도 맞지 않습니다.
+`multi_log`의 `overlapping`에 나오는 `multi_template2`는 두 템플릿의 패턴(`multi_*`, `multi_data_*`)이 서로 겹친다는 뜻일 뿐, `multi_log`에 맞았다는 뜻은 아닙니다.
 
 </details>
 
@@ -955,9 +1003,7 @@ PUT dynamic_index3
           "mapping": {
             "type": "text",
             "analyzer": "nori",
-            "fields": {
-              "keyword": { "type": "keyword", "ignore_above": 256 }
-            }
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
           }
         }
       }
@@ -966,20 +1012,12 @@ PUT dynamic_index3
 }
 
 PUT dynamic_index3/_doc/1?refresh=true
-{
-  "title": "국민대학교 도서관"
-}
+{ "title": "국민대학교 도서관" }
 
 GET dynamic_index3/_mapping
 
 GET dynamic_index3/_search
-{
-  "query": {
-    "match": {
-      "title": "학교"
-    }
-  }
-}
+{ "query": { "match": { "title": "학교" } } }
 ```
 
 매핑에서 `title`이 `"analyzer": "nori"`인 text와 `title.keyword`로 만들어지고, `학교` 검색에 1건이 나옵니다. 다 보았으면 `DELETE dynamic_index3`으로 지웁니다.
@@ -1038,9 +1076,11 @@ POST _analyze
 }
 ```
 
-결과는 `엘라스틱서치` `배우`입니다. 실제 인덱스에서는 9·10절처럼 `settings.analysis.tokenizer`에 이 설정으로 토크나이저를 정의해 씁니다.
+결과는 `엘라스틱서치` `배우`입니다. 실제 인덱스에서는 10절의 `nori_index`처럼 `settings.analysis.tokenizer`에 이 설정으로 토크나이저를 정의해 씁니다.
 
 </details>
+
+네 문제를 다 풀었으면 12절의 두 요청을 실행해 이 장에서 만든 인덱스와 템플릿을 지웁니다. 12절을 먼저 했더라도 1번에서 템플릿을 다시 만들었다면 한 번 더 실행합니다.
 
 ## 완료 확인
 
@@ -1074,6 +1114,7 @@ POST _analyze
 | 템플릿을 만들었는데 인덱스 매핑이 다이내믹 매핑이다 | 인덱스가 템플릿보다 먼저 만들어졌거나, 이름이 패턴과 맞지 않습니다. `_simulate_index`로 확인하고 인덱스를 지운 뒤 다시 만듭니다. |
 | 템플릿을 만들 때 `same priority … multiple index templates may not match` | 패턴이 겹치는 템플릿이 같은 priority를 갖고 있습니다. priority를 다르게 줍니다. |
 | `failed to find global analyzer [my_analyzer]` | 커스텀 분석기를 인덱스 없이 불렀습니다. `GET 인덱스이름/_analyze`로 부릅니다. |
-| `failed to find tokenizer under name [nori_tokenizer]` 또는 `[nori]` | Nori가 설치되지 않았습니다. 1장 8절 「한국어 분석기(Nori) 설치」를 하고 Elasticsearch를 다시 켭니다. `GET _cat/plugins?v`에 `analysis-nori`가 보여야 합니다. |
+| `failed to find global analyzer [nori]`, `failed to find global tokenizer under [nori_tokenizer]`, `Unknown tokenizer type [nori_tokenizer]` | Nori가 설치되지 않았습니다. Elasticsearch를 `Ctrl`+`C`로 끄고 1장 8절 「한국어 분석기(Nori) 설치」를 한 뒤 다시 켭니다. `GET _cat/plugins?v`에 `analysis-nori`가 보여야 합니다. |
 | 클러스터 상태가 `yellow` | 노드가 하나라 복제본을 둘 곳이 없을 뿐입니다(1장 C15). 실습에는 문제없습니다. |
-| `_bulk`에서 한국어 문서가 `Malformed` 오류 | JSON 한 개가 여러 줄로 나뉘었습니다. 동작 줄과 문서 줄을 각각 한 줄로 붙여 넣습니다. |
+| `_bulk`에서 `Malformed action/metadata line` 오류 | 동작 줄(`{"index":{"_id":"1"}}`)과 문서 줄이 짝을 이루지 않습니다. 동작 줄 다음에 문서 줄이 하나씩 있는지 확인합니다(2장 「문제가 생겼을 때」). |
+| `nori_index`에서 `학교` 검색이 `contents`도 0건 | `PUT nori_index` 요청을 건너뛰고 문서부터 넣어 `contents`가 다이내믹 매핑(standard 분석기)으로 만들어졌을 수 있습니다. `GET nori_index/_mapping`에 `"analyzer": "korean"`이 없으면 `DELETE nori_index`로 지우고 10절의 `PUT nori_index`부터 다시 합니다. |

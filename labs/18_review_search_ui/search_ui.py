@@ -1,7 +1,7 @@
 """18장 실습: 검색 검증 화면 — 청크 둘러보기 · 질문과 정답지 · 검색 방식 비교.
 
-교재 저장소 폴더에서 실행:
-    uv run streamlit run labs/18_review_search_ui/search_ui.py
+교재 저장소 폴더에서 실행 (--server.address localhost: 내 컴퓨터에서만 접속받는다):
+    uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address localhost
 
 브라우저에서 http://localhost:8501 을 엽니다. 끌 때는 터미널에서 Ctrl+C.
 """

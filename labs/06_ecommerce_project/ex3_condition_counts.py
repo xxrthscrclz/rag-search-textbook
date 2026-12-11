@@ -39,7 +39,6 @@ es = Elasticsearch(
 )
 
 
-
 def pad(text, width):
     """한글은 화면에서 두 칸을 차지하므로, 화면 너비를 세어 오른쪽을 공백으로 채운다."""
     shown = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)

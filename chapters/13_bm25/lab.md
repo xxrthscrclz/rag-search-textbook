@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> 12장 7절까지 마쳐, `rag-miracl-ko-bm25` 인덱스에 문단 1,000건이 삭제 표시 없이(`_stats/docs`의 `deleted`가 0) 들어 있어야 교재와 같은 점수가 나옵니다. 이 장의 요청은 모두 Kibana Dev Tools에서 실행하고, `compare_queries.py` 스크립트(7·8절, 직접 해보기 1번)만 교재 저장소 폴더를 연 터미널에서 실행합니다.
+> 12장 7절까지 마쳐, `rag-miracl-ko-bm25` 인덱스에 문단 1,000건이 삭제 표시 없이(`_stats/docs`의 `deleted`가 0) 들어 있어야 교재와 같은 점수가 나옵니다. 이 장의 요청은 모두 Kibana Dev Tools에서 실행하고, `compare_queries.py` 스크립트(7·8절, 직접 해보기 1번)만 교재 저장소 폴더를 연 터미널에서 실행합니다. 이 명령은 Windows와 macOS에서 같습니다.
 
 ## 1. 질문을 토큰으로 나눠 보기
 
@@ -100,7 +100,7 @@ GET /rag-miracl-ko-bm25/_search
 | **5** | **`64649#3`** | **9.2761** | **나리마스 산원에서 출생** |
 | 6~10 | `64649#7`, `#19`, `#23`, `#28`, `#32` | 9.2761 | (제목만 일치) |
 
-1. 1위 문단의 본문에 혼다 미나코가 태어난 병원이나 산원의 이름이 있나요? 없습니다. 1위는 이름이 두 번 나오는 소개 문단입니다.
+1. 1위 문단의 본문에 혼다 미나코가 태어난 병원이나 산원의 이름이 있나요? 없습니다. 1위는 본문에 `혼다`와 `미나코`(두 번)가 나오는 소개 문단입니다.
 2. 근거 문단 `64649#3`은 **5위**, 점수는 **9.2761**입니다. 4~10위가 모두 같은 점수입니다.
 
 > [!NOTE]
@@ -187,11 +187,25 @@ PUT /_synonyms/rag-miracl-ko-bm25-synonyms
 
 ### 인덱스를 닫고 분석기를 더한 뒤 다시 열기
 
-분석 설정은 열린 인덱스에서 바꿀 수 없으므로 세 요청을 차례로 실행합니다. 닫혀 있는 동안에는 검색이 안 되므로 세 요청을 이어서 실행합니다.
+분석 설정은 열린 인덱스에서 바꿀 수 없으므로 닫기 → 설정 더하기 → 다시 열기 순서로 세 요청을 실행합니다. 닫혀 있는 동안에는 검색이 안 되므로 세 요청을 쉬지 않고 이어서 실행합니다.
+
+먼저 인덱스를 닫습니다. `"closed": true`가 나오면 닫힌 것입니다.
 
 ```http Kibana
 POST /rag-miracl-ko-bm25/_close
+```
 
+```text
+{
+  "acknowledged": true,
+  "shards_acknowledged": true,
+  "indices": { "rag-miracl-ko-bm25": { "closed": true } }
+}
+```
+
+닫힌 인덱스에 동의어 필터 `search_synonyms`와 검색 분석기 `korean_search_synonyms`를 더합니다.
+
+```http Kibana
 PUT /rag-miracl-ko-bm25/_settings
 {
   "analysis": {
@@ -211,21 +225,21 @@ PUT /rag-miracl-ko-bm25/_settings
     }
   }
 }
-
-POST /rag-miracl-ko-bm25/_open
 ```
 
 ```text
 {
-  "acknowledged": true,
-  "shards_acknowledged": true,
-  "indices": { "rag-miracl-ko-bm25": { "closed": true } }
-}
-
-{
   "acknowledged": true
 }
+```
 
+마지막으로 인덱스를 다시 엽니다. 이제 다시 검색할 수 있습니다.
+
+```http Kibana
+POST /rag-miracl-ko-bm25/_open
+```
+
+```text
 {
   "acknowledged": true,
   "shards_acknowledged": true
@@ -295,13 +309,13 @@ GET /rag-miracl-ko-bm25/_search
 
 ```text
 9.761846   max of:
-├─ 9.761846  sum of:                                ← text 필드
-│  ├─ 4.63882    weight(text:출생)
-│  └─ 5.1230254  weight(Synonym(text:병원 text:산원))
-│     ├─ 2.2         boost
-│     ├─ 5.4046774   idf   (n = 4, N = 1000)
-│     └─ 0.4308579   tf    (termFreq = 1, dl = 64, avgdl = 56.418)
-└─ 9.276079  sum of:                                ← title 필드 (3절과 같음)
+├─ 9.276079  sum of:                                ← title 필드 (3절과 같음)
+└─ 9.761846  sum of:                                ← text 필드
+   ├─ 4.63882    weight(text:출생)
+   └─ 5.1230254  weight(Synonym(text:병원 text:산원))
+      ├─ 2.2         boost
+      ├─ 5.4046774   idf   (n = 4, N = 1000)
+      └─ 0.4308579   tf    (termFreq = 1, dl = 64, avgdl = 56.418)
 ```
 
 본문의 `산원`이 일치해 본문 점수가 4.6388 + 5.1230 = 9.7618이 되었고, 이제 제목 점수 9.2761보다 커서 문서 점수가 됐습니다. 하지만 이름이 본문에 있는 1~3위 문단을 넘지는 못했습니다.
@@ -661,29 +675,25 @@ GET /rag-miracl-ko-bm25/_search
   …
     "hits": [
       {
-        "_index": "rag-miracl-ko-bm25",
+        …
         "_id": "64649#3",
         "_score": 18.847713,
         "_source": { "title": "혼다 미나코" },
         "highlight": {
-          "text": [
-            "1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 <em>산원</em>에서 체중 2.76kg로 태어났다."
-          ]
+          "text": ["1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 <em>산원</em>에서 체중 2.76kg로 태어났다."]
         }
       },
       {
-        "_index": "rag-miracl-ko-bm25",
+        …
         "_id": "64649#19",
         "_score": 13.475479,
         "_source": { "title": "혼다 미나코" },
         "highlight": {
-          "text": [
-            "2004년 말 무렵부터 감기와 비슷한 증상이 좀처럼 낫지 않아 2005년 1월 <em>병원</em>에서 정밀 검사 결과 급성 골수성 백혈병으로 병명이 확인되어 입원한다. 3번에 걸친 화학요법 후,"
-          ]
+          "text": ["2004년 말 무렵부터 감기와 비슷한 증상이 좀처럼 낫지 않아 2005년 1월 <em>병원</em>에서 정밀 검사 결과 급성 골수성 백혈병으로 병명이 확인되어 입원한다. 3번에 걸친 화학요법 후,"]
         }
       },
       {
-        "_index": "rag-miracl-ko-bm25",
+        …
         "_id": "64649#0",
         "_score": 11.033886,
         "_source": { "title": "혼다 미나코" }
@@ -691,17 +701,17 @@ GET /rag-miracl-ko-bm25/_search
     ]
 ```
 
-- 1위 문단의 조각에서 답 「나리마스 산원」이 바로 보입니다. Console에서는 강조 부분이 `<em>…</em>` 태그가 붙은 문자열로 보입니다.
+- 1위 문단의 조각에서 답 「나리마스 산원」이 바로 보입니다. Dev Tools 응답에서는 강조 부분이 `<em>…</em>` 태그가 붙은 문자열로 보입니다.
 - 2위 문단의 조각을 읽으면 출생이 아니라 입원한 병원이라는 것을 바로 알 수 있습니다.
 - 3위 문단은 본문에 `병원`도 `산원`도 없어 `highlight`가 없습니다.
 
-`highlight_query` 부분(`"highlight_query": { … }`)을 지우고 다시 실행하면, 점수용 쿼리의 낱말로 강조할 곳을 고릅니다. 1위 문단의 조각이 「<em>출생</em>에 관해서는 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. …」로 바뀝니다. 답이 있는 문장을 보여 주려면 무엇을 강조할지 따로 정하는 편이 낫습니다.
+`highlight_query` 부분(`"highlight_query": { … }`)을 지우고 다시 실행하면, 점수용 쿼리의 낱말로 강조할 곳을 고릅니다. 1위 문단의 조각이 「`<em>출생</em>에 관해서는` 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. …」로 바뀝니다. 답이 있는 문장을 보여 주려면 무엇을 강조할지 따로 정하는 편이 낫습니다.
 
 ## 직접 해보기
 
 > 📘 개념 [C3. 동의어 — 질문과 문서가 다른 말을 쓸 때](concept.md#c3-동의어--질문과-문서가-다른-말을-쓸-때) · [C9. 하이라이트 — 근거 문장을 보여 주기](concept.md#c9-하이라이트--근거-문장을-보여-주기) · [C8. SEO·AEO·GEO — 질문에 답하는 글](concept.md#c8-seoaeogeo--질문에-답하는-글)
 
-1. 8절의 불교 질문에서 근거 문단 `426#4`의 순위를 올려 보세요. 오늘 배운 방법 중 무엇을 쓸 수 있나요? 쓴 방법과 적용 전후 순위를 `compare_queries.py`로 기록하세요.
+1. 8절의 불교 질문에서 근거 문단 `426#4`의 순위를 올려 보세요. 이 장에서 배운 방법 중 무엇을 쓸 수 있나요? 쓴 방법과 적용 전후 순위를 `compare_queries.py`로 기록하세요.
 2. 「불교는 누가 창건했나요?」에 출처를 붙여 답한다면, 기본 검색 1위 `261019#1`과 근거 문단 `426#4` 중 어느 쪽을 인용해야 할까요? 두 문단에 하이라이트를 걸어 비교해 보세요.
 3. 개념 C8의 식당 문구 A와 B를 연습 인덱스 `rag-seo-demo`에 넣고, 「강남역 점심 맛집」과 「강남역 근처에서 1인 2만 원 이하로 점심을 먹을 수 있나요?」로 각각 검색해 어느 문구가 위에 오는지 비교해 보세요.
 
@@ -723,11 +733,7 @@ PUT /_synonyms/rag-miracl-ko-bm25-synonyms/founding
   "reload_analyzers_details": {
     "_shards": { … },
     "reload_details": [
-      {
-        "index": "rag-miracl-ko-bm25",
-        "reloaded_analyzers": ["korean_search_synonyms"],
-        "reloaded_node_ids": [ … ]
-      }
+      { "index": "rag-miracl-ko-bm25", "reloaded_analyzers": ["korean_search_synonyms"], … }
     ]
   }
 }
@@ -750,7 +756,7 @@ uv run labs/13_bm25/compare_queries.py --question "불교는 누가 창건했나
  2위    9.2212  967709#0     cross_fields, 동의어
 ```
 
-동의어를 쓰는 세 방식에서 근거 문단이 10위 밖·10위에서 2~3위로 올랐습니다. 새 1위 `967709#0`(「고타마 붓다의 보리수」)도 본문이 「불교의 창시자 석가모니가 …」로 시작하는 문단이라, 이 질문의 답이 될 수 있습니다. 동의어 대신 `bool.should`에 `창시`를 직접 넣어도(`--boost-word 창시`) 순위를 올릴 수 있지만, 질문마다 낱말을 골라야 합니다.
+동의어를 쓰는 세 방식에서 근거 문단이 10위 밖·10위에서 2~3위로 올랐습니다. 새 1위 `967709#0`(「고타마 붓다의 보리수」)도 본문 첫 문장에 「불교의 창시자 석가모니가 …」가 나오는 문단이라, 이 질문의 답이 될 수 있습니다. 동의어 대신 `bool.should`에 `창시`를 직접 넣어도(`--boost-word 창시`) 순위를 올릴 수 있지만, 질문마다 낱말을 골라야 합니다.
 
 </details>
 
@@ -861,7 +867,7 @@ DELETE /rag-seo-demo
 - [ ] 동의어 검색에서 4위(9.7618), `bool.should`와 `cross_fields`에서 1위가 되는 것을 확인했다.
 - [ ] `compare_queries.py`의 출력이 Kibana에서 확인한 순위·점수와 같다.
 - [ ] 불교 질문에서 「창건」과 「창시」가 다른 토큰인 것을 확인하고, 순위를 올리는 방법을 시도했다.
-- [ ] 하이라이트로 「나리마스 <em>산원</em>에서」 조각을 확인했다.
+- [ ] 하이라이트로 「`나리마스 <em>산원</em>에서`」 조각을 확인했다.
 
 ## 정리
 
@@ -882,7 +888,7 @@ DELETE /rag-seo-demo
 | 순위가 교재와 한두 칸 다르지만 점수는 같다 | 동점 문단끼리의 순서입니다. 12장 7절처럼 `corpus.jsonl` 전체를 한 번에 색인하면 교재와 같아집니다. |
 | `_settings`에서 `Can't update non dynamic settings … for open indices` | 인덱스를 닫지 않았습니다. `POST /rag-miracl-ko-bm25/_close`를 먼저 실행합니다. |
 | 검색에서 `index_closed_exception` | 4절에서 인덱스를 닫은 채입니다. `POST /rag-miracl-ko-bm25/_open`을 실행합니다. |
-| `_settings`에서 동의어 세트를 찾을 수 없다는 오류 | 동의어 세트를 먼저 만들어야 합니다. `GET /_synonyms/rag-miracl-ko-bm25-synonyms`로 확인하고, 없으면 4절의 `PUT /_synonyms/…`부터 실행한 뒤 인덱스를 닫고 다시 시도합니다. |
+| `korean_search_synonyms`로 분석했는데 `산원`이 더해지지 않는다 | 분석기가 가리키는 동의어 세트가 없으면 오류 없이 동의어가 빠진 채로 만들어집니다. `GET /_synonyms/rag-miracl-ko-bm25-synonyms`로 세트가 있는지, 이름이 `_settings`의 `synonyms_set`과 같은지 확인합니다. 없으면 4절의 `PUT /_synonyms/…`를 실행합니다. 응답의 `reloaded_analyzers`에 `korean_search_synonyms`가 보이면 인덱스를 닫지 않아도 바로 반영됩니다. |
 | `analyzer [korean_search_synonyms] not found` 또는 스크립트가 `검색 분석기 korean_search_synonyms가 없습니다.`로 끝난다 | 4절의 분석기 추가를 하지 않았거나, 12장 7절에서 인덱스를 다시 만든 뒤 4절을 다시 하지 않았습니다. 4절을 실행합니다. |
 | Kibana 밖(`curl` 등)에서 보낸 `_explain/64649#3`이 `"matched": false`이거나 문서를 찾지 못한다 | 주소의 `#` 뒤가 잘렸습니다. `#`을 `%23`으로 바꿉니다(`64649%233`). |
 | 동의어 규칙을 고쳤는데 결과가 그대로다 | 규칙을 고친 응답의 `reloaded_analyzers`에 `korean_search_synonyms`가 있는지 봅니다. 검색 요청의 `analyzer`가 `korean_text`라면 동의어가 쓰이지 않습니다. |

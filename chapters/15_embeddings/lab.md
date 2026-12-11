@@ -12,7 +12,7 @@
 | [`embedding_cache.py`](../../labs/15_embeddings/embedding_cache.py) | 질문 벡터 LRU 캐시 |
 
 > [!NOTE]
-> 원래 수업에서는 학교 서버가 임베딩을 계산해 주었습니다. 이 교재는 **같은 모델(bge-m3)을 각자 컴퓨터에서** 돌리므로 학교 계정이나 서버 접속 정보가 필요 없습니다. Elasticsearch는 2단계에서만 씁니다.
+> 원본 강의 자료는 학교 서버가 임베딩을 계산해 주었습니다. 이 교재는 **같은 모델(bge-m3)을 각자 컴퓨터에서** 돌리므로 학교 계정이나 서버 접속 정보가 필요 없습니다. Elasticsearch와 Kibana는 2절에서만 쓰므로, 2절 전에 켜 둡니다. 명령은 교재 저장소 폴더를 VS Code로 열어 그 터미널에서 실행합니다. `uv run …`처럼 `Windows`·`macOS` 표시가 없는 명령 상자는 두 운영체제에서 똑같이 실행합니다.
 
 ## 1. 모델 패키지 설치와 디스크 확인
 
@@ -24,7 +24,7 @@
 
 ### 패키지 설치
 
-1장에서 한 `uv sync`는 Elasticsearch용 기본 패키지만 설치했습니다. 임베딩 모델을 돌리는 `sentence-transformers`와 18장 검색 화면용 `streamlit`은 **추가 패키지(extras)**로 따로 묶여 있습니다. 교재 저장소 폴더에서 다음을 실행합니다.
+1장에서 한 `uv sync`는 기본 패키지(Elasticsearch 클라이언트, 9·10장 웹 앱용 FastAPI 등)만 설치했습니다. 임베딩 모델을 돌리는 `sentence-transformers`와 18장 검색 화면용 `streamlit`은 **추가 패키지(extras)**로 따로 묶여 있습니다. 교재 저장소 폴더에서 다음을 실행합니다.
 
 ```bat Windows
 cd /d C:\workspace\rag-search-textbook
@@ -36,7 +36,7 @@ cd ~/workspace/rag-search-textbook
 uv sync --all-extras
 ```
 
-`--all-extras`는 `pyproject.toml`의 추가 패키지 묶음을 모두 설치하라는 뜻입니다. 처음에는 PyTorch 등을 내려받느라 몇 분 걸립니다. 설치가 끝나면 확인합니다.
+`--all-extras`는 `pyproject.toml`의 추가 패키지 묶음(`models`, `ui`)을 모두 설치하라는 뜻입니다. 처음에는 PyTorch 등을 내려받느라 몇 분 걸립니다. torch 설치에서 오류가 나거나 Windows ARM 컴퓨터라면 아래 「모델을 돌릴 수 없는 컴퓨터」를 봅니다. 설치가 끝나면 확인합니다.
 
 ```bat
 uv run python -c "import sentence_transformers, torch; print('sentence-transformers', sentence_transformers.__version__); print('torch', torch.__version__)"
@@ -47,10 +47,44 @@ sentence-transformers 5.7.0
 torch 2.15.0
 ```
 
-버전 숫자는 설치 시점에 따라 조금 다를 수 있습니다. 오류 없이 두 줄이 나오면 됩니다.
+버전은 저장소의 `uv.lock`에 적힌 대로 설치되므로 보통 위와 같습니다. 오류 없이 두 줄이 나오면 됩니다.
 
 > [!WARNING]
-> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다.** 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
+> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다**(아래의 모델을 돌릴 수 없는 컴퓨터는 `--extra ui`). 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
+
+### 모델을 돌릴 수 없는 컴퓨터
+
+모델 계산 패키지 PyTorch(`torch`)는 정해진 컴퓨터용 설치 파일만 있습니다(개념 C5). 다음 맥에서는 `uv sync --all-extras`가 torch에서 멈추고, 추가 패키지가 **하나도 설치되지 않습니다.**
+
+| 컴퓨터 | 확인하는 곳 |
+| --- | --- |
+| Intel 맥 | **Apple 메뉴 → 이 Mac에 관하여**의 칩(프로세서)이 Intel |
+| macOS 13(Ventura) 이하의 맥 | 같은 창의 macOS 버전이 13 이하 |
+
+이때 나오는 오류는 다음과 같습니다(뒤에 `hint:`로 시작하는 설명이 이어집니다).
+
+```text
+error: Distribution `torch==2.15.0 @ registry+https://pypi.org/simple` can't be installed because it doesn't have a source distribution or wheel for the current platform
+```
+
+**Windows ARM 컴퓨터**는 사정이 다릅니다(**설정 → 시스템 → 정보**의 시스템 종류가 「ARM 기반 프로세서」). Windows ARM(Snapdragon 등)에서는 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아갑니다. torch가 설치되더라도 모델 계산이 매우 느리거나 실패할 수 있고, 그때는 같은 방법(`uv sync --extra ui` + `--precomputed`)으로 진행합니다.
+
+이런 컴퓨터는 검색 화면 패키지 묶음(`ui`)만 설치합니다. streamlit과 함께, 미리 계산한 벡터 파일을 읽는 numpy(숫자 배열을 다루는 Python 패키지)도 설치됩니다.
+
+```bat
+uv sync --extra ui
+```
+
+그다음 15~18장은 저장소의 **미리 계산한 bge-m3 벡터**(`data/miracl-ko-small/embeddings/`, 16장 개념 C5)로 진행합니다. Python 실습에 `--precomputed`를 붙이면 모델 대신 이 파일을 읽습니다. 질문 벡터는 평가 질문 50개(`queries.jsonl`)에만 있어서, 교재에 나오는 질문은 모두 되지만 직접 지은 질문은 검색할 수 없습니다. 리랭커는 질문과 문단을 함께 넣어 그때그때 계산하므로(17장 C7) 미리 계산한 파일이 없습니다.
+
+| 장 | `--precomputed`로 할 수 있는 것 | 할 수 없는 것 (출력 예시로 읽기) |
+| --- | --- | --- |
+| 15장 | 2절 Kibana 사용자 사전 | 3~6절과 직접 해보기 (문장을 모델로 직접 임베딩) |
+| 16장 | Kibana 실습 전부, `index_bge_m3.py --precomputed`·`--title --precomputed`, `vector_search.py --precomputed` | 2절 가)의 직접 계산, 7절 `save_embeddings.py`, 50개 밖의 질문 |
+| 17장 | Kibana 실습 전부, `rrf.py --precomputed`(필터·가중치·최소 유사도 포함), `es_rrf.py --precomputed`(체험판일 때), `compare_methods.py --no-rerank` | `rerank.py`, `rrf.py --rerank`, `compare_methods.py`의 RRF+리랭킹 줄 |
+| 18장 | 검색 화면 전체 (평가 질문 50개) | 검색 비교 탭의 **리랭킹** 체크박스 |
+
+나중에 모델을 돌릴 수 있는 컴퓨터로 옮기면 `uv sync --all-extras`로 모두 설치할 수 있습니다.
 
 ## 2. BM25의 한계 다시 보기 — 사용자 사전
 
@@ -217,7 +251,7 @@ uv run labs/15_embeddings/cosine_similarity.py
   코사인 유사도 0.3578 · 내적 0.3578
 ```
 
-이번 장부터는 `Warning`과 `Loading weights` 줄을 출력 예시에서 생략합니다.
+이제부터는 `Warning`과 `Loading weights` 줄을 출력 예시에서 생략합니다.
 
 - 같은 인물의 출생을 묻는 두 질문은 0.85로 높고, 뼈 개수 질문과는 0.35 안팎입니다.
 - 관련 없는 질문끼리도 0이 아닙니다. 유사도는 같은 모델 안에서 **크고 작음을 비교**하는 데 씁니다.
@@ -365,16 +399,16 @@ uv run labs/15_embeddings/embedding_cache.py
 ```
 
 ```text
-모델 계산 ·   46.480ms · 혼다 미나코의 출생 병원은 어디인가요?
-모델 계산 ·  101.005ms · 인간의 몸에는 몇 개의 뼈가 있는가?
-캐시 적중 ·    0.175ms · 혼다 미나코의 출생 병원은 어디인가요?
+모델 계산 ·   34.619ms · 혼다 미나코의 출생 병원은 어디인가요?
+모델 계산 ·   26.900ms · 인간의 몸에는 몇 개의 뼈가 있는가?
+캐시 적중 ·    0.004ms · 혼다 미나코의 출생 병원은 어디인가요?
 
 벡터 차원: 1024
 1번과 3번 벡터가 같은가요? True
 캐시에 저장된 벡터: 2개
 ```
 
-- 세 번째 질문은 첫 질문과 같아서 모델을 거치지 않고 캐시에서 꺼냈습니다. 계산 시간이 수십 ms에서 0.2ms로 줄었습니다. 시간 값은 컴퓨터마다 다르고, CPU만 쓰는 컴퓨터에서는 「모델 계산」 쪽이 더 깁니다.
+- 세 번째 질문은 첫 질문과 같아서 모델을 거치지 않고 캐시에서 꺼냈습니다. 계산 시간이 수십 ms에서 1ms보다 훨씬 짧게 줄었습니다. 시간 값은 실행할 때마다, 컴퓨터마다 다르고, CPU만 쓰는 컴퓨터에서는 「모델 계산」 쪽이 더 깁니다.
 - `model.encode("준비 운동")`은 비교를 공정하게 하려는 줄입니다. 모델의 첫 계산에는 장치를 준비하는 시간이 더해지기 때문입니다.
 - 이 캐시는 메모리에 있으므로 프로그램이 끝나면 사라집니다. 16장에서는 계산한 벡터를 **파일로 저장**해 두고 다시 쓰는 방법을 봅니다.
 
@@ -383,7 +417,7 @@ uv run labs/15_embeddings/embedding_cache.py
 > 📘 개념 [C2. 벡터와 임베딩](concept.md#c2-벡터와-임베딩) · [C4. 모델의 토큰화 — 하위 낱말 조각](concept.md#c4-모델의-토큰화--하위-낱말-조각) · [C7. 임베딩 캐시 — 계산을 아끼는 방법](concept.md#c7-임베딩-캐시--계산을-아끼는-방법)
 
 1. `cosine_similarity.py`의 `questions`를 가상 학사 안내의 세 문장 「이미 신청한 강의를 다른 강의로 바꿀 수 있나요?」, 「수강 정정 기간에는 신청 과목을 변경할 수 있다.」, 「도서관은 밤 10시까지 문을 연다.」로 바꿔 실행해 보세요. 질문과 근거 문장의 유사도가 질문과 도서관 문장의 유사도보다 높게 나오나요?
-2. `tokenize_demo.py`의 `sentences`에 `"얼죽아"`를 넣어 모델이 어떤 조각으로 나누는지 보고, 2단계의 기본 Nori 결과와 비교해 보세요.
+2. `tokenize_demo.py`의 `sentences`에 `"얼죽아"`를 넣어 모델이 어떤 조각으로 나누는지 보고, 2절의 기본 Nori 결과와 비교해 보세요.
 3. `embedding_cache.py`의 `MAX_CACHE_SIZE`를 `1`로 바꿔 실행하면 세 번째 질문이 「캐시 적중」인지 「모델 계산」인지 예상해 보고, 실행해 확인해 보세요.
 
 <details>
@@ -398,14 +432,14 @@ uv run labs/15_embeddings/embedding_cache.py
   코사인 유사도 0.4532 · 내적 0.4532
 ```
 
-겹치는 낱말이 「신청」 하나뿐인데도 질문과 근거 문장(0.69)이 질문과 도서관 문장(0.40)보다 훨씬 가깝게 나옵니다. 「강의를 바꾸다」와 「과목을 변경하다」의 뜻이 가깝다는 것을 모델이 벡터로 나타낸 것입니다.
+뜻을 가진 낱말 가운데 겹치는 것은 「신청」 하나뿐인데도 질문과 근거 문장(0.69)이 질문과 도서관 문장(0.40)보다 훨씬 가깝게 나옵니다. 「강의를 바꾸다」와 「과목을 변경하다」의 뜻이 가깝다는 것을 모델이 벡터로 나타낸 것입니다.
 
 </details>
 
 <details>
 <summary>2번 풀이</summary>
 
-모델은 `['▁', '얼', '죽', '아']`로 나눕니다. 맨 앞 `▁`는 낱말 시작 표시이고, 나머지는 기본 Nori와 마찬가지로 한 글자씩입니다. Nori는 사용자 사전으로 `얼죽아`를 한 토큰으로 만들 수 있지만, 모델의 조각 사전에는 낱말을 더할 수 없습니다. 모델에게는 「얼어 죽어도 아이스 아메리카노」처럼 풀어 쓴 문장을 주는 편이 뜻을 더 잘 전합니다.
+모델은 `['▁', '얼', '죽', '아']`로 나눕니다. 맨 앞 `▁`는 낱말 시작 표시이고, 나머지는 기본 Nori와 마찬가지로 한 글자씩입니다. Nori는 사용자 사전으로 `얼죽아`를 한 토큰으로 만들 수 있지만, 모델의 조각 사전은 학습 때 정해져 있어 낱말을 등록해 쓸 수 없습니다. 모델에게는 「얼어 죽어도 아이스 아메리카노」처럼 풀어 쓴 문장을 주는 편이 뜻을 더 잘 전합니다.
 
 </details>
 
@@ -415,16 +449,16 @@ uv run labs/15_embeddings/embedding_cache.py
 「모델 계산」입니다. 두 번째 질문을 넣는 순간 캐시가 2개가 되어 한도(1개)를 넘으므로, 가장 오래 쓰지 않은 첫 질문이 지워집니다. 세 번째 질문은 캐시에 없어 다시 계산합니다.
 
 ```text
-모델 계산 ·   38.339ms · 혼다 미나코의 출생 병원은 어디인가요?
-모델 계산 ·   29.380ms · 인간의 몸에는 몇 개의 뼈가 있는가?
-모델 계산 ·   30.640ms · 혼다 미나코의 출생 병원은 어디인가요?
+모델 계산 ·   33.781ms · 혼다 미나코의 출생 병원은 어디인가요?
+모델 계산 ·   27.008ms · 인간의 몸에는 몇 개의 뼈가 있는가?
+모델 계산 ·   27.675ms · 혼다 미나코의 출생 병원은 어디인가요?
 
 벡터 차원: 1024
 1번과 3번 벡터가 같은가요? True
 캐시에 저장된 벡터: 1개
 ```
 
-다시 계산해도 1번과 3번 벡터는 같습니다. 같은 모델에 같은 글을 넣으면 같은 벡터가 나오기 때문이고, 이것이 캐시를 써도 되는 이유입니다.
+시간 값은 실행할 때마다 다릅니다. 다시 계산해도 1번과 3번 벡터는 같습니다. 같은 모델에 같은 글을 넣으면 같은 벡터가 나오기 때문이고, 이것이 캐시를 써도 되는 이유입니다.
 
 </details>
 
@@ -452,10 +486,11 @@ uv run labs/15_embeddings/embedding_cache.py
 | 증상 | 확인할 것 |
 | --- | --- |
 | `ModuleNotFoundError: No module named 'sentence_transformers'` | 추가 패키지가 설치되지 않았습니다. 교재 저장소 폴더에서 `uv sync --all-extras`를 실행합니다. 예전에 `uv sync`만 다시 실행했다면 그때 지워진 것입니다. |
-| macOS에서 `uv sync --all-extras`가 torch 설치에서 실패한다 (`wheel for the current platform`) | 최신 PyTorch는 **Intel 맥**과 **macOS 13 이하**를 지원하지 않습니다. 이 장의 실습은 Apple Silicon(M1 이후)과 macOS 14 이상, 또는 Windows에서 합니다. 16·17장의 색인과 평가는 미리 계산한 벡터 파일(`--precomputed`)로 모델 없이도 따라 할 수 있습니다. |
+| `uv sync --all-extras`가 torch에서 실패한다 (`doesn't have a source distribution or wheel for the current platform`) | torch 2.15는 **Intel 맥**과 **macOS 13 이하**용 설치 파일이 없습니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고, 15~18장은 `--precomputed`로 진행합니다. 할 수 있는 것과 없는 것은 1절 「모델을 돌릴 수 없는 컴퓨터」의 표에 있습니다. |
+| Windows ARM(Snapdragon 등)에서 모델 계산이 매우 느리거나 실패한다 | 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아갑니다. torch가 설치되더라도 모델 계산이 매우 느리거나 실패할 수 있습니다. 그때는 같은 방법(`uv sync --extra ui` + `--precomputed`)으로 진행합니다(1절 「모델을 돌릴 수 없는 컴퓨터」). |
 | 모델을 내려받다가 멈추거나 `ConnectionError`, `SSL` 오류가 난다 | 인터넷 연결을 확인하고 다시 실행합니다. 받다 만 파일은 이어서 받습니다. 회사·학교 네트워크에서 `huggingface.co` 접속이 막혀 있으면 다른 네트워크에서 한 번 받아 두면 이후에는 인터넷 없이도 실행됩니다. |
 | `No space left on device`, 또는 모델을 받은 뒤 Elasticsearch 색인이 막힌다 | 디스크가 부족합니다. 두 모델에 약 4.5GB가 필요하고, 받은 뒤에도 사용률이 85% 아래여야 합니다(1장 C14). |
 | 모델이 같은 크기로 한 번 더 내려받아진다 (`model.safetensors`) | 코드에서 `DISABLE_SAFETENSORS_CONVERSION` 줄이 빠졌거나 `from sentence_transformers …`보다 아래에 있습니다. 모델을 불러오기 전에 두어야 합니다. |
-| Windows에서 `cache-system uses symlinks` 경고가 나온다 | Windows의 바로 가기 기능 제한에 대한 안내입니다. 모델은 정상으로 저장되며 디스크를 조금 더 쓸 뿐입니다. |
+| Windows에서 `cache-system uses symlinks` 경고가 나온다 | Windows에서 심볼릭 링크(다른 파일을 가리키는 링크 파일)를 만들 수 없다는 안내입니다. 모델은 링크 대신 파일 사본으로 정상 저장되며 디스크를 조금 더 쓸 뿐입니다. |
 | 실행이 매우 느리거나 컴퓨터가 버벅인다 | 메모리가 부족할 수 있습니다. 모델 하나에 약 2.3~2.7GB가 필요하므로 브라우저 탭 등 다른 프로그램을 닫고 다시 실행합니다. |
 | `계산 장치: cpu`로 나오는데 GPU가 있다 | Windows의 기본 PyTorch는 CPU용입니다. 이 교재의 실습은 CPU로도 충분히 돌아가므로 그대로 진행해도 됩니다. |

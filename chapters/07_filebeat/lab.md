@@ -1,6 +1,6 @@
 # 7장 실습 · Filebeat로 로그 모으고 대시보드로 보기
 
-웹 서버(Nginx)와 앱(Spring Boot)이 남긴 것처럼 꾸민 **샘플 로그**를 Python으로 만들고, **Filebeat**로 Elasticsearch에 모은 뒤, Kibana에서 검색하고 차트로 봅니다. 실제 Nginx나 Spring 앱은 설치하지 않습니다. 여기서 모은 로그는 9장(탐지 규칙과 경보)과 10장(대응 앱)에서 그대로 씁니다.
+웹 서버(Nginx)와 앱(Spring Boot)이 남긴 것처럼 꾸민 **샘플 로그**를 Python으로 만들고, **Filebeat**로 Elasticsearch에 모은 뒤, Kibana에서 검색하고 차트로 봅니다. 실제 Nginx나 Spring 앱은 설치하지 않습니다. 여기서 모은 로그는 8장(SIEM 구조), 9장(탐지 규칙과 경보), 10장(대응 앱)에서 그대로 씁니다.
 
 > 📘 개념 [C1. 로그 — 시스템이 남기는 사건 기록](concept.md#c1-로그--시스템이-남기는-사건-기록)
 
@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> 1장에서 설치한 **Elasticsearch와 Kibana가 켜져 있어야** 합니다. 이번 장에서는 터미널을 하나 더 열어 Filebeat를 실행하므로, 모두 세 개(Elasticsearch, Kibana, Filebeat)가 켜진 상태가 됩니다. 명령은 1장처럼 Windows 명령 프롬프트(cmd)와 macOS 터미널로 나눠 적었습니다.
+> 1장에서 설치한 **Elasticsearch와 Kibana가 켜져 있어야** 합니다(1장 8·9절의 실행 명령). 이번 장에서는 터미널을 하나 더 열어 Filebeat를 실행하므로, 모두 세 개(Elasticsearch, Kibana, Filebeat)가 켜진 상태가 됩니다. 명령은 1장처럼 Windows 명령 프롬프트(cmd)와 macOS 터미널로 나눠 적었습니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
 
 ## 1. 샘플 로그 만들기
 
@@ -401,7 +401,7 @@ filebeat version 8.19.21 (arm64), libbeat 8.19.21 [8471e944… built 2026-08-26 
 
 버전이 `8.19.21`이면 맞습니다. 괄호 안은 Windows에서 `amd64`로 나옵니다.
 
-- **Intel Mac**은 macOS 명령 세 곳의 `aarch64`를 `x86_64`로 바꿉니다. 이후 명령의 폴더 이름도 `filebeat-8.19.21-darwin-x86_64`로 바꿔 읽습니다.
+- **Intel Mac**은 macOS 명령 네 곳의 `aarch64`를 `x86_64`로 바꿉니다. 이후 명령의 폴더 이름도 `filebeat-8.19.21-darwin-x86_64`로 바꿔 읽습니다.
 - 브라우저로 받으려면 [Filebeat 8.19.21 내려받기](https://www.elastic.co/downloads/past-releases/filebeat-8-19-21) 페이지에서 같은 파일을 고릅니다. 1장처럼 압축을 `C:\elk`(macOS는 `~/elk`)에 풀어야 이후 경로와 맞습니다.
 
 이번 장에서 Filebeat 명령은 모두 **Filebeat 폴더**(`C:\elk\filebeat-8.19.21-windows-x86_64`, macOS는 `~/elk/filebeat-8.19.21-darwin-aarch64`)에서 실행합니다. 로그 생성기 같은 `uv run` 명령은 **교재 저장소 폴더**에서 실행합니다. 터미널 두 개를 열어 각각 두 폴더에 두면 편합니다.
@@ -663,7 +663,8 @@ elasticsearch: https://localhost:9200...
 | `missing field accessing 'output.elasticsearch.password'` | 4절의 키스토어에 `ES_PWD`가 없습니다. `keystore list`로 확인합니다 |
 | `ERROR 401 Unauthorized` | 키스토어의 비밀번호가 틀렸습니다. `keystore add ES_PWD --force`로 다시 넣습니다 |
 | `initial CA load failed … no such file or directory` | `ssl.certificate_authorities`의 `http_ca.crt` 경로가 틀렸습니다 |
-| `x509: certificate signed by unknown authority` | 다른 Elasticsearch의 인증서이거나 `http.p12` 등 다른 파일을 지정했습니다 |
+| `initial CA load failed … file is not a certificate` | `http.p12`·`transport.p12`처럼 CA 인증서가 아닌 파일을 지정했습니다. `http_ca.crt`로 바꿉니다 |
+| `x509: certificate signed by unknown authority` | 다른 Elasticsearch(예: 예전에 설치한 것)의 `http_ca.crt`를 지정했습니다 |
 | `dial up... ERROR … connection refused` | Elasticsearch가 꺼져 있거나 주소(포트)가 틀렸습니다 |
 | `yaml: line N: …` | `filebeat.yml`의 N번째 줄 근처 들여쓰기·따옴표를 확인합니다 |
 
@@ -691,7 +692,7 @@ Loaded dashboards
 Loaded Ingest pipelines
 ```
 
-첫 줄은 이미 있는 ILM 정책을 덮어쓰지 않는다는 안내라 신경 쓰지 않아도 됩니다. `setup`은 **수집을 시작하지 않습니다.** 처음 한 번만 실행하면 됩니다.
+첫 줄은 「같은 이름의 ILM 정책이 이미 있으면 덮어쓰지 않는다」는 설정 안내입니다. 처음 실행할 때도 나오며, 정책은 없으면 새로 만들어지므로 신경 쓰지 않아도 됩니다. `setup`은 **수집을 시작하지 않습니다.** 처음 한 번만 실행하면 됩니다.
 
 ## 8. 수집 시작과 저장 확인
 
@@ -711,6 +712,7 @@ Loaded Ingest pipelines
 
 ```text
 {"log.level":"info",…,"message":"Enabled modules/filesets: nginx (access)",…}
+{"log.level":"info",…,"message":"Input 'filestream' starting",…,"id":"spring-log",…}
 {"log.level":"info",…,"message":"Harvester started for paths: [ … /rag-search-textbook/logs/nginx.log]",…}
 {"log.level":"info",…,"message":"Connection to backoff(elasticsearch(https://localhost:9200)) established",…}
 ```
@@ -718,13 +720,14 @@ Loaded Ingest pipelines
 | 메시지 | 뜻 |
 | --- | --- |
 | `Enabled modules/filesets: nginx (access)` | Nginx 모듈의 access가 켜짐 |
-| `Harvester started for paths: […nginx.log]` | 파일을 찾아 읽기 시작함 |
+| `Input 'filestream' starting` … `"id":"spring-log"` | Spring 로그를 읽는 filestream 입력이 시작됨 |
+| `Harvester started for paths: […nginx.log]` | Nginx 모듈이 파일을 찾아 읽기 시작함 |
 | `Connection to backoff(elasticsearch(…)) established` | Elasticsearch에 접속해 보내는 중 |
 
 그 뒤에는 30초마다 `Non-zero metrics in the last 30s` 같은 통계가 나옵니다. 화면이 계속 움직이지 않아도 정상입니다. `ERROR`나 `WARN`이 계속 반복되는지만 살펴봅니다.
 
 > [!WARNING]
-> Filebeat를 실행한 터미널을 닫으면 수집도 멈춥니다. 9장·10장 실습 중에도 **이 터미널은 켜 둡니다.** 끌 때는 그 터미널에서 `Ctrl`+`C`를 누릅니다.
+> Filebeat를 실행한 터미널을 닫으면 수집도 멈춥니다. 8~10장 실습 중에도 **이 터미널은 켜 둡니다.** 끌 때는 그 터미널에서 `Ctrl`+`C`를 누릅니다.
 
 ### 두 로그가 모두 들어왔는지 확인
 
@@ -840,7 +843,7 @@ GET filebeat-*/_search
 Kibana 왼쪽 위 메뉴(`☰`) → **Analytics → Discover**를 엽니다.
 
 1. 왼쪽 위 **Data view**에서 `filebeat-*`를 고릅니다. `setup`이 만들어 둔 데이터 뷰입니다.
-2. 오른쪽 위 시간 범위를 누르고 **Last 1 hour**를 고릅니다. 로그를 만든 지 한참 지났다면 **Last 24 hours**로 넓힙니다.
+2. 오른쪽 위 시간 범위 왼쪽의 달력 아이콘을 누르고 **Commonly used** 목록에서 **Last 1 hour**를 고릅니다. 로그를 만든 지 한참 지났다면 **Last 24 hours**로 넓힙니다. (`Last 15 minutes` 글자 자체를 누르면 시작·끝 시각을 직접 고치는 창이 열리므로, 그때는 바깥 빈 곳을 눌러 닫고 달력 아이콘을 누릅니다.)
 3. 왼쪽 필드 목록에서 `event.dataset`, `source.ip`, `url.original`, `http.response.status_code`에 마우스를 올리고 ⊕(**Add field as column**)를 눌러 표의 열로 추가합니다.
 4. 검색창에 KQL을 적고 `Enter`를 누릅니다.
 
@@ -874,7 +877,8 @@ Spring 로그는 `log.level`, `url.path`, `user.name`, `message` 같은 앱만 �
 - **Response codes over time**: 1분마다의 요청 수를 응답 코드별 색으로 쌓았습니다. 끝부분에 빨간색(400대)이 몰린 막대가 공격 구간입니다.
 - **Data Volume**: 보낸 바이트 합계입니다. 끝부분에 25MB 가까이 솟은 점이 「고객 데이터 내려받기」입니다.
 - **Operating systems / Browsers breakdown**: Nginx 모듈이 User-Agent를 풀어 만든 필드로 그렸습니다.
-- 맨 위 **Access Map**과 **Errors over time**은 비어 있습니다. 지도는 IP의 위치 정보로 그리는데 샘플 IP는 내부·문서용 주소라 위치가 없고, 오류 차트는 이번에 켜지 않은 error 로그(fileset)를 쓰기 때문입니다.
+- 위쪽 **Access Map**과 **Errors over time**은 비어 있습니다. 지도는 IP의 위치 정보로 그리는데 샘플 IP는 내부·문서용 주소라 위치가 없고, 오류 차트는 이번에 켜지 않은 error 로그(fileset)를 쓰기 때문입니다.
+- **Top pages** 표의 숫자가 모두 `0`으로 보일 수 있습니다. 이 표(TSVB 패널)는 기본으로 시간 범위 전체가 아니라 **마지막 구간의 값**만 보여 주는데, 로그를 넣은 뒤 시간이 지나 마지막 구간에 요청이 없기 때문입니다.
 
 이 대시보드는 Nginx 모듈이 만든 필드를 씁니다. 그래서 Spring 로그는 여기에 나타나지 않습니다. Spring 로그는 다음 절에서 직접 차트를 만들어 봅니다.
 
@@ -897,7 +901,7 @@ Spring 로그로 차트 세 개를 만들어 「샘플 로그 모니터링」 �
 ![Slice by 설정 — Top values와 Number of values 10](images/lens-pie-top-values.png)
 
 > [!TIP]
-> 숫자 필드를 끌어다 놓으면 Lens가 구간 묶기(**Intervals**)를 먼저 고릅니다. 응답 코드는 크기가 아니라 종류를 나타내므로 **Top values**로 바꿉니다. 개수를 늘리지 않으면 기본 3개 밖의 코드가 **Other**로 뭉칩니다.
+> 숫자 필드를 끌어다 놓으면 Lens가 구간 묶기(**Intervals**)를 먼저 고릅니다. 응답 코드는 크기가 아니라 종류를 나타내므로 **Top values**로 바꿉니다. 개수를 늘리지 않으면 기본 개수(3~5개) 밖의 코드가 **Other**로 뭉칩니다.
 
 6. 오른쪽 위 **Save and return**을 눌러 대시보드로 돌아옵니다.
 7. 차트에 마우스를 올리면 오른쪽 위에 작은 아이콘들이 나타납니다. 톱니바퀴(**Settings**)를 누르고, **Title**에 `응답 코드별 요청 건수`를 적은 뒤 **Apply**를 누릅니다.
@@ -950,7 +954,7 @@ event.dataset: "spring.application" and event.category: "authentication" and eve
 
 ### 지금 시각의 로그 덧붙이기
 
-Filebeat가 켜진 상태에서 **교재 저장소 폴더**에서 실행합니다. 최근 1분에 해당하는 로그 1000줄씩을 기존 파일 **뒤에** 붙입니다. 9장에서 탐지 규칙을 시험할 때마다 이 명령을 씁니다.
+Filebeat가 켜진 상태에서 **교재 저장소 폴더**에서 실행합니다. 최근 1분에 해당하는 로그 1000줄씩을 기존 파일 **뒤에** 붙입니다. 8~10장에서 지금 시각의 로그가 필요할 때마다 이 명령을 씁니다.
 
 ```bat
 uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append
@@ -1014,7 +1018,7 @@ mv data/registry data/registry-backup
 
 1. `source.ip: 203.0.113.45 and event.dataset: "nginx.access"` → 50건이고, 모두 `http.response.status_code`가 `404`입니다. `url.original` 열을 보면 `/.env`, `/.git/config` 같은 숨은 경로 10가지를 돌아가며 찔렀습니다.
 2. `url.path: "/api/customers/export" and event.dataset: "spring.application"` → 1건. `user.name`은 `admin`, `http.response.body.bytes`는 `25000000`(약 25MB)입니다. 바로 앞에 같은 IP가 `admin`으로 로그인 실패를 59번 하다 성공했으므로, 계정을 뚫고 데이터를 가져간 흐름으로 읽을 수 있습니다.
-3. **Create visualization** → KQL `event.dataset: "nginx.access" and http.response.status_code: 404` → **Bar** → `source.ip`를 **Horizontal axis**에(Top values) → **Vertical axis**의 함수로 **Unique count**를 고르고 필드는 `url.original`. `203.0.113.45` 막대 하나가 높이 10으로 나옵니다. Lens의 Unique count는 Elasticsearch의 `cardinality` 집계입니다. Dev Tools로는 다음과 같습니다.
+3. **Create visualization** → KQL `event.dataset: "nginx.access" and http.response.status_code: 404` → **Bar** → `source.ip`를 **Horizontal axis**에(Top values) → **Vertical axis**의 함수로 **Unique Count**를 고르고 필드는 `url.original`. `203.0.113.45` 막대 하나가 높이 10으로 나옵니다. Lens의 Unique count는 Elasticsearch의 `cardinality` 집계입니다. Dev Tools로는 다음과 같습니다.
 
 ```http Kibana
 GET filebeat-*/_search
@@ -1059,7 +1063,7 @@ GET filebeat-*/_search
 - `setup`은 템플릿·파이프라인·대시보드를 한 번 설치하고, `filebeat -e`가 실제 수집을 합니다. 로그는 데이터 스트림 `filebeat-8.19.21`에 쌓입니다.
 - Discover는 시간 범위와 KQL로, Lens는 Top values·Date histogram·Count로 로그를 살펴봅니다.
 - Filebeat가 읽는 파일에는 `--append`로만 덧붙이고, 다시 수집하려면 데이터 스트림과 registry를 함께 초기화합니다.
-- Filebeat 터미널은 9장·10장 실습 동안 계속 켜 둡니다.
+- Filebeat 터미널은 8~10장 실습 동안 계속 켜 둡니다.
 
 ## 문제가 생겼을 때
 

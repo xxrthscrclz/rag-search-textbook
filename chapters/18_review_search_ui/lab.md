@@ -10,6 +10,9 @@
 
 > 📘 개념 [C1. 검색 절차 한눈에 보기](concept.md#c1-검색-절차-한눈에-보기)
 
+> [!NOTE]
+> 17장까지 마친 상태에서 시작합니다. 검색 화면은 16장 6절에서 만든 `rag-miracl-ko-bge-m3-title-body` 인덱스와 저장소의 미리 계산한 질문 벡터를 쓰므로 bge-m3 모델은 띄우지 않고, 리랭킹을 켤 때만 17장의 리랭커를 불러옵니다. 그래서 모델을 돌릴 수 없는 컴퓨터(15장 1절)에서도 **리랭킹** 체크박스를 빼면 모두 따라 할 수 있습니다. Elasticsearch와 Kibana를 켜 두고, 명령은 교재 저장소 폴더의 터미널에서 실행합니다. 표시 없는 명령 상자는 Windows와 macOS에서 같습니다.
+
 ## 1. 검색 절차 체크리스트로 점검하기
 
 > 📘 개념 [C2. 인덱스와 문단 ID — 단계를 잇는 열쇠](concept.md#c2-인덱스와-문단-id--단계를-잇는-열쇠)
@@ -65,19 +68,23 @@ GET /rag-miracl-ko-bge-m3-title-body/_mget?_source=title,text
 
 > 📘 개념 [C5. Streamlit 실행과 설정](concept.md#c5-streamlit-실행과-설정)
 
-Streamlit은 15장에서 `uv sync --all-extras`로 함께 설치했습니다. Elasticsearch가 켜져 있고 16장 6단계에서 만든 `rag-miracl-ko-bge-m3-title-body` 인덱스(17장에서 쓴 인덱스)가 있어야 합니다. 교재 저장소 폴더에서 실행합니다.
+Streamlit은 15장 1절에서 `uv sync --all-extras`(모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`)로 함께 설치했습니다. Elasticsearch가 켜져 있고 16장 6절에서 만든 `rag-miracl-ko-bge-m3-title-body` 인덱스(17장에서 쓴 인덱스)가 있어야 합니다. 교재 저장소 폴더에서 실행합니다.
 
 ```bat
 uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address localhost
 ```
 
-처음 실행하면 이메일 주소를 묻는 질문이 나올 수 있습니다. 비워 두고 Enter를 누릅니다. 이어서 다음이 나오고 브라우저가 열립니다(열리지 않으면 주소를 직접 엽니다).
+처음 실행하면 `Welcome to Streamlit!` 안내와 함께 이메일 주소(`Email:`)를 묻습니다. 비워 두고 Enter를 누릅니다. 이어서 다음이 나오고 브라우저가 열립니다(열리지 않으면 주소를 직접 엽니다).
 
 ```text
+2026-12-11 14:10:11.200 Uvicorn server started on localhost:8501
+
   You can now view your Streamlit app in your browser.
 
   URL: http://localhost:8501
 ```
+
+첫 줄은 Streamlit 안의 웹 서버가 켜졌다는 기록으로, 날짜와 시각은 실행할 때마다 다릅니다. `URL` 줄이 `localhost` 하나만 나오면 내 컴퓨터에서만 접속받는 상태입니다.
 
 macOS에서는 `For better performance, install the Watchdog module` 안내가 함께 나올 수 있습니다. 코드를 고칠 때 화면을 더 빨리 다시 그리게 해 주는 선택 패키지이므로 무시해도 됩니다.
 
@@ -86,15 +93,15 @@ macOS에서는 `For better performance, install the Watchdog module` 안내가 �
 
 ## 3. 코드 읽기
 
-> 📘 개념 [C4. Streamlit — 파이썬만으로 만드는 화면](concept.md#c4-streamlit--파이썬만으로-만드는-화면)
+> 📘 개념 [C4. Streamlit — Python만으로 만드는 화면](concept.md#c4-streamlit--python만으로-만드는-화면)
 
 [`labs/18_review_search_ui/search_ui.py`](../../labs/18_review_search_ui/search_ui.py) 전체입니다. 검색 계산은 17장 `rrf.py`·`compare_methods.py`와 같고, 화면 부분만 더해졌습니다.
 
 ```python file=labs/18_review_search_ui/search_ui.py
 """18장 실습: 검색 검증 화면 — 청크 둘러보기 · 질문과 정답지 · 검색 방식 비교.
 
-교재 저장소 폴더에서 실행:
-    uv run streamlit run labs/18_review_search_ui/search_ui.py
+교재 저장소 폴더에서 실행 (--server.address localhost: 내 컴퓨터에서만 접속받는다):
+    uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address localhost
 
 브라우저에서 http://localhost:8501 을 엽니다. 끌 때는 터미널에서 Ctrl+C.
 """
@@ -364,8 +371,8 @@ if __name__ == "__main__":
 1. **청크 둘러보기** 탭의 키워드 칸에 `나리마스 산원`을 넣습니다. 청크 2개가 나오고, `64649#3`을 고르면 아래에 본문이 나옵니다.
 2. **질문과 정답지** 탭에서 질문 `1192`의 정답지를 봅니다. `64649#3`이 관련도 1, `64649#0`이 관련도 0입니다.
 3. **검색 비교** 탭에서 기본 설정(가중치 1 · 1, 최소 유사도 끔, 주제 필터 없음, 리랭킹 끔)으로 순위 표를 봅니다. 근거 문단 `64649#3`(✅ 표시)이 BM25 5위, kNN 1위, RRF 2위입니다.
-4. **리랭킹** 체크박스를 켭니다. 처음에는 리랭커를 불러오느라 몇 초 걸립니다. 리랭킹 열에서 `64649#3`이 1위가 됩니다.
-5. 지표 표가 17장 `compare_methods.py --question` 결과와 같은지 확인합니다.
+4. **리랭킹** 체크박스를 켭니다. 처음에는 리랭커를 불러오느라 몇 초 걸립니다. 리랭킹 열에서 `64649#3`이 1위가 됩니다. `uv sync --extra ui`로 설치한 컴퓨터에서는 `No module named 'sentence_transformers'` 오류가 화면에 나오므로, 체크를 끄고 이 단계는 출력 예시로 읽습니다.
+5. 지표 표가 17장 `compare_methods.py --question` 결과와 같은지 확인합니다. 화면의 `RR@10`은 터미널의 `MRR@10` 칸과 같은 값이고(질문이 하나라 평균이 곧 RR), 화면의 `리랭킹`은 터미널의 `RRF+리랭킹`입니다.
 
 ```text
 질문 1192 · 혼다 미나코의 출생 병원은 어디인가요?
@@ -387,11 +394,11 @@ Recall@10  MRR@10  nDCG@10  놓친 질문  검색 방식
 
 ## 직접 해보기
 
-> 📘 개념 [C4. Streamlit — 파이썬만으로 만드는 화면](concept.md#c4-streamlit--파이썬만으로-만드는-화면) · [C3. 검색을 개선하는 순서](concept.md#c3-검색을-개선하는-순서)
+> 📘 개념 [C4. Streamlit — Python만으로 만드는 화면](concept.md#c4-streamlit--python만으로-만드는-화면) · [C3. 검색을 개선하는 순서](concept.md#c3-검색을-개선하는-순서)
 
 1. 검색 비교 탭에서 「세상에서 가장 많은 희생자가 발생된 전쟁은 무엇인가?」를 고르고, BM25 가중치를 0으로 바꿔 보세요. RRF 열이 어느 열과 같아지나요?
 2. 검색 비교 탭에서 「일본에는 총 몇개의 성이 있나요?」를 고르고 리랭킹을 켜 보세요. 리랭킹 1위 청크를 청크 둘러보기 탭에서 찾아 읽고, 정답지 판정이 맞는지 의견을 적어 보세요.
-3. 화면에 기능 하나를 더해 보세요. 예: 검색 비교 탭에 「상위 몇 개를 비교할지」(Top K) 숫자 입력을 추가하기. AI 도구에 `search_ui.py`와 원하는 기능을 알려 주고 코드를 받아도 됩니다. 바꾼 뒤 기본값(10)에서 숫자가 4단계와 같은지 확인합니다.
+3. 화면에 기능 하나를 더해 보세요. 예: 검색 비교 탭에 「상위 몇 개를 비교할지」(Top K) 숫자 입력을 추가하기. AI 도구에 `search_ui.py`와 원하는 기능을 알려 주고 코드를 받아도 됩니다. 바꾼 뒤 기본값(10)에서 숫자가 4절과 같은지 확인합니다.
 
 <details>
 <summary>1번 풀이</summary>
@@ -410,7 +417,7 @@ kNN 열과 같아집니다. BM25 몫이 0이 되어 RRF 점수가 kNN 순위로�
 <details>
 <summary>3번 풀이</summary>
 
-`TOP_K` 상수를 쓰는 곳을 위젯 값으로 바꿉니다. 예를 들어 검색 비교 탭의 옵션 칸에 `top_k = st.number_input("Top K", min_value=1, max_value=50, value=10)`을 두고, `search_all()`의 `size`·`k`와 `metrics()`의 자르는 개수에 이 값을 넘깁니다. `num_candidates`는 `k` 이상이어야 하므로 `max(50, top_k)`로 둡니다(16장 C2). 기본값 10에서 4단계의 지표와 같으면 바르게 고친 것입니다.
+`TOP_K` 상수를 쓰는 곳을 위젯 값으로 바꿉니다. 예를 들어 검색 비교 탭의 옵션 칸에 `top_k = st.number_input("Top K", min_value=1, max_value=50, value=10)`을 두고, `search_all()`의 `size`·`k`와 `metrics()`의 자르는 개수에 이 값을 넘깁니다. `num_candidates`는 `k` 이상이어야 하므로 `max(50, top_k)`로 둡니다(16장 C2). 기본값 10에서 4절의 지표와 같으면 바르게 고친 것입니다.
 
 </details>
 
@@ -435,10 +442,11 @@ kNN 열과 같아집니다. BM25 몫이 0이 되어 RRF 점수가 kNN 순위로�
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| `No such command 'streamlit'`, `ModuleNotFoundError: No module named 'streamlit'` | `uv sync --all-extras`를 실행합니다(15장). |
+| `No such command 'streamlit'`, `ModuleNotFoundError: No module named 'streamlit'` | `uv sync --all-extras`를, 모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`를 실행합니다(15장 1절). |
+| 리랭킹을 켜면 화면에 `No module named 'sentence_transformers'`가 나온다 | 모델 패키지가 없습니다. `uv sync --all-extras`를 실행합니다. 모델을 돌릴 수 없는 컴퓨터는 리랭킹을 끄고 나머지 기능만 씁니다. |
 | 화면에 Elasticsearch 접속 오류가 나온다 | Elasticsearch가 켜져 있는지, `.env`가 교재 저장소 폴더에 있는지 확인합니다. 교재 저장소 폴더에서 실행해야 `.env`를 찾습니다. |
-| 화면에 인덱스가 없다는 오류가 나온다 | 16장 6단계의 `index_bge_m3.py --title`(모델이 없으면 `--title --precomputed`)로 색인합니다. |
-| `Port 8501 is already in use` | 이미 띄운 화면이 있습니다. 그 터미널에서 `Ctrl+C`로 끄거나 `--server.port 8502`를 붙입니다. |
+| 화면에 인덱스가 없다는 오류가 나온다 | 16장 6절의 `index_bge_m3.py --title`(모델을 돌릴 수 없는 컴퓨터는 `--title --precomputed`)로 색인합니다. |
+| 주소가 `http://localhost:8502`로 나온다, 또는 `Port 8501 is not available` | 이미 띄운 화면이 8501 포트를 쓰고 있습니다. 그 터미널에서 `Ctrl+C`로 끄고 다시 실행합니다. 포트를 따로 정하지 않았다면 Streamlit이 다음 포트(8502)로 띄우므로 그 주소를 열어도 됩니다. `--server.port`로 정한 포트가 쓰이고 있으면 `Port … is not available`이 나오고 멈춥니다. |
 | 리랭킹을 켜면 오래 멈춘다 | 처음 한 번은 리랭커를 불러옵니다. 모델을 받은 적이 없다면 2.3GB를 내려받습니다(17장). |
-| 설정 파일(`config.toml`)을 바꿨는데 반영되지 않는다 | 홈 폴더나 실행한 폴더의 `.streamlit/`에 있어야 읽힙니다(개념 C5). |
+| 설정 파일(`config.toml`)을 바꿨는데 반영되지 않는다 | `.streamlit/` 폴더 안(홈 폴더, 명령을 실행한 폴더, 실행할 파일이 있는 폴더 중 하나)에 있어야 읽힙니다. 고친 뒤에는 `Ctrl+C`로 끄고 다시 실행합니다(개념 C5). |
 | 터미널에 `Network URL`, `External URL`이 나온다 | `--server.address localhost`가 빠졌습니다. 끄고 붙여서 다시 실행합니다. |

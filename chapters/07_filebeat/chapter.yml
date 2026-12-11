@@ -13,7 +13,7 @@ concept_goals:                 # 개념 정리 PDF 첫 쪽
 lab_goals:                     # 실습 PDF 첫 쪽
   - Python으로 Nginx·Spring 형식의 샘플 로그를 만든다
   - Filebeat 8.19.21을 설치하고 filebeat.yml·Nginx 모듈·키스토어를 설정한다
-  - 로그를 Elasticsearch로 보내고 Dev Tools·Discover에서 수집 결과를 확인한다
+  - 로그를 Elasticsearch로 보내 Dev Tools·Discover에서 확인하고, --append로 덧붙인 줄만 새로 수집되는지 본다
   - Nginx 예제 대시보드를 보고, Lens로 응답 코드·요청량·로그인 실패 차트를 만든다
 prereq: 1장 실습 환경 준비 (Elasticsearch·Kibana 실행)
 lab: labs/07_filebeat

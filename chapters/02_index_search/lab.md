@@ -13,6 +13,8 @@
 
 > [!NOTE]
 > 실습 전에 Elasticsearch와 Kibana를 1장 8·9절처럼 켜 둡니다. 터미널 두 개(Elasticsearch용, Kibana용)가 실습 내내 켜져 있어야 합니다. 브라우저에서 `http://localhost:5601`에 `elastic` 계정으로 로그인한 뒤 **☰ → Management → Dev Tools**를 엽니다.
+>
+> 이 장을 처음부터 다시 할 때는 10절의 `DELETE` 요청을 먼저 실행해 이 장의 인덱스를 지우고 시작합니다. 남아 있으면 `_version`이나 건수가 교재와 다르게 나옵니다.
 
 > [!TIP]
 > Dev Tools에서는 커서가 놓인 요청 **하나만** 실행됩니다(`Ctrl`+`Enter`, macOS는 `Cmd`+`Enter`). 코드 상자에 요청이 여러 개 있으면 모두 붙여 넣은 뒤 위에서부터 차례로 커서를 옮겨 가며 실행합니다. `#`으로 시작하는 줄은 설명(주석)이라 실행되지 않습니다.
@@ -35,25 +37,23 @@ GET _cat/indices?v&s=index&h=index,health,docs.count
 
 ```text
 index                                                              health docs.count
+.internal.alerts-dataset.quality.alerts-default-000001             green           0
 .internal.alerts-default.alerts-default-000001                     green           0
-.internal.alerts-security.alerts-default-000001                    green           0
 …
 ```
 
-`.`으로 시작하는 인덱스는 Kibana가 쓰는 내부 인덱스입니다. 손대지 않습니다. 아직 직접 만든 인덱스는 없습니다.
+`.`으로 시작하는 인덱스는 Elasticsearch와 Kibana가 내부용으로 쓰는 인덱스입니다. 손대지 않습니다. 목록의 이름과 개수는 Kibana에서 써 본 기능에 따라 조금씩 다릅니다. 아직 직접 만든 인덱스는 없으므로 `.`으로 시작하지 않는 이름은 보이지 않습니다.
 
 ## 2. 인덱스 만들기·확인·지우기
 
 > 📘 개념 [C2. REST 요청으로 하는 CRUD](concept.md#c2-rest-요청으로-하는-crud)
 
-빈 인덱스 `index1`을 만들고, 정보를 보고, 지웁니다. 세 요청을 차례로 실행합니다.
+빈 인덱스 `index1`을 만들고 정보를 봅니다. 두 요청을 차례로 실행합니다.
 
 ```http Kibana
 PUT index1
 
 GET index1
-
-DELETE index1
 ```
 
 `PUT index1`의 응답입니다.
@@ -75,16 +75,32 @@ DELETE index1
     "mappings": {},
     "settings": {
       "index": {
+        "routing": { … },
         "number_of_shards": "1",
-        "number_of_replicas": "1",
         "provided_name": "index1",
+        "creation_date": "…",
+        "number_of_replicas": "1",
         …
 ```
 
-> [!NOTE]
-> 지우기 전에 `GET _cat/indices?v&s=index&h=index,health,docs.count`를 실행해 보면 `index1`의 `health`가 `yellow`입니다. 노드가 하나뿐이라 복제본을 둘 곳이 없어서이며, 이 교재 환경에서는 정상입니다(1장 C15). 뒤에서 만드는 인덱스도 모두 `yellow`로 나옵니다.
+인덱스 목록에서 `index1`만 골라 상태를 봅니다. 1절의 요청에서 경로에 인덱스 이름을 넣으면 그 인덱스만 나옵니다.
 
-`DELETE index1`은 `{"acknowledged": true}`를 돌려줍니다. 인덱스를 지우면 안의 문서도 모두 사라지고 되살릴 수 없으므로, 실제 서비스에서는 이름을 꼭 다시 확인합니다.
+```http Kibana
+GET _cat/indices/index1?v&h=index,health,docs.count
+```
+
+```text
+index  health docs.count
+index1 yellow          0
+```
+
+`health`가 `yellow`입니다. 노드가 하나뿐이라 복제본을 둘 곳이 없어서이며, 이 교재 환경에서는 정상입니다(1장 C15). 뒤에서 만드는 인덱스도 모두 `yellow`로 나옵니다. 이제 `index1`을 지웁니다.
+
+```http Kibana
+DELETE index1
+```
+
+`{"acknowledged": true}`가 나옵니다. 인덱스를 지우면 안의 문서도 모두 사라지고 되살릴 수 없으므로, 실제 서비스에서는 이름을 꼭 다시 확인합니다.
 
 ## 3. 문서 넣기와 다이내믹 매핑
 
@@ -112,7 +128,7 @@ PUT index2/_doc/1
 }
 ```
 
-HTTP 상태는 `201 - Created`입니다. Elasticsearch가 필드 형식을 어떻게 정했는지 매핑을 봅니다.
+오른쪽 응답 창에 보이는 HTTP 상태는 `201 - Created`입니다. Elasticsearch가 필드 형식을 어떻게 정했는지 매핑을 봅니다.
 
 ```http Kibana
 GET index2/_mapping
@@ -161,6 +177,10 @@ PUT index2/_doc/3
 
 두 요청 모두 `201`로 성공합니다. `GET index2/_mapping`을 다시 실행하면 `country`(text + keyword)가 더해져 있습니다. `"20"`은 숫자로 바꿀 수 있어 `long` 필드에 들어갔습니다.
 
+### 숫자로 바꿀 수 없는 값
+
+> 📘 개념 [C10. 오류 응답 읽기](concept.md#c10-오류-응답-읽기)
+
 숫자로 바꿀 수 없는 값은 어떻게 될까요?
 
 ```http Kibana
@@ -174,15 +194,19 @@ PUT index2/_doc/4
 ```text
 {
   "error": {
+    "root_cause": [ … ],
     "type": "document_parsing_exception",
     "reason": "[3:10] failed to parse field [age] of type [long] in document with id '4'. Preview of field's value: 'twenty'",
-    …
+    "caused_by": {
+      "type": "illegal_argument_exception",
+      "reason": "For input string: \"twenty\""
+    }
   },
   "status": 400
 }
 ```
 
-`age`는 처음 들어온 값(`25`) 때문에 `long`으로 굳었으므로 `"twenty"`는 거절됩니다. 이 문서는 저장되지 않았습니다.
+HTTP 상태는 `400`이고, `error.reason`에 어느 필드(`age`)의 어떤 값(`twenty`)이 문제인지 나옵니다(개념 정리 C10). `age`는 처음 들어온 값(`25`) 때문에 `long`으로 굳었으므로 `"twenty"`는 거절됩니다. 이 문서는 저장되지 않았습니다.
 
 ## 4. 문서 읽기 — 아이디 조회와 검색
 
@@ -210,7 +234,7 @@ GET index2/_doc/1
 }
 ```
 
-`_source`는 넣을 때 보낸 JSON 그대로입니다. 이번에는 조건 없이 검색합니다. 쿼리를 생략하면 모든 문서를 찾습니다.
+`found: true`는 문서가 있다는 뜻이고, `_source`는 넣을 때 보낸 JSON 그대로입니다. `_seq_no`와 `_primary_term`은 Elasticsearch가 변경 순서를 관리하는 번호라 이 교재에서는 신경 쓰지 않아도 됩니다. 이번에는 조건 없이 검색합니다. 쿼리를 생략하면 모든 문서를 찾습니다.
 
 ```http Kibana
 GET index2/_search
@@ -236,7 +260,7 @@ GET index2/_search
 }
 ```
 
-3건이 나옵니다. 3번 문서의 `_source`에는 `"20"`이 보낸 그대로 남아 있습니다. 조건 없이 찾았으므로 점수는 모두 1.0입니다. 문서 순서는 실행할 때마다 다를 수 있습니다.
+3건이 나옵니다. 3번 문서의 `_source`에는 `"20"`이 보낸 그대로 남아 있습니다. 조건 없이 찾았으므로 점수는 모두 1.0이고, 점수가 같으니 문서 순서에는 의미가 없습니다.
 
 > [!NOTE]
 > 문서를 넣자마자(1초 안에) `_search`를 실행하면 방금 넣은 문서가 빠지거나 `"value": 0`이 나올 수 있습니다. 검색은 새로 고침(기본 1초마다) 뒤에야 새 문서를 찾기 때문입니다. 잠시 뒤 다시 실행하면 나옵니다. `GET _doc/아이디`는 저장 즉시 읽힙니다.
@@ -290,13 +314,13 @@ GET index2/_doc/1
   "_index": "index2",
   "_id": "1",
   "_version": 3,
+  …
   "found": true,
   "_source": {
     "name": "lee",
     "age": 45,
     "gender": "male"
-  },
-  …
+  }
 }
 ```
 
@@ -324,7 +348,7 @@ GET index2/_doc/2
 
 > 📘 개념 [C4. 벌크 API — 여러 동작을 한 번에](concept.md#c4-벌크-api--여러-동작을-한-번에)
 
-문서 두 개를 요청 하나로 넣습니다. 동작 줄과 문서 줄을 번갈아 **한 줄에 하나씩** 씁니다. Dev Tools가 줄을 펼치거나 합치지 않도록 그대로 붙여 넣습니다.
+문서 두 개를 요청 하나로 넣습니다. 동작 줄과 문서 줄을 번갈아 **한 줄에 하나씩** 씁니다. Dev Tools는 여러 줄로 펼친 JSON도 보낼 때 한 줄로 합쳐 주지만, 5장처럼 벌크 파일을 Python으로 그대로 보낼 때는 이 모양을 직접 지켜야 하므로 처음부터 한 줄씩 쓰는 습관을 들입니다(개념 정리 C4).
 
 ```http Kibana
 POST _bulk
@@ -358,7 +382,7 @@ GET index2/_count
 }
 ```
 
-1·3·4·5번 문서, 모두 4건입니다(2번은 5절에서 지웠습니다).
+1·3·4·5번 문서, 모두 4건입니다(2번은 5절에서 지웠습니다). 벌크 요청 직후(1초 안에) 실행해 2건이 나오면 잠시 뒤 다시 실행합니다(4절의 참고 상자).
 
 ## 7. text 필드가 색인되는 모양 보기
 
@@ -436,7 +460,7 @@ keyword는 나누지도, 바꾸지도 않고 통째로 용어 하나입니다.
 
 ### 저장된 문서의 실제 용어
 
-`_termvectors`는 이미 저장된 문서가 어떤 용어로 색인됐는지 보여 줍니다.
+`_termvectors`는 이미 저장된 문서가 어떤 용어로 색인됐는지 보여 줍니다. 본문의 `positions`·`offsets`는 위치와 글자 범위를 함께 보여 달라는 뜻이고, `field_statistics`·`term_statistics`를 `false`로 두면 문서 수 같은 통계는 빼고 짧게 나옵니다.
 
 ```http Kibana
 GET term_match_index/_termvectors/1
@@ -468,6 +492,8 @@ GET term_match_index/_termvectors/1
 }
 ```
 
+`contents.keyword`에도 `position: 0`이 보이는 것은 `_termvectors`가 요청을 받은 순간 문서를 다시 분석해 보여 주기 때문입니다. keyword 역색인에는 위치가 저장되지 않으므로(개념 정리 C7) 아래 그림에서는 뺐습니다.
+
 그림으로 정리하면 다음과 같습니다. 다음 절의 검색 결과는 모두 이 그림으로 설명됩니다.
 
 ```text
@@ -483,9 +509,13 @@ contents.keyword (keyword 역색인)
 
 > 📘 개념 [C8. match와 term — 검색어를 나누느냐, 그대로 쓰느냐](concept.md#c8-match와-term--검색어를-나누느냐-그대로-쓰느냐) · [C9. 검색 응답 읽기](concept.md#c9-검색-응답-읽기)
 
+### 쿼리 여섯 개 보내기
+
 같은 문서에 쿼리 여섯 개를 차례로 보냅니다. 실행하기 전에 7절의 그림을 보며 각각 몇 건이 나올지 먼저 예상해 보세요.
 
-**① match 쿼리** — 검색어도 분석해 `beautiful`, `day`로 나눈 뒤 찾습니다.
+#### ① match 쿼리
+
+검색어도 분석해 `beautiful`, `day`로 나눈 뒤 찾습니다.
 
 ```http Kibana
 GET term_match_index/_search
@@ -518,7 +548,9 @@ GET term_match_index/_search
 }
 ```
 
-**② text 필드에 낱말 하나로 term 쿼리**
+응답에서 먼저 볼 곳은 `hits.total.value`(찾은 건수)입니다. 1이므로 문서를 찾았습니다. 나머지 다섯 쿼리도 이 값만 보면 됩니다.
+
+#### ② text 필드에 낱말 하나로 term 쿼리
 
 ```http Kibana
 GET term_match_index/_search
@@ -531,7 +563,7 @@ GET term_match_index/_search
 }
 ```
 
-**③ text 필드에 문장 그대로 term 쿼리**
+#### ③ text 필드에 문장 그대로 term 쿼리
 
 ```http Kibana
 GET term_match_index/_search
@@ -544,7 +576,7 @@ GET term_match_index/_search
 }
 ```
 
-**④ text 필드에 대문자로 term 쿼리**
+#### ④ text 필드에 대문자로 term 쿼리
 
 ```http Kibana
 GET term_match_index/_search
@@ -557,7 +589,7 @@ GET term_match_index/_search
 }
 ```
 
-**⑤ keyword 필드에 문장 그대로 term 쿼리**
+#### ⑤ keyword 필드에 문장 그대로 term 쿼리
 
 ```http Kibana
 GET term_match_index/_search
@@ -570,7 +602,7 @@ GET term_match_index/_search
 }
 ```
 
-**⑥ keyword 필드에 낱말 하나로 term 쿼리**
+#### ⑥ keyword 필드에 낱말 하나로 term 쿼리
 
 ```http Kibana
 GET term_match_index/_search
@@ -582,6 +614,8 @@ GET term_match_index/_search
   }
 }
 ```
+
+### 결과 모아 보기
 
 결과를 표로 모읍니다. 0건일 때는 `"hits": []`, `"max_score": null`이 나옵니다.
 
@@ -718,9 +752,9 @@ es.close()
 | --- | --- |
 | `es.indices.delete(index=INDEX, ignore_unavailable=True)` | `DELETE term_match_index?ignore_unavailable=true` |
 | `es.index(index=INDEX, id="1", document={…}, refresh=True)` | `PUT term_match_index/_doc/1?refresh=true` + 본문 |
-| `es.search(index=INDEX, query={kind: {field: text}})` | `GET term_match_index/_search` + `{"query": {"term": {…}}}` |
+| `es.search(index=INDEX, query={kind: {field: text}})` | `GET term_match_index/_search` + `{"query": {"term": {…}}}` (`kind`가 `match`면 `"match"`) |
 
-`refresh=True`가 없으면 바로 다음 줄의 검색이 새로 고침 전에 실행되어 모든 건수가 0으로 나올 수 있습니다. VS Code 터미널에서 작업 폴더가 교재 저장소(`rag-search-textbook`)인지 확인하고 실행합니다(Windows·macOS 같은 명령). 이 코드는 `term_match_index`를 지우고 새로 만들므로 7·8절을 다시 해도 결과는 같습니다.
+`refresh=True`가 없으면 바로 다음 줄의 검색이 새로 고침 전에 실행되어 모든 건수가 0으로 나올 수 있습니다. VS Code 터미널에서 작업 폴더가 교재 저장소(`rag-search-textbook`)인지 확인하고 실행합니다. Windows와 macOS에서 같은 명령입니다. 이 코드는 `term_match_index`를 지우고 새로 만들므로 7·8절을 다시 해도 결과는 같습니다.
 
 ```bat
 uv run labs/02_index_search/term_vs_match.py
@@ -745,7 +779,7 @@ term   contents.keyword  'day'            0
 
 > 📘 개념 [C2. REST 요청으로 하는 CRUD](concept.md#c2-rest-요청으로-하는-crud)
 
-다음 장에서는 이 장의 인덱스를 쓰지 않습니다. 「직접 해보기」까지 마친 뒤 지웁니다. 인덱스 이름을 쉼표로 이어 한 번에 지울 수 있고, `ignore_unavailable=true`는 목록 중 없는 인덱스가 있어도 오류 없이 넘어가게 합니다.
+**「직접 해보기」를 마친 뒤** 지웁니다. 「직접 해보기」에서 `index2`와 `term_match_index`를 다시 쓰기 때문입니다. 다음 장에서는 이 장의 인덱스를 쓰지 않습니다. 인덱스 이름을 쉼표로 이어 한 번에 지울 수 있고, `ignore_unavailable=true`는 목록 중 없는 인덱스가 있어도 오류 없이 넘어가게 합니다.
 
 ```http Kibana
 DELETE index2,term_match_index,multifield_index?ignore_unavailable=true
@@ -803,10 +837,35 @@ DELETE index2,term_match_index,multifield_index?ignore_unavailable=true
    ```
 
 2. `index2`에 아이디 없이 `POST index2/_doc`로 문서를 하나 넣어 보세요. 응답의 `_id`는 어떻게 생겼나요? 그 아이디로 문서를 읽어 보세요.
-3. `term_vs_match.py`의 `tests` 목록에 `("match", "contents", "DAY night")`와 `("match", "contents.keyword", "beautiful day")`를 더하고, 실행하기 전에 각각 몇 건일지 예상한 뒤 확인해 보세요.
+3. `term_vs_match.py`의 `tests` 목록 마지막 줄 `("term", "contents.keyword", "day"),` 아래, 닫는 괄호 `]` 위에 다음 두 줄을 더해 저장합니다. 실행하기 전에 각각 몇 건일지 예상한 뒤 9절의 명령으로 실행해 확인해 보세요.
+
+   ```python
+       ("match", "contents", "DAY night"),
+       ("match", "contents.keyword", "beautiful day"),
+   ```
 
 <details>
 <summary>1번 풀이</summary>
+
+```http Kibana
+GET multifield_index/_search
+{
+  "query": {
+    "match": {
+      "contents": "day"
+    }
+  }
+}
+
+GET multifield_index/_search
+{
+  "query": {
+    "term": {
+      "contents.keyword": "day"
+    }
+  }
+}
+```
 
 (가) `match "day"`는 3건입니다. 세 문서 모두 `contents` 역색인에 `day`가 있습니다.
 
@@ -855,18 +914,25 @@ POST index2/_doc
 }
 ```
 
-응답의 `_id`는 `"P34vY6IBpTgRPSaJ7w9p"`처럼 20자짜리 무작위 문자열입니다(실행할 때마다 다름). 응답에서 복사해 `GET index2/_doc/복사한_아이디`로 읽습니다. 아이디를 직접 정할 필요가 없는 로그 같은 데이터는 이렇게 넣습니다. 같은 요청을 두 번 보내면 아이디가 다른 문서 두 개가 생긴다는 점에 주의합니다.
+응답의 `_id`는 `"P34vY6IBpTgRPSaJ7w9p"`처럼 Elasticsearch가 만든 20자짜리 문자열입니다(실행할 때마다 다름). 응답에서 복사해 `GET index2/_doc/복사한_아이디`로 읽습니다. 아이디를 직접 정할 필요가 없는 로그 같은 데이터는 이렇게 넣습니다. 같은 요청을 두 번 보내면 아이디가 다른 문서 두 개가 생긴다는 점에 주의합니다.
 
 </details>
 
 <details>
 <summary>3번 풀이</summary>
 
-`match contents "DAY night"`는 **1건**입니다. 검색어가 `day`, `night`로 분석되고, 기본이 OR라 `day`만 맞아도 찾습니다. `match contents.keyword "beautiful day"`도 **1건**입니다. keyword 필드는 나누지 않으므로 검색어도 통째로 한 용어가 되고, 그 값이 문서 값과 똑같기 때문입니다. 대신 `"Beautiful day"`처럼 한 글자만 달라도 0건이 됩니다.
+```text
+…
+term   contents.keyword  'day'            0
+match  contents          'DAY night'      1
+match  contents.keyword  'beautiful day'  1
+```
+
+`match contents "DAY night"`는 **1건**입니다. 검색어가 `day`, `night`로 분석되고, 기본이 OR라 `day`만 맞아도 찾습니다. `match contents.keyword "beautiful day"`도 **1건**입니다. keyword 필드는 나누지 않으므로 검색어도 통째로 한 용어가 되고, 그 값이 문서 값과 똑같기 때문입니다. 대신 `"Beautiful day"`처럼 한 글자만 달라도 0건이 됩니다. 확인이 끝나면 더한 두 줄을 지워 파일을 원래대로 돌려 둡니다.
 
 </details>
 
-세 문제를 다 풀었으면 10절의 `DELETE` 요청을 실행해 이 장의 인덱스를 지웁니다. 10절을 먼저 했더라도 다시 한 번 실행합니다(1·2번에서 `multifield_index`와 `index2`가 다시 생겼습니다).
+세 문제를 다 풀었으면 10절의 `DELETE` 요청을 실행해 이 장의 인덱스를 지웁니다. 10절을 먼저 했더라도 다시 한 번 실행합니다(1~3번에서 `multifield_index`, `index2`, `term_match_index`가 다시 생겼습니다).
 
 ## 완료 확인
 
@@ -890,13 +956,14 @@ POST index2/_doc
 
 ## 문제가 생겼을 때
 
-> 📘 개념 [C4. 벌크 API — 여러 동작을 한 번에](concept.md#c4-벌크-api--여러-동작을-한-번에) · [C5. 매핑과 다이내믹 매핑](concept.md#c5-매핑과-다이내믹-매핑) · [C3. 아이디 조회와 검색 — 새로 고침](concept.md#c3-아이디-조회와-검색--새로-고침)
+> 📘 개념 [C4. 벌크 API — 여러 동작을 한 번에](concept.md#c4-벌크-api--여러-동작을-한-번에) · [C5. 매핑과 다이내믹 매핑](concept.md#c5-매핑과-다이내믹-매핑) · [C3. 아이디 조회와 검색 — 새로 고침](concept.md#c3-아이디-조회와-검색--새로-고침) · [C10. 오류 응답 읽기](concept.md#c10-오류-응답-읽기)
 
 | 증상 | 확인할 것 |
 | --- | --- |
 | `PUT Index2/_doc/1`에서 `invalid_index_name_exception` | 인덱스 이름에 대문자가 있습니다. 소문자로 바꿉니다. |
 | 문서를 넣었는데 `_search`에 안 나온다 | 1초쯤 뒤 다시 실행합니다. 새로 고침 전이었습니다. Python에서는 저장할 때 `refresh=True`를 줍니다. |
-| `_bulk`에서 `The bulk request must be terminated by a newline` 또는 `Malformed action/metadata line` | JSON 하나가 여러 줄로 펼쳐졌거나 빈 줄이 끼었습니다. 동작 줄과 문서 줄을 각각 한 줄로 씁니다. |
+| `_bulk`에서 `Malformed action/metadata line [N], expected field [create], [delete], [index] or [update] but found […]` | N번째 줄이 동작 줄이어야 하는데 다른 것이 왔습니다. 동작 줄(`{"index":…}`) 다음에 문서 줄이 꼭 하나씩 있는지, 동작 이름에 오타(`indx` 등)가 없는지 확인합니다. |
+| Python이나 curl로 `_bulk`를 보냈더니 `The bulk request must be terminated by a newline` | 마지막 줄 끝에 줄바꿈이 없습니다. Dev Tools는 알아서 붙이지만, 직접 보낼 때는 맨 끝에 줄바꿈을 넣습니다(개념 정리 C4). |
 | `_bulk` 응답이 `"errors": true` | `items`에서 `"status": 400`인 항목의 `error.reason`을 봅니다. 대개 형식이 맞지 않는 값입니다. |
 | `document_parsing_exception … failed to parse field` | 이미 정해진 필드 형식과 다른 값을 넣었습니다. `GET 인덱스/_mapping`으로 형식을 보고 값을 고칩니다. |
 | `Fielddata is disabled on [필드]` | text 필드로 집계·정렬했습니다. `필드.keyword`를 씁니다. |

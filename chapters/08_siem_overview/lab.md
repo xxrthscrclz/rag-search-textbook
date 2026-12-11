@@ -3,7 +3,7 @@
 9장에서 탐지 규칙을, 10장에서 대응 앱을 만들기 전에 **지금 갖춘 구성이 SIEM의 어느 역할을 맡는지** 나눠 보고, 각 연결에서 데이터가 제대로 넘어가는지 Kibana에서 직접 확인합니다. 새로 설치할 프로그램은 없습니다. 대부분 **Dev Tools**에서 요청을 실행하고 결과를 읽습니다.
 
 > [!IMPORTANT]
-> 7장에서 켠 **Filebeat가 계속 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 켜져 있어야 합니다.
+> 7장에서 켠 **Filebeat가 계속 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 켜져 있어야 합니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
 
 ## 1. 이번 구성 한눈에 보기
 
@@ -78,7 +78,7 @@ GET filebeat-*/_count
 
 정규화가 원본을 어떻게 바꿨는지 Discover에서 문서 하나를 열어 봅니다.
 
-1. 메뉴(`☰`) → **Analytics → Discover**, 데이터 뷰 `filebeat-*`, 시간 범위 **Last 1 hour**.
+1. 메뉴(`☰`) → **Analytics → Discover**, 데이터 뷰 `filebeat-*`, 시간 범위 **Last 1 hour**(7장 9절처럼 달력 아이콘 → **Commonly used**에서 고릅니다).
 2. 다음 KQL로 계정 공격 IP의 Nginx 로그인 실패만 고릅니다.
 
 ```text
@@ -329,7 +329,7 @@ cat logs/filebeat-events-data-*.ndjson
 ```
 
 ```text
-{…,"message":"Cannot index event '{…\"source\":{\"ip\":\"999.1.2.3\"},\"message\":\"IP 형식이 아닌 source.ip\",…}' (status=400): {\"type\":\"document_parsing_exception\",\"reason\":\"[1:287] failed to parse field [source.ip] of type [ip] in document with id '…'. Preview of field's value: '999.1.2.3'\",\"caused_by\":{\"type\":\"illegal_argument_exception\",\"reason\":\"'999.1.2.3' is not an IP string literal.\"}}, dropping event!",…}
+{…,"message":"Cannot index event '{…\"source\":{\"ip\":\"999.1.2.3\"},\"message\":\"IP 형식이 아닌 source.ip\",…}' (status=400): {\"type\":\"document_parsing_exception\",\"reason\":\"[1:…] failed to parse field [source.ip] of type [ip] in document with id '…'. Preview of field's value: '999.1.2.3'\",\"caused_by\":{\"type\":\"illegal_argument_exception\",\"reason\":\"'999.1.2.3' is not an IP string literal.\"}}, dropping event!",…}
 ```
 
 `failed to parse field [source.ip] of type [ip]`가 원인입니다. 이 줄은 **어떤 검색에도 나오지 않으므로**, Filebeat 경고를 놓치면 로그가 사라진 줄도 모릅니다. 실제 운영에서는 이런 경고를 따로 모아 감시합니다.
@@ -363,7 +363,7 @@ GET filebeat-*/_search
 }
 ```
 
-`runtime_mappings`는 저장된 값으로 **검색할 때만** 새 필드를 계산합니다. 여기서는 두 시각의 차이를 초 단위로 계산해 `delay_sec`이라는 필드를 만들고, `stats` 집계로 최솟값·최댓값·평균을 구합니다. 2절에서 로그를 넣은 지 10분이 지났다면 2절의 명령을 다시 실행하고 해 봅니다.
+`runtime_mappings`는 저장된 값으로 **검색할 때만** 새 필드를 계산합니다. 여기서는 두 시각의 차이를 초 단위로 계산해 `delay_sec`이라는 필드를 만들고, `stats` 집계로 최솟값·최댓값·평균을 구합니다. 2절에서 로그를 넣은 지 10분이 지났다면 2절의 명령을 다시 실행하고 해 봅니다. 숫자는 실행할 때마다 조금씩 다르고, 10분 안에 로그를 두 번 넣었다면 `count`가 2000입니다.
 
 ```text
 "aggregations": {
@@ -460,7 +460,7 @@ GET filebeat-*/_search
 | 경보 → 대응 | 커넥터 실행 기록, 수신 앱 터미널 | 9·10장 |
 | 대응 → 조치 | 대응 앱 응답, 인증 앱 로그인 결과 | 10장 |
 
-저장 상태를 한눈에 보는 화면도 있습니다. 메뉴(`☰`) → **Stack Management** → **Data → Index Management** → **Data Streams** 탭에서 `filebeat-8.19.21`을 누릅니다.
+저장 상태를 한눈에 보는 화면도 있습니다. 메뉴(`☰`) → **Management → Stack Management** → 왼쪽 **Data → Index Management** → **Data Streams** 탭에서 `filebeat-8.19.21`을 누릅니다.
 
 ![Index Management — 데이터 스트림의 상태(Health)와 마지막 문서 시각(Last updated)](images/data-stream-detail.png)
 

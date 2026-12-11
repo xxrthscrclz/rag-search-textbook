@@ -47,7 +47,7 @@ flowchart LR
 | 종류 | 비유 | 하는 일 | 예 |
 | --- | --- | --- | --- |
 | 포워드 프록시 | 학생 쪽 조교 | **사용자를 대신해** 바깥 서버에 요청 | 회사·학교 네트워크의 인터넷 출입구 |
-| 리버스 프록시 | 교수 쪽 접수 창구 | **서버들을 대표해** 요청을 받아 알맞은 서버로 넘김 | Nginx, Kubernetes Ingress |
+| 리버스 프록시 | 교수 쪽 접수 창구 | **서버들을 대표해** 요청을 받아 알맞은 서버로 넘김 | Nginx, Kubernetes Ingress Controller |
 
 ```mermaid
 flowchart LR
@@ -116,11 +116,11 @@ Ingress는 규칙이고 Ingress Controller는 그 규칙을 실행하는 프로�
 | 부분 | 값 | 뜻 |
 | --- | --- | --- |
 | 1 | `198.51.100.23` | 요청한 IP |
-| 2·3 | `- -` | 식별자·사용자 (비어 있음) |
+| 2·3 | `- -` | 자리 채움 `-`와 HTTP 인증 사용자 (없어서 `-`) |
 | 4 | `[11/Dec/2026:12:32:25 +0900]` | 요청 시각과 시간대 |
 | 5 | `"POST /api/auth/login HTTP/1.1"` | 메서드, 경로, HTTP 버전 |
 | 6 | `401` | 응답 코드 |
-| 7 | `180` | 보낸 크기(바이트) |
+| 7 | `180` | 보낸 응답 본문의 크기(바이트) |
 | 8 | `"-"` | 어느 페이지에서 왔는지(Referer) |
 | 9 | `"curl/8.10.1"` | 요청한 프로그램(User-Agent) |
 
@@ -149,7 +149,7 @@ Spring 로그의 필드 이름(`source.ip`, `user.name`, `event.outcome`…)은 
 
 ### 샘플 로그에 담긴 이야기
 
-샘플 로그에는 평범한 요청 사이에 공격 네 가지가 섞여 있습니다. IP는 문서 예시용으로 따로 떼어 둔 주소라 실제 누군가의 주소가 아닙니다.
+샘플 로그에는 평범한 요청 사이에 공격 네 가지가 섞여 있습니다. 공격 IP(`198.51.100.x`, `203.0.113.x`)는 문서 예시용으로 따로 떼어 둔 주소이고, 일반 요청 IP(`10.20.0.x`)는 회사 안에서만 쓰는 내부망 주소라 실제 누군가의 주소가 아닙니다.
 
 | 장면 | 출발지 IP | 기본 건수 | 로그에 남는 모습 |
 | --- | --- | ---: | --- |
@@ -239,18 +239,18 @@ flowchart LR
 | `user_agent.name` | `curl` |
 | `event.original` | 원래 한 줄 전체 |
 
-모듈 덕분에 칸을 나누는 코드를 직접 짜지 않고도 검색·차트에 쓸 필드를 얻습니다. 모듈 안에는 access(접근 로그), error(오류 로그), ingress_controller(Kubernetes Ingress 로그)처럼 로그 종류별 설정 묶음인 **fileset**이 있고, 필요한 것만 켭니다.
+모듈 덕분에 칸을 나누는 코드를 직접 짜지 않고도 검색·차트에 쓸 필드를 얻습니다. 모듈 안에는 access(접근 로그), error(오류 로그), ingress_controller(Kubernetes의 Ingress Controller인 ingress-nginx 로그)처럼 로그 종류별 설정 묶음인 **fileset**이 있고, 필요한 것만 켭니다.
 
 ## C7. 접속 설정과 키스토어
 
-`filebeat.yml`의 `output.elasticsearch`는 「어디로, 누구로, 무엇을 믿고」 보낼지 정합니다.
+`filebeat.yml`의 `output.elasticsearch`는 「어디로, 누구로, 무엇을 믿고」 보낼지 정합니다. 표의 마지막 줄 `setup.kibana.host`는 출력 설정이 아니라 `setup` 명령이 쓰는 Kibana 주소입니다.
 
 | 설정 | 값 | 뜻 |
 | --- | --- | --- |
 | `hosts` | `https://localhost:9200` | 보낼 Elasticsearch 주소 |
 | `username` / `password` | `elastic` / `${ES_PWD}` | 로그인 계정. 비밀번호는 키스토어에서 꺼냄 |
 | `ssl.certificate_authorities` | `…/config/certs/http_ca.crt` | 믿을 인증 기관(CA) 인증서 |
-| `preset` | `latency` | 모아서 보내지 않고 바로바로 보내는 성능 설정 |
+| `preset` | `latency` | 적게 모아 자주 보내 지연을 줄이는 성능 설정 |
 | `setup.kibana.host` | `http://localhost:5601` | `setup` 명령이 대시보드를 설치할 Kibana |
 
 ### 인증서 — 접속한 서버가 진짜인지 확인
@@ -273,7 +273,7 @@ flowchart LR
 
 ### preset — 빨리 보낼까, 모아서 보낼까
 
-Filebeat는 보통 여러 줄을 모아 한꺼번에 보냅니다. 효율은 좋지만 로그가 Elasticsearch에 보이기까지 시간이 걸립니다. `preset: latency`는 적게 모아 자주 보내 **지연을 줄이는** 설정입니다. 9장에서 로그를 넣고 탐지 결과를 바로 확인하려고 씁니다. 기본값은 `balanced`이고, 많은 양을 보내는 서버에서는 `throughput`을 씁니다([출력 설정](https://www.elastic.co/guide/en/beats/filebeat/8.19/elasticsearch-output.html#_preset)).
+Filebeat는 보통 여러 줄을 모아 한꺼번에 보냅니다. 효율은 좋지만 로그가 Elasticsearch에 보이기까지 시간이 걸립니다. `preset: latency`는 적게 모아 자주 보내 **지연을 줄이는** 설정입니다. 9장에서 로그를 넣고 탐지 결과를 바로 확인하려고 씁니다. 이 밖에 고르게 맞춘 `balanced`, 많은 양을 보내는 서버용 `throughput`·`scale`이 있고, `preset`을 적지 않으면 개별 값을 직접 정하는 `custom`이 적용됩니다([출력 설정](https://www.elastic.co/guide/en/beats/filebeat/8.19/elasticsearch-output.html#_preset)).
 
 ## C8. setup이 준비하는 것 — 템플릿·파이프라인·대시보드
 
@@ -295,12 +295,12 @@ Filebeat 8은 로그를 일반 인덱스가 아니라 **데이터 스트림(data
 ```mermaid
 flowchart LR
     W["Filebeat가 쓰기"] --> DS["데이터 스트림<br/>filebeat-8.19.21"]
-    DS --> B1[(".ds-filebeat-8.19.21-2026.12.11-000001<br/>지금 쓰는 인덱스")]
-    DS -.-> B2[(".ds-…-000002<br/>커지면 새로 만듦")]
+    DS --> B1[("백킹 인덱스<br/>…-000001<br/>지금 쓰는 곳")]
+    B1 -. "커지면 롤오버" .-> B2[("백킹 인덱스<br/>…-000002<br/>새로 쓰는 곳")]
     Q["검색: filebeat-*"] --> DS
 ```
 
-- 실제 문서는 `.ds-`로 시작하는 **백킹 인덱스(backing index)**에 저장됩니다. 이름 가운데의 날짜는 그 인덱스를 만든 날입니다.
+- 실제 문서는 `.ds-filebeat-8.19.21-2026.12.11-000001`처럼 `.ds-`로 시작하는 **백킹 인덱스(backing index)**에 저장됩니다. 이름 가운데의 날짜는 그 인덱스를 만든 날이고, 끝의 번호는 몇 번째로 만든 백킹 인덱스인지를 나타냅니다.
 - 인덱스가 정해진 크기나 기간을 넘으면 ILM이 새 백킹 인덱스를 만들어 쓰기를 넘깁니다(롤오버). 오래된 인덱스는 정책에 따라 지울 수 있습니다.
 - 사용자는 백킹 인덱스를 직접 고르지 않고 `filebeat-*`로 검색합니다.
 - 데이터 스트림 문서에는 반드시 `@timestamp`가 있어야 하고, 기본적으로 **추가만** 합니다. 고치거나 지우는 일은 드뭅니다.
@@ -316,7 +316,7 @@ Filebeat는 파일마다 **몇 번째 바이트까지 읽었는지**(offset)를 
 | Filebeat를 껐다 켬 | 적어 둔 위치부터 이어 읽음. 이미 보낸 줄은 다시 보내지 않음 |
 | 파일 끝에 줄이 추가됨 (`--append`) | 추가된 줄만 읽어 보냄 |
 | Elasticsearch의 데이터만 지움 | registry는 「이미 보냈다」고 기억하므로 **다시 보내지 않음** |
-| 파일을 통째로 새로 씀 | 파일이 짧아졌으면 처음부터 다시 읽지만, 길이가 비슷하면 알아채지 못해 **일부만 읽을 수 있음** |
+| 파일을 통째로 새로 씀 | 짧아진 것을 알아채면 처음부터 다시 읽지만, 알아채기 전에 예전 길이만큼 다시 써졌으면 예전 위치부터 이어 읽어 **앞부분이 빠질 수 있음** |
 
 그래서 Filebeat가 읽고 있는 파일에는 **덧붙이기(`--append`)만** 합니다. 처음부터 다시 수집하고 싶으면 데이터 스트림과 registry를 **함께** 초기화합니다(실습 12절).
 
@@ -361,9 +361,9 @@ Filebeat는 파일마다 **몇 번째 바이트까지 읽었는지**(offset)를 
 | Date histogram | `date_histogram` | 시간 구간(1분, 1시간…)마다 묶음 |
 | Intervals | `histogram`·`range` | 숫자를 일정 간격의 구간으로 묶음 |
 | Count (Count of records) | 문서 수 | 묶음마다 문서가 몇 건인지. 따로 필드를 고르지 않음 |
-| Unique count | `cardinality` | 서로 다른 값이 몇 개인지 |
+| Unique Count | `cardinality` | 서로 다른 값이 몇 개인지 |
 
-숫자 필드(`http.response.status_code`)를 끌어다 놓으면 Lens는 **Intervals**를 먼저 고릅니다. 응답 코드는 크기를 재는 숫자가 아니라 **종류를 나타내는 번호**이므로 Top values로 바꿔야 코드별로 정확히 묶입니다. Top values의 기본 개수는 3~5개라 나머지는 `Other`로 뭉쳐 보이니, 개수도 늘립니다.
+숫자 필드(`http.response.status_code`)를 끌어다 놓으면 Lens는 **Intervals**를 먼저 고릅니다. 응답 코드는 크기를 재는 숫자가 아니라 **종류를 나타내는 번호**이므로 Top values로 바꿔야 코드별로 정확히 묶입니다. Top values는 기본으로 위의 3~5개 값만 따로 보여 주고 나머지는 `Other`로 뭉치므로, 개수도 늘립니다.
 
 Nginx와 Spring이 **같은 요청을 한 번씩** 기록하므로 `filebeat-*` 전체를 세면 요청이 두 번 세어집니다. 차트마다 `event.dataset: "spring.application"`처럼 한쪽만 고르는 이유입니다.
 

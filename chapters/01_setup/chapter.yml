@@ -13,7 +13,7 @@ concept_goals:                 # 개념 정리 PDF 첫 쪽
   - 접속 정보를 코드 밖(.env)에 두는 이유와 인증서 검증의 의미를 이해한다
 lab_goals:                     # 실습 PDF 첫 쪽
   - VS Code·Python·uv로 Python 파일을 실행하고 디버거로 한 줄씩 따라간다
-  - Git으로 변경을 기록하고 GitHub 저장소에 올린다
+  - Git으로 변경을 기록해 GitHub 저장소에 올리고, 교재 저장소를 내려받는다
   - Elasticsearch(한국어 분석기 Nori 포함)와 Kibana 8.19.21을 설치하고 서로 연결한다
   - Python 코드에서 Elasticsearch에 접속해 서버 정보를 읽는다
 prereq: 없음 (첫 장)

@@ -34,7 +34,6 @@ es = Elasticsearch(
 )
 
 
-
 def rpad(text, width):
     """오른쪽 정렬. 한글은 화면에서 두 칸을 차지하므로 화면 너비로 센다."""
     shown = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)

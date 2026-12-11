@@ -22,6 +22,22 @@ Kibana의 샘플 주문 데이터로 주문을 검색하고, 통계를 계산하
 
 템플릿과 실습 인덱스는 11절에서 지웁니다. 원본 인덱스는 지우지 않습니다.
 
+### 연습문제 한눈에 보기
+
+연습문제는 1번부터 6번까지(작은 문제 12개)입니다. 앞 문제의 결과를 이어 쓰는 곳은 1-1 → 1-2(같은 템플릿), 5-1 → 5-2(같은 대시보드), 6-1 → 6-2(`orders.jsonl`) 세 군데뿐입니다. 2번부터 6번까지는 모두 1절의 공통 분석 기간을 씁니다.
+
+| 절 · 문제 | 연습할 것 | 개념 | 실습 코드 |
+| --- | --- | --- | --- |
+| 2 · 1-1 | 템플릿으로 인덱스 만들기, 벌크 복사, 수정·삭제·다시 넣기 | C1 | `ex1_copy_orders.py` |
+| 3 · 1-2 | 다이내믹 템플릿으로 `*_id` 필드를 keyword로 | C2 | (Dev Tools만) |
+| 4 · 2-1, 2-2 | `bool` 쿼리(`filter`·`must`·`should`), 정렬, `_name` | C3·C5 | `ex2_search_orders.py` |
+| 5 · 3-1, 3-2 | 조건을 더하며 건수 세기, `filters` 집계로 교집합·합집합 | C4·C7 | `ex3_condition_counts.py` |
+| 6 · 4-1, 4-2 | `terms` 집계로 국가 순위, 두 순위 비교 | C8 | `ex4_country_rank.py` |
+| 7 · 5-1 | `date_histogram` 일별 표, 기간 비교, Lens 대시보드 | C9·C10 | `ex5_daily_compare.py` |
+| 8 · 5-2 | 금액 변화와 비중(%p) 변화 구분, 대시보드 필터 | C9·C10 | `ex5_daily_compare.py` |
+| 9 · 6-1 | PIT + `search_after`로 전체 추출, 파일과 집계 비교 | C6·C11 | `ex6_export_orders.py` |
+| 10 · 6-2 | 주문을 상품 행으로 펼치기, 중복 합계 피하기 | C12 | `ex6_flatten_products.py` |
+
 ## 1. 공통 준비
 
 > 📘 개념 [C4. 기간 조건과 날짜 경계](concept.md#c4-기간-조건과-날짜-경계) · [C11. 결과 검증 — 색인된 값과 원본 값](concept.md#c11-결과-검증--색인된-값과-원본-값)
@@ -112,6 +128,8 @@ if response["hits"]["hits"]:
 es.close()
 ```
 
+교재 저장소 폴더(`rag-search-textbook`)에서 실행합니다. 이 장의 `uv run` 명령은 모두 Windows와 macOS에서 같습니다.
+
 ```bat
 uv run labs/06_ecommerce_project/es.py
 ```
@@ -132,6 +150,7 @@ uv run labs/06_ecommerce_project/es.py
 
 - `query` 값을 바꾸면 다른 검색 조건을 실행할 수 있습니다. 예: `query = {"term": {"geoip.country_iso_code": "US"}}`.
 - `size=10`은 이번 요청으로 가져올 최대 문서 수이고, 조건에 맞는 전체 주문 수는 `track_total_hits=True` 덕분에 따로 정확히 나옵니다.
+- 주문 날짜와 첫 문서 ID(`_id`)는 샘플 데이터를 넣을 때 정해지므로 컴퓨터마다 다릅니다. 주문번호와 금액은 같습니다.
 - 접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 1장 `check_es.py`와 같고(1장 C13), 이 장의 다른 스크립트에도 똑같이 들어 있습니다.
 
 ### 필드 참고표
@@ -175,13 +194,13 @@ GET kibana_sample_data_ecommerce/_search
 ```text
 "aggregations": {
   "first_order_date": {
-    "value": 1795651459000.0,
+    "value": 1.795651459E12,
     "value_as_string": "2026-11-26"
   }
 }
 ```
 
-`value_as_string`의 날짜가 **기준일**입니다(UTC 기준). 연습문제 2~6은 아래 기간을 씁니다.
+`value`는 1970년 1월 1일부터 센 밀리초를 지수로 적은 값(1.795651459 × 10¹²)이라 읽기 어렵습니다. `format`을 준 덕분에 `value_as_string`에 날짜가 나오고, 이 날짜가 **기준일**입니다(UTC 기준). 연습문제 2~6은 아래 기간을 씁니다.
 
 | 조건 | 정한 값 | 교재의 날짜 |
 | --- | --- | --- |
@@ -213,26 +232,26 @@ GET kibana_sample_data_ecommerce/_search
 
 템플릿의 `index_patterns`는 `orders-*`로 하고, `template.mappings`에 위 7개 필드의 형식을 정합니다. `settings`와 `aliases`는 기본값을 씁니다. 표에 없는 필드도 원본 그대로 저장하고, 그 형식은 기본 다이내믹 매핑에 맡깁니다. 원본 인덱스의 매핑을 통째로 복사하는 것이 아닙니다.
 
-**템플릿 만들기**
+#### 템플릿 만들기
 
 1. 위 표의 형식을 정한 인덱스 템플릿을 등록합니다. 적용할 인덱스 이름은 `orders-*`입니다.
 2. `orders-001`과 `orders-002`를 만듭니다.
 3. 두 인덱스의 매핑을 조회해 위 표와 같은지 확인합니다.
 
-**주문 복사하기**
+#### 주문 복사하기
 
 4. `kibana_sample_data_ecommerce`에서 주문 10건을 조회합니다.
 5. 조회한 주문마다 `_source` 전체를 두 실습 인덱스에 각각 벌크로 넣습니다. 문서의 `_id`는 그 주문의 `order_id` 값으로 합니다.
 6. 인덱스마다 주문이 10건씩 들어갔는지 확인합니다.
 
-**주문 금액 수정하기**
+#### 주문 금액 수정하기
 
 7. 복사한 10건 중 주문 하나를 고릅니다. 그 주문의 `order_id`와 지금의 `taxful_total_price` 값을 적어 둡니다.
 8. `orders-001`에서 그 주문의 `taxful_total_price`만 기존 값보다 10 크게 고칩니다. 예: 80이면 90.
 9. 같은 문서 ID로 조회해 금액이 10 늘었고 다른 필드는 그대로인지 확인합니다.
 10. 금액을 7번에서 적어 둔 값으로 되돌리고, 다시 조회해 원래 금액인지 확인합니다.
 
-**주문 삭제 후 다시 넣기**
+#### 주문 삭제 후 다시 넣기
 
 11. `orders-002`에서 7번에 고른 주문을 조회하고, 응답의 `_source` 전체를 따로 복사해 둡니다.
 12. 그 문서 ID의 주문을 삭제합니다.
@@ -250,7 +269,7 @@ GET kibana_sample_data_ecommerce/_search
 <details>
 <summary>1-1 풀이</summary>
 
-**1~3. 템플릿과 인덱스**
+#### 1~3. 템플릿과 인덱스
 
 `geoip.country_iso_code`처럼 점이 들어간 필드는 객체 안의 `properties`로 씁니다.
 
@@ -266,16 +285,8 @@ PUT _index_template/orders-template
         "order_date": { "type": "date" },
         "taxful_total_price": { "type": "double" },
         "total_quantity": { "type": "integer" },
-        "geoip": {
-          "properties": {
-            "country_iso_code": { "type": "keyword" }
-          }
-        },
-        "products": {
-          "properties": {
-            "product_name": { "type": "text" }
-          }
-        }
+        "geoip": { "properties": { "country_iso_code": { "type": "keyword" } } },
+        "products": { "properties": { "product_name": { "type": "text" } } }
       }
     }
   }
@@ -311,7 +322,7 @@ GET orders-001,orders-002/_mapping
 "orders-002": { … 같은 내용 … }
 ```
 
-**4~6. 복사 (Python)**
+#### 4~6. 복사 (Python)
 
 주문번호가 작은 순서로 10건을 골라 누가 실행해도 같은 주문이 복사되게 했습니다.
 
@@ -406,7 +417,7 @@ orders-002: 10건
 
 이 스크립트가 보내는 `_bulk` 본문은 2장 6절과 같은 모양입니다. 동작 줄 `{"index": {"_index": "orders-001", "_id": "550375"}}` 다음에 원본 `_source` 한 줄이 옵니다.
 
-**7~10. 금액 수정과 되돌리기**
+#### 7~10. 금액 수정과 되돌리기
 
 주문 550375의 금액은 35.98입니다. `_update`의 `doc`에는 바꿀 필드만 씁니다.
 
@@ -447,7 +458,7 @@ GET orders-001/_doc/550375?_source_includes=order_id,customer_id,order_date,tota
 
 `_source_includes`는 응답에 보여 줄 필드만 고르는 옵션입니다. 빼고 조회하면 다른 필드가 모두 그대로인 것을 확인할 수 있습니다. 같은 방법으로 `"taxful_total_price": 35.98`을 보내 되돌리면 `_version`이 3이 되고 금액은 35.98입니다.
 
-**11~15. 삭제 후 다시 넣기**
+#### 11~15. 삭제 후 다시 넣기
 
 ```http Kibana
 GET orders-002/_doc/550375
@@ -540,9 +551,11 @@ PUT orders-002/_doc/550375
 6. 같은 인덱스에 `{"shipping_id": "SHIP-01"}`을 넣고, `shipping_id`도 `keyword`로 매핑되는지 확인합니다.
 
 <details>
-<summary>1-2 풀이</summary>
+<summary>1-2 풀이 — 템플릿 고치기</summary>
 
-**1. 템플릿 고치기** — 1-1의 `properties`를 그대로 두고 `dynamic_templates`를 더한 **전체**를 다시 보냅니다(개념 C2).
+#### 1. 템플릿 고치기
+
+1-1의 `properties`를 그대로 두고 `dynamic_templates`를 더한 **전체**를 다시 보냅니다(개념 C2).
 
 ```http Kibana
 PUT _index_template/orders-template
@@ -565,23 +578,20 @@ PUT _index_template/orders-template
         "order_date": { "type": "date" },
         "taxful_total_price": { "type": "double" },
         "total_quantity": { "type": "integer" },
-        "geoip": {
-          "properties": {
-            "country_iso_code": { "type": "keyword" }
-          }
-        },
-        "products": {
-          "properties": {
-            "product_name": { "type": "text" }
-          }
-        }
+        "geoip": { "properties": { "country_iso_code": { "type": "keyword" } } },
+        "products": { "properties": { "product_name": { "type": "text" } } }
       }
     }
   }
 }
 ```
 
-**2~4. 새 인덱스와 문서**
+</details>
+
+<details>
+<summary>1-2 풀이 — 새 인덱스와 확인</summary>
+
+#### 2~4. 새 인덱스와 문서
 
 ```http Kibana
 PUT orders-003
@@ -612,7 +622,9 @@ GET orders-003/_mapping
 "seller_id": { "type": "keyword" },
 ```
 
-**5. 검색** — 전체 값이 같은지는 `term`, 단어 포함은 `match`입니다.
+#### 5. 검색
+
+전체 값이 같은지는 `term`, 단어 포함은 `match`입니다.
 
 ```http Kibana
 GET orders-003/_count
@@ -637,7 +649,7 @@ GET orders-003/_count
 
 결과는 차례로 `"count": 1`, `0`, `1`입니다. `campaign_id`는 keyword라 `SUMMER-01` 전체가 토큰 하나이므로 `SUMMER`로는 찾을 수 없고, `campaign_name`은 text라 `Special`이 소문자 `special`로 색인되어 찾을 수 있습니다.
 
-**6. shipping_id**
+#### 6. shipping_id
 
 ```http Kibana
 POST orders-003/_doc?refresh=wait_for
@@ -939,7 +951,7 @@ uv run labs/06_ecommerce_project/ex2_search_orders.py
 - 두 단어가 모두 맞은 9건이 점수 2.98~4.60으로 위에 오고, 한 단어만 맞은 주문은 1.71 이하입니다. 맞은 `should` 조건의 점수가 더해졌기 때문입니다.
 - 두 단어가 모두 맞아도 점수가 다릅니다. 상품명이 짧고 상품 수가 적은 주문(`Suit - navy / Basic T-shirt - blue`)일수록 점수가 높습니다. 필드가 짧을수록 단어 하나의 무게가 커지는 BM25 점수의 성질입니다.
 - `Sweatshirt`만 있는 주문은 shirt로 찾을 수 없습니다. 영어 분석기가 `sweatshirt`를 한 단어로 두기 때문입니다(개념 C3).
-- 점수의 합으로 순서를 정하므로, 데이터에 따라서는 한 단어만 맞은 주문이 위로 올 수도 있습니다. 반드시 위에 두려면 `should`에 `{"match": {"products.product_name": {"query": "basic shirt", "operator": "and", "boost": 3}}}`처럼 두 단어 모두를 요구하는 조건을 하나 더 넣어 가산점을 줍니다.
+- 점수의 합으로 순서를 정하므로, 데이터에 따라서는 한 단어만 맞은 주문이 위로 올 수도 있습니다. 두 단어가 모두 맞은 주문을 더 확실히 위에 두려면 `should`에 `{"match": {"products.product_name": {"query": "basic shirt", "operator": "and", "boost": 3}}}`처럼 두 단어 모두를 요구하는 조건을 하나 더 넣어 가산점을 줍니다.
 
 </details>
 
@@ -1115,7 +1127,6 @@ es = Elasticsearch(
     verify_certs=False,   # 실습용: 내 컴퓨터의 자체 서명 인증서라 검증을 끈다
     ssl_show_warn=False,  # 그에 따른 경고도 숨긴다
 )
-
 
 
 def pad(text, width):
@@ -1364,7 +1375,6 @@ es = Elasticsearch(
     verify_certs=False,   # 실습용: 내 컴퓨터의 자체 서명 인증서라 검증을 끈다
     ssl_show_warn=False,  # 그에 따른 경고도 숨긴다
 )
-
 
 
 def rpad(text, width):
@@ -1718,59 +1728,98 @@ uv run labs/06_ecommerce_project/ex5_daily_compare.py
 
 ### 대시보드 만들기
 
-아래 순서는 Kibana 8.19 기준입니다. 버튼 이름이 조금 다르면 비슷한 이름을 찾습니다.
+아래 순서와 그림은 Kibana 8.19 기준입니다. 그림의 주황색 테두리가 누르거나 입력할 곳입니다.
 
-**① 시간대를 UTC로 맞추기**
+#### ① 시간대를 UTC로 맞추기
 
 Kibana는 기본으로 브라우저의 시간대(한국은 UTC+9)로 날짜를 나눕니다. 쿼리와 같은 숫자를 보려면 먼저 바꿉니다(개념 C10).
 
 1. **☰ → Management → Stack Management**를 엽니다.
-2. 왼쪽 메뉴의 **Kibana → Advanced Settings**를 누릅니다.
-3. 위쪽 검색 칸에 `dateFormat:tz`를 입력합니다. **Timezone for date formatting** 항목이 나옵니다.
-4. 값을 `Browser`에서 `UTC`로 바꾸고, 화면 아래에 나타나는 **Save changes**를 누릅니다. 페이지를 새로 고칩니다.
+2. 왼쪽 메뉴 아래쪽 **Kibana** 묶음의 **Advanced Settings**를 누릅니다.
+3. 오른쪽 위 검색 칸에 `dateFormat:tz`를 입력합니다. 아래에 **Time zone** 항목 하나만 남습니다.
+4. **Time zone**의 값 상자(처음에는 `Browser`)를 눌러 `UTC`를 고릅니다. 목록이 길므로, 목록을 연 채 키보드로 `UTC`를 빠르게 치면 그 항목으로 갑니다.
+5. 화면 아래에 검은 막대(**1 unsaved setting**)가 나타납니다. 오른쪽의 **Save changes**를 누릅니다.
 
-**② 새 대시보드와 기간**
+![Advanced Settings — 검색어 dateFormat:tz, Time zone을 UTC로 바꾸고 Save changes](images/advanced-settings-timezone.png)
+
+6. 오른쪽 아래에 「One or more settings require you to reload the page to take effect.」 안내가 뜹니다. **Reload page**를 눌러 페이지를 새로 고칩니다.
+
+![저장 뒤 나오는 안내 — Reload page](images/advanced-settings-reload.png "75%")
+
+새로 고친 뒤에도 **Time zone**이 `UTC`이고 그 아래에 `Default: Browser`가 보이면 바뀐 것입니다.
+
+#### ② 새 대시보드와 기간
 
 1. **☰ → Analytics → Dashboards**를 엽니다. 목록에 샘플의 `[eCommerce] Revenue Dashboard`가 있지만 쓰지 않습니다.
-2. **Create dashboard**를 누릅니다.
-3. 오른쪽 위 시간 선택기(달력 아이콘)의 날짜 부분을 눌러 시작과 끝을 **Absolute** 탭에서 정합니다.
-   - 시작: `Nov 26, 2026 @ 00:00:00.000`
-   - 끝: `Dec 9, 2026 @ 23:59:59.999`
-4. **Update**(또는 **Refresh**)를 누릅니다.
+2. 오른쪽 위 **Create dashboard**를 누릅니다. 빈 대시보드가 편집 상태(**Editing New Dashboard**)로 열립니다.
+3. 오른쪽 위 시간 선택기의 `Last 15 minutes` 글자를 누릅니다. 시작과 끝 두 칸으로 나뉘고, 시작 칸의 창이 열립니다.
+4. 창 위쪽의 **Absolute** 탭을 누릅니다. 맨 아래 **Start date** 칸의 내용을 지우고 `Nov 26, 2026 @ 00:00:00.000`을 입력한 뒤 `Enter`를 누릅니다.
+5. 오른쪽 끝 칸(`now`)을 누르고, 같은 방법으로 **Absolute** 탭의 **End date** 칸에 `Dec 9, 2026 @ 23:59:59.999`를 넣고 `Enter`를 누릅니다.
+6. 맨 오른쪽 버튼이 **Update**로 바뀌어 있습니다. 눌러서 기간을 적용합니다. 적용되면 버튼 이름이 다시 **Refresh**가 됩니다.
+
+![시간 선택기 — 시작·끝 칸, Absolute 탭, End date 입력, Update](images/time-picker-absolute.png "55%")
 
 > [!IMPORTANT]
-> 시간 선택기의 끝 시각은 **포함**됩니다. 끝을 `Dec 10, 2026 @ 00:00:00.000`으로 두면 그 시각의 주문까지 들어갑니다. 쿼리의 「12-10 미만」과 맞추려면 전날 `23:59:59.999`로 둡니다. 날짜는 자기 기준일로 바꿉니다.
+> 시간 선택기의 끝 시각은 **포함**됩니다. 끝을 `Dec 10, 2026 @ 00:00:00.000`으로 두면 그 시각의 주문까지 들어갑니다. 쿼리의 「12-10 미만」과 맞추려면 전날 `23:59:59.999`로 둡니다. 날짜는 자기 기준일(시작)과 기준일 + 13일(끝)로 바꿉니다.
 
-**③ 전체 현황 — Metric 3개**
+#### ③ 전체 현황 — Metric 3개
 
-1. **Create visualization**을 누르면 Lens 편집기가 열립니다. 왼쪽 위 데이터 뷰가 `Kibana Sample Data eCommerce`인지 확인합니다.
-2. 가운데 위의 차트 종류 목록에서 **Metric**을 고릅니다.
-3. 오른쪽 **Primary metric**의 빈칸을 눌러 함수 **Count**를 고릅니다. **Name**을 `주문 건수`로 바꾸고 닫습니다.
-4. 오른쪽 위 **Save and return**을 눌러 대시보드로 돌아옵니다.
-5. 같은 방법으로 Metric을 두 개 더 만듭니다.
+1. 왼쪽 위 **Create visualization**을 누르면 Lens 편집기가 열립니다.
+2. 왼쪽 위 **Data view**가 `Kibana Sample Data eCommerce`인지 확인합니다. 다른 이름이면 눌러서 목록에서 `Kibana Sample Data eCommerce`를 고릅니다.
+3. 오른쪽 위의 차트 종류 상자(처음에는 **Bar**)를 눌러 목록에서 **Metric**을 고릅니다.
+
+![Lens 편집기 — 왼쪽 위 Data view, 오른쪽 위 차트 종류 목록의 Metric](images/lens-data-view-chart-type.png)
+
+4. 오른쪽 **Primary metric** 아래의 **Add or drag-and-drop a field**를 누릅니다. 오른쪽에 설정 창이 열립니다.
+5. **Functions**에서 **Count**를 누르고, 아래 **Appearance**의 **Name**을 `주문 건수`로 바꿉니다. 가운데 미리 보기에 `2,058`이 나옵니다.
+6. 설정 창 아래의 **Close**를 누르고, 오른쪽 위 **Save and return**을 눌러 대시보드로 돌아옵니다.
+
+![Primary metric 설정 — Count, Name, 오른쪽 위 Save and return](images/lens-metric-count.png "70%")
+
+7. 같은 방법으로 Metric을 두 개 더 만듭니다. 함수를 누른 뒤 그 아래 **Field** 상자에서 `taxful_total_price`를 고릅니다.
    - 함수 **Sum**, 필드 `taxful_total_price`, 이름 `주문금액 합계`
    - 함수 **Average**, 필드 `taxful_total_price`, 이름 `평균 주문금액`
-6. 패널 제목: 패널에 마우스를 올리면 오른쪽 위에 나타나는 메뉴(⋯ 또는 톱니바퀴)에서 **Settings**를 열고 **Title**에 `주문 건수 (Count)`, `주문금액 합계 (Sum of taxful_total_price)`, `평균 주문금액 (Average of taxful_total_price)`처럼 적습니다.
+8. 패널 제목을 붙입니다. 패널에 마우스를 올리면 패널 오른쪽 위에 작은 아이콘 네 개가 나타납니다. 톱니바퀴(**Settings**)를 누르면 오른쪽에 **Settings** 창이 열립니다. **Title**에 제목을 적고 **Apply**를 누릅니다. 세 패널의 제목은 `주문 건수 (Count)`, `주문금액 합계 (Sum of taxful_total_price)`, `평균 주문금액 (Average of taxful_total_price)`입니다.
 
-**④ 일별 추이 — Line**
+![패널 제목 붙이기 — 톱니바퀴(Settings)를 누르고 Title을 적은 뒤 Apply](images/dashboard-panel-settings.png "80%")
 
-1. **Create visualization**을 누르고 차트 종류에서 **Line**을 고릅니다.
-2. **Horizontal axis**를 눌러 함수 **Date histogram**, 필드 `order_date`를 고릅니다. 간격 설정(**Minimum interval** 또는 **Customize time interval**)을 **1 day**(`1d`)로 정합니다.
-3. **Vertical axis**를 눌러 함수 **Sum**, 필드 `taxful_total_price`를 고릅니다.
-4. **Save and return** 뒤 패널 제목을 `일별 주문금액 합계 (Sum of taxful_total_price, 1일 간격, UTC)`로 정합니다.
+#### ④ 일별 추이 — Line
 
-**⑤ 국가별 비교 — Bar horizontal**
+1. **Create visualization**을 누르고, 오른쪽 위 차트 종류 상자에서 **Line**을 고릅니다.
+2. **Horizontal axis** 아래 칸을 눌러 함수 **Date histogram**을 고르고, **Field**에서 `order_date`를 고릅니다.
+3. **Minimum interval** 상자(처음에는 `Auto (12h)`처럼 Auto로 되어 있습니다)를 눌러 **Day**를 고르고 **Close**를 누릅니다. Auto로 두면 12시간처럼 하루보다 잘게 나뉘어 쿼리의 일별 값과 비교할 수 없습니다.
 
-1. **Create visualization**을 누르고 차트 종류에서 **Bar horizontal**을 고릅니다.
-2. **Vertical axis**를 눌러 함수 **Top values**, 필드 `geoip.country_iso_code`를 고릅니다. **Number of values**를 10 이상으로 늘려 모든 국가가 보이게 하고, 정렬 기준(**Rank by**)이 아래 금액 합계, 내림차순인지 확인합니다.
-3. **Horizontal axis**를 눌러 함수 **Sum**, 필드 `taxful_total_price`를 고릅니다.
-4. 금액이 큰 국가가 맨 위에 오는지 확인하고 **Save and return**, 패널 제목은 `국가별 주문금액 합계 (Sum of taxful_total_price)`로 정합니다.
+![Horizontal axis 설정 — Date histogram, order_date, Minimum interval을 Day로](images/lens-line-interval-day.png "40%")
 
-**⑥ 저장**
+4. **Vertical axis** 아래 칸을 눌러 함수 **Sum**, 필드 `taxful_total_price`를 고르고 **Close**를 누릅니다. 가운데에 11월 26일부터 12월 9일까지 점 14개짜리 꺾은선이 그려집니다.
+5. **Save and return** 뒤 패널 제목을 `일별 주문금액 합계 (Sum of taxful_total_price, 1일 간격, UTC)`로 정합니다.
 
-오른쪽 위 **Save**를 누르고 제목 `주문 분석`으로 저장합니다.
+#### ⑤ 국가별 비교 — 가로 막대
 
-**⑦ 쿼리 결과와 비교**
+Kibana 8.19의 차트 종류 목록에는 가로 막대가 따로 없습니다. **Bar**를 고른 뒤 막대 방향을 가로(**Horizontal**)로 바꿉니다.
+
+1. **Create visualization**을 누릅니다. 차트 종류는 처음부터 **Bar**이므로 그대로 둡니다.
+2. 가운데 차트 위 도구 막대의 맨 왼쪽 붓 모양 아이콘(**Appearance**)을 누르고, **Bar orientation**을 **Horizontal**로 바꿉니다. 오른쪽 칸 이름이 **Vertical axis**(위)·**Horizontal axis**(아래) 순서로 바뀝니다.
+
+![막대 방향 — Appearance에서 Bar orientation을 Horizontal로](images/lens-bar-orientation.png)
+
+3. **Vertical axis** 아래 칸을 눌러 함수 **Top values**, 필드 `geoip.country_iso_code`를 고릅니다. **Number of values**는 기본이 `5`이므로 `10`으로 바꿔 모든 국가가 보이게 합니다(이 기간의 국가는 10개입니다). **Close**를 누릅니다.
+4. **Horizontal axis** 아래 칸을 눌러 함수 **Sum**, 필드 `taxful_total_price`를 고르고 **Close**를 누릅니다.
+5. **Vertical axis**의 칸(`Top 10 values of geoip.country_iso_code`)을 다시 눌러 **Rank by**가 `Sum of taxful_total_price`, **Rank direction**이 **Descending**인지 확인합니다. 3에서는 금액이 아직 없어 `Alphabetical`로 보이지만, 4에서 Sum을 넣으면 금액 순으로 바뀝니다.
+
+![Vertical axis 설정 — Top values, 국가 필드, 10개, 금액 합계 내림차순](images/lens-bar-top-values.png)
+
+6. 금액이 큰 국가(US)가 맨 위에 오는지 확인하고 **Close** → **Save and return**을 누릅니다. 패널 제목은 `국가별 주문금액 합계 (Sum of taxful_total_price)`로 정합니다.
+
+#### ⑥ 저장
+
+오른쪽 위 **Save**를 누릅니다. **Save as new dashboard** 창의 **Title**에 `주문 분석`을 적고 **Save**를 누릅니다. 같은 창의 **Store time with dashboard**를 켜 두면 다음에 대시보드를 열 때 지금 정한 기간도 함께 열립니다.
+
+저장한 뒤에도 편집 상태가 이어집니다. 오른쪽 위 **Switch to view mode**를 누르면 보기 화면이 됩니다. 편집 상태에서는 패널 오른쪽 아래 모서리를 끌어 크기를, 패널 왼쪽 위에 나타나는 ✥ 손잡이를 끌어 위치를 바꿀 수 있습니다. 아래 그림은 Metric 세 개를 한 줄에 놓고 높이를 줄인 뒤 다시 **Save**한 모습입니다.
+
+![완성된 「주문 분석」 대시보드 — 공통 분석 기간, 시간대 UTC](images/dashboard-complete.png)
+
+#### ⑦ 쿼리 결과와 비교
 
 시간 범위가 공통 분석 기간(14일)일 때 대시보드에 나와야 하는 값입니다.
 
@@ -1782,7 +1831,7 @@ Kibana는 기본으로 브라우저의 시간대(한국은 UTC+9)로 날짜를 �
 | 일별 차트 첫날(11-26) 합계 | 10,578.53 |
 | 국가별 막대 맨 위 | US 42,331.64 |
 
-Metric은 숫자를 줄여(예: `153.31K`) 보여 줄 수 있습니다. 자세한 값은 숫자에 마우스를 올리거나, 차원 설정의 **Value format**을 바꿔 확인합니다. 데이터 뷰가 금액 필드에 통화 형식을 정해 두어 `$`가 붙어 보일 수도 있습니다.
+샘플 데이터 뷰가 금액 필드에 통화 형식을 정해 두어 금액 앞에 `$`가 붙습니다. 꺾은선의 점이나 막대에 마우스를 올리면 그 값이 나옵니다(첫날 점은 `$10,578.53`, US 막대는 `$42,331.64`).
 
 ## 8. 연습문제 5-2 · 금액 변화와 비중 변화 구분하기
 
@@ -1872,11 +1921,20 @@ GET kibana_sample_data_ecommerce/_search
 
 12월 5일에 미국 금액은 3,413.12에서 2,569.50으로 **24.7%** 줄었지만, 전체 금액은 13,560.14에서 9,884.78로 **27.1%** 줄었습니다. 분모(전체)가 분자(미국)보다 더 큰 비율로 줄어 비중은 25.17%에서 25.99%로 0.82%p 올랐습니다. 비중이 올랐다고 그 나라의 매출이 늘었다고 볼 수 없는 이유입니다.
 
-**대시보드로 확인하기**
+#### 대시보드로 확인하기
 
-1. 시간 선택기를 기간 A(`Nov 26, 2026 @ 00:00:00.000` ~ `Dec 2, 2026 @ 23:59:59.999`)로 바꾸면 주문금액 합계가 75,198.20, 기간 B(`Dec 3` ~ `Dec 9, 2026 @ 23:59:59.999`)로 바꾸면 78,111.23이어야 합니다.
-2. 공통 분석 기간으로 되돌리고, 위쪽 검색 막대에 `geoip.country_iso_code : "US"`를 입력해 Enter를 누르거나, 검색 막대 왼쪽의 필터 버튼(**+** 또는 **Add filter**)으로 필드 `geoip.country_iso_code`, 연산자 `is`, 값 `US`인 필터를 더합니다.
-3. 주문 건수 553, 주문금액 합계 42,331.64가 되어야 합니다. 쿼리로 확인합니다.
+1. 시간 선택기를 기간 A(`Nov 26, 2026 @ 00:00:00.000`부터 `Dec 2, 2026 @ 23:59:59.999`까지)로 바꾸면 주문금액 합계가 75,198.20(화면에는 끝자리 0을 빼고 `$75,198.2`), 기간 B(`Dec 3, 2026 @ 00:00:00.000`부터 `Dec 9, 2026 @ 23:59:59.999`까지)로 바꾸면 78,111.23이어야 합니다.
+2. 공통 분석 기간으로 되돌리고 미국만 거릅니다. 방법은 두 가지이고, 어느 쪽이든 결과는 같습니다.
+   - 위쪽 검색 막대(`Filter your data using KQL syntax`)에 `geoip.country_iso_code : "US"`를 입력하고 `Enter`를 누릅니다.
+   - 검색 막대 왼쪽의 **+** 버튼(**Add filter**)을 누릅니다. 첫 칸(필드)에 `geoip.country_iso_code`, 둘째 칸(연산자)에 **is**, 셋째 칸(값)에 `US`를 고르고 **Add filter**를 누릅니다. 검색 막대 아래에 `geoip.country_iso_code: US` 필터가 생깁니다.
+
+![Add filter 창 — 필드, is, US를 고르고 Add filter](images/dashboard-add-filter.png)
+
+3. 주문 건수 553, 주문금액 합계 42,331.64가 되어야 합니다. 일별 차트도 미국 금액으로 바뀌어 첫날 점이 `$2,786.25`가 되고, 국가별 막대는 US 하나만 남습니다.
+
+![US 필터를 건 「주문 분석」 대시보드 — 553건, 42,331.64](images/dashboard-us-filter.png)
+
+같은 조건을 쿼리로 확인합니다.
 
 ```http Kibana
 GET kibana_sample_data_ecommerce/_search
@@ -1899,7 +1957,7 @@ GET kibana_sample_data_ecommerce/_search
 
 `hits.total.value`는 553, `amount`는 42331.63671875입니다.
 
-4. 필터의 ✕(또는 검색 막대를 비우고 Enter)로 풀면 2,058건, 153,309.43으로 돌아옵니다.
+4. 필터 오른쪽의 ✕를 누르거나(검색 막대에 적었다면 비우고 `Enter`) 조건을 풀면 2,058건, 153,309.43으로 돌아옵니다.
 
 </details>
 
@@ -1928,7 +1986,9 @@ Python으로 파일에서 다음 값을 계산하고, Dev Tools에서 같은 조
 <details>
 <summary>6-1 풀이 — Dev Tools</summary>
 
-**PIT 열기** — 지금 시점의 데이터를 1분 동안 고정합니다.
+#### PIT 열기
+
+지금 시점의 데이터를 1분 동안 고정합니다.
 
 ```http Kibana
 POST kibana_sample_data_ecommerce/_pit?keep_alive=1m
@@ -1941,7 +2001,9 @@ POST kibana_sample_data_ecommerce/_pit?keep_alive=1m
 }
 ```
 
-**첫 페이지** — 경로에 인덱스 이름을 쓰지 않고, `pit.id`에 위의 `id`를 붙여 넣습니다.
+#### 첫 페이지
+
+경로에 인덱스 이름을 쓰지 않고, `pit.id`에 위의 `id`를 붙여 넣습니다.
 
 ```http Kibana
 GET _search
@@ -1977,7 +2039,9 @@ GET _search
 }
 ```
 
-**다음 페이지** — 첫 페이지 요청을 그대로 두고, `"sort"` 아래에 마지막 문서의 `sort` 값을 통째로 넣은 `search_after` 한 줄만 더해 다시 보냅니다.
+#### 다음 페이지
+
+첫 페이지 요청을 그대로 두고, `"sort"` 아래에 마지막 문서의 `sort` 값을 통째로 넣은 `search_after` 한 줄만 더해 다시 보냅니다.
 
 ```http Kibana
   "sort": [
@@ -1986,7 +2050,7 @@ GET _search
   "search_after": ["554533", 1392],
 ```
 
-둘째 페이지는 `554556`부터 시작합니다. `sort` 배열의 두 번째 숫자는 PIT가 자동으로 붙인 동점 처리 값입니다(개념 C6). 빈 `hits`가 나올 때까지 반복하면 553건을 모두 가져옵니다. 끝나면 PIT를 닫습니다.
+둘째 페이지는 `554556`부터 시작합니다. `sort` 배열의 두 번째 숫자는 PIT가 자동으로 붙인 동점 처리 값입니다(개념 C6). 이 숫자는 컴퓨터마다 다를 수 있으니, 교재의 값이 아니라 **자기 응답의** 마지막 `sort` 값을 복사해 넣습니다. 빈 `hits`가 나올 때까지 반복하면 553건을 모두 가져옵니다. 끝나면 PIT를 닫습니다.
 
 ```http Kibana
 DELETE _pit
@@ -2030,7 +2094,7 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-`hits.total.value`는 553, `sum_indexed`는 42331.63671875, `sum_exact`는 42328.8에 가까운 값입니다.
+`hits.total.value`는 553, `sum_indexed`는 42331.63671875, `sum_exact`는 42328.8입니다.
 
 </details>
 
@@ -2342,7 +2406,7 @@ order_id,customer_id,order_date,taxful_total_price,product_id,product_name,quant
 
 > 📘 개념 [C1. 원본은 그대로, 실습 인덱스에서 고친다](concept.md#c1-원본은-그대로-실습-인덱스에서-고친다) · [C2. 템플릿 고치기와 다이내믹 템플릿](concept.md#c2-템플릿-고치기와-다이내믹-템플릿)
 
-**직접 해보기를 마친 뒤** 지웁니다. 원본 샘플 데이터(`kibana_sample_data_ecommerce`)는 지우지 않습니다.
+**직접 해보기를 마친 뒤** 지웁니다. 원본 샘플 데이터(`kibana_sample_data_ecommerce`)는 11장에서 다시 쓰므로 지우지 않습니다.
 
 ```http Kibana
 DELETE orders-001,orders-002,orders-003,orders-004?ignore_unavailable=true
@@ -2355,8 +2419,8 @@ DELETE _index_template/orders-template
 두 응답 모두 `"acknowledged": true`입니다. `ignore_unavailable=true`는 목록 중 없는 인덱스(직접 해보기 3번을 하지 않았다면 `orders-004`)가 있어도 나머지를 지우라는 뜻입니다.
 
 - `labs/06_ecommerce_project/output/` 폴더의 파일은 필요 없으면 지웁니다. 스크립트를 다시 실행하면 새로 만들어집니다.
-- 대시보드 `주문 분석`은 남겨 두어도 됩니다. 지우려면 **Dashboards** 목록에서 체크한 뒤 **Delete**를 누릅니다.
-- `dateFormat:tz`를 원래대로 돌리려면 Advanced Settings에서 `Browser`로 바꿉니다.
+- 대시보드 `주문 분석`은 남겨 두어도 됩니다. 지우려면 **Dashboards** 목록에서 줄 왼쪽 칸을 체크한 뒤 위에 나타나는 **Delete 1 dashboard**를 누릅니다.
+- `dateFormat:tz`는 원래대로 돌립니다. 7장부터는 Kibana 화면이 날짜를 브라우저 시간대(한국 시각)로 보여 준다고 보고 설명합니다. Advanced Settings의 **Time zone** 아래 **Reset to default**를 누르거나 값을 `Browser`로 바꾼 뒤, **Save changes**와 **Reload page**를 누릅니다.
 
 ## 직접 해보기
 
@@ -2367,7 +2431,7 @@ DELETE _index_template/orders-template
 3. 1-2에서 고친 템플릿이 적용되는 새 인덱스 `orders-004`에 주문 550375를 넣고, `products._id`의 형식을 `orders-001`과 비교해 보세요.
 
 <details>
-<summary>1번 풀이</summary>
+<summary>1번 풀이 — 3-1 다시 세기</summary>
 
 `runtime_mappings`로 `price_exact`를 만들고, 금액 조건을 이 필드로 바꿉니다. `_count`는 `runtime_mappings`를 받지 않으므로(`request does not support [runtime_mappings]` 오류) `_search`에 `"size": 0`을 주고 `hits.total`을 봅니다. 3-1의 마지막 단계는 다음과 같습니다.
 
@@ -2397,7 +2461,14 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-`hits.total.value`가 151입니다. 3-2는 5절의 `filters` 집계 요청 맨 위에 같은 `runtime_mappings`를 넣고, 금액 조건의 필드 이름을 `price_exact`로 바꾸면 됩니다. 모두 세면 다음과 같습니다.
+`hits.total.value`가 151입니다.
+
+</details>
+
+<details>
+<summary>1번 풀이 — 3-2 다시 세기와 비교</summary>
+
+3-2는 5절의 `filters` 집계 요청 맨 위에 같은 `runtime_mappings`를 넣고, 금액 조건의 필드 이름을 `price_exact`로 바꾸면 됩니다. 모두 세면 다음과 같습니다.
 
 | 대상 | 색인된 값 (풀이) | 원본 값 (런타임 필드) |
 | --- | ---: | ---: |
@@ -2497,7 +2568,7 @@ GET orders-001,orders-004/_mapping/field/products._id
 - [ ] `주문 분석` 대시보드를 만들고 쿼리 결과(2,058건, 153,309.43)와 숫자를 맞췄다.
 - [ ] `orders.jsonl`(553줄)을 만들고, 금액 차이 2.84의 원인을 설명할 수 있다.
 - [ ] `order_products.csv`(1,220행)를 만들고, 상품 행에서 주문 금액을 그냥 더하면 안 되는 이유를 설명할 수 있다.
-- [ ] 실습 인덱스와 템플릿을 지웠다.
+- [ ] 실습 인덱스와 템플릿을 지우고, `dateFormat:tz`를 `Browser`로 되돌렸다.
 
 ## 정리
 
@@ -2516,15 +2587,19 @@ GET orders-001,orders-004/_mapping/field/products._id
 | --- | --- |
 | 건수가 교재와 다르다 | Dev Tools 요청의 날짜를 자기 기준일로 바꿨는지, `time_zone`이 `UTC`인지 확인합니다. 샘플 데이터를 다시 넣으면 기준일이 바뀝니다. |
 | `ex1_copy_orders.py`가 `orders-001가 없습니다` | 2절 풀이의 템플릿과 `PUT orders-001`, `PUT orders-002`를 먼저 실행합니다. |
-| `orders-001`의 `taxful_total_price`가 `half_float` | 템플릿을 등록하기 **전에** 인덱스를 만들었습니다. 인덱스를 지우고 템플릿 등록 뒤 다시 만듭니다. |
-| 템플릿을 고친 뒤 `order_id` 등이 다이내믹 매핑으로 바뀜 | `PUT _index_template`에 `dynamic_templates`만 보냈습니다. `properties`까지 전체를 다시 보냅니다. |
+| `orders-001`의 `taxful_total_price`가 `double`이 아니라 `float` | 템플릿을 등록하기 **전에** 인덱스를 만들어 다이내믹 매핑이 적용되었습니다. 인덱스를 지우고 템플릿 등록 뒤 다시 만듭니다. |
+| 1-2에서 `GET orders-003/_mapping`에 `order_id`, `taxful_total_price` 등 1-1의 필드가 없음 | `PUT _index_template`에 `dynamic_templates`만 보냈습니다. `properties`까지 전체를 다시 보냅니다. |
 | 다시 넣은 직후 `_count`가 9 | 새로 고침 전입니다. 1초 뒤 다시 셉니다. |
 | `request does not support [runtime_mappings]` | `_count`에는 런타임 필드를 쓸 수 없습니다. `_search`에 `"size": 0`, `"track_total_hits": true`를 주고 `hits.total`을 봅니다. |
 | `Result window is too large … 10000` | `from + size`가 10,000을 넘었습니다. PIT와 `search_after`를 씁니다. |
 | `[indices] cannot be used with point in time` | PIT를 쓰는 검색은 `GET _search`처럼 경로에 인덱스 이름을 쓰지 않습니다. |
 | `No search context found for id` | PIT의 `keep_alive`(1분)가 지났습니다. PIT를 다시 엽니다. |
+| Lens 왼쪽 필드 목록에 `taxful_total_price`, `order_date`가 없다 | 왼쪽 위 **Data view**가 다른 것입니다. 눌러서 `Kibana Sample Data eCommerce`를 고릅니다. 시간 선택기가 공통 분석 기간인지도 확인합니다. |
+| 차트 종류 목록에 가로 막대(Bar horizontal)가 없다 | 8.19에서는 **Bar**를 고르고 도구 막대의 **Appearance**(붓 모양)에서 **Bar orientation**을 **Horizontal**로 바꿉니다. |
+| 일별 차트의 점이 14개보다 많다 | **Horizontal axis**의 **Minimum interval**이 Auto(예: 12h)입니다. **Day**로 바꿉니다. |
+| 국가별 막대가 알파벳 순서다 | **Vertical axis**의 **Rank by**가 `Alphabetical`입니다. `Sum of taxful_total_price`, **Descending**으로 바꿉니다. |
 | 대시보드의 일별 값이 쿼리와 하루씩 어긋남 | `dateFormat:tz`가 `Browser`입니다. `UTC`로 바꾸고 새로 고칩니다. |
-| 대시보드 건수가 쿼리보다 조금 많음 | 시간 선택기의 끝을 다음 날 `00:00:00.000`으로 두었습니다. 전날 `23:59:59.999`로 바꿉니다. |
+| 대시보드 건수가 쿼리와 다름 | 시간 선택기의 시작과 끝이 공통 분석 기간과 같은지 확인합니다. 끝은 마지막 날(기준일 + 13일) `23:59:59.999`입니다. 시간대가 `UTC`인지도 확인합니다. |
 | 파일 합계와 `sum` 집계가 다름 | 정상입니다. `half_float` 반올림 때문입니다(9절). 런타임 필드로 원본 값을 더해 비교합니다. |
 | `ex6_flatten_products.py`가 `orders.jsonl이 없습니다` | `ex6_export_orders.py`를 먼저 실행합니다. |
 | CSV를 엑셀에서 열면 한글이 깨짐 | 스크립트가 `utf-8-sig`로 저장했는지 확인합니다. 다른 프로그램으로 저장한 파일이면 엑셀의 데이터 가져오기에서 UTF-8을 고릅니다. |
