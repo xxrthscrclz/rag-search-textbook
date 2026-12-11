@@ -6,4 +6,17 @@ requires-python = ">=3.12"
 dependencies = [
     "elasticsearch>=8.19,<8.20",
     "python-dotenv>=1.0",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "httpx>=0.27,<1",
+]
+
+[project.optional-dependencies]
+# 15장부터: 임베딩·리랭커 모델을 내 컴퓨터에서 돌린다 (uv sync --extra models)
+models = [
+    "sentence-transformers>=5.1,<6",
+]
+# 18장 검색 화면
+ui = [
+    "streamlit>=1.40,<2",
 ]

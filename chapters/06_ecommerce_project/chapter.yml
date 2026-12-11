@@ -1,0 +1,21 @@
+# 6장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 6
+part: 1
+name: 종합_실습_주문_데이터_검색과_분석   # PDF 이름: 06_종합_실습_주문_데이터_검색과_분석_개념정리.pdf 등
+title: "종합 실습: 주문 데이터 검색과 분석"
+subtitle: 2~5장에서 배운 색인·검색·집계를 한 데이터에 모아 쓰고, 결과를 스스로 검증합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 원본을 지키면서 실습 인덱스에 템플릿을 적용하고, 문서를 고치고 지우고 다시 넣는 흐름을 이해한다
+  - bool 쿼리의 네 자리(must·filter·should·must_not)와 날짜 경계(UTC, 끝 제외)를 정확히 쓴다
+  - 많은 결과를 PIT와 search_after로 빠짐없이 나눠 가져오는 원리를 이해한다
+  - filters·terms·date_histogram 집계로 조건별·그룹별·날짜별 숫자를 구하고 서로 맞춰 본다
+  - Kibana Lens 대시보드가 같은 집계를 화면으로 보여 준다는 것과 시간대 설정의 영향을 이해한다
+  - 색인된 값(half_float)과 원본 값, 주문 단위와 상품 단위의 차이로 생기는 오차를 찾고 바로잡는다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - 템플릿으로 실습 인덱스를 만들고 주문 10건을 복사·수정·삭제·복원한다
+  - 검색·조건별 건수·국가 순위·일별 비교를 Dev Tools와 Python에서 각각 구한다
+  - 「주문 분석」 대시보드를 만들고 쿼리 결과와 숫자를 맞춘다
+  - 주문 전체를 나눠 파일로 저장·가공하고, 집계와 비교해 오차의 원인을 찾는다
+prereq: 2장 (문서·bulk·match·term), 3장 (인덱스 템플릿·다이내믹 템플릿·필드 형식), 4장 (집계, 샘플 데이터 넣기)
+lab: labs/06_ecommerce_project
+data: Kibana 샘플 데이터 「Sample eCommerce orders」 (kibana_sample_data_ecommerce, 주문 4,675건)

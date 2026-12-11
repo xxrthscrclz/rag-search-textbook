@@ -15,21 +15,53 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 ## 차례
 
+### 1부 · 기초
+
 | 장 | 제목 | 개념 정리 | 실습 | 실습 + 개념 정리 | 실습 코드 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 실습 환경 준비 | [PDF](pdf/개념정리/01_실습_환경_준비_개념정리.pdf) · [원고](chapters/01_setup/concept.md) | [PDF](pdf/실습/01_실습_환경_준비_실습.pdf) · [원고](chapters/01_setup/lab.md) | [PDF](pdf/실습과_개념정리/01_실습_환경_준비_실습과_개념정리.pdf) | [labs/01_setup](labs/01_setup) |
+| 2 | 색인과 검색 기초 | [PDF](pdf/개념정리/02_색인과_검색_기초_개념정리.pdf) · [원고](chapters/02_index_search/concept.md) | [PDF](pdf/실습/02_색인과_검색_기초_실습.pdf) · [원고](chapters/02_index_search/lab.md) | [PDF](pdf/실습과_개념정리/02_색인과_검색_기초_실습과_개념정리.pdf) | [labs/02_index_search](labs/02_index_search) |
+| 3 | 매핑·템플릿·분석기 | [PDF](pdf/개념정리/03_매핑_템플릿_분석기_개념정리.pdf) · [원고](chapters/03_mapping_analyzer/concept.md) | [PDF](pdf/실습/03_매핑_템플릿_분석기_실습.pdf) · [원고](chapters/03_mapping_analyzer/lab.md) | [PDF](pdf/실습과_개념정리/03_매핑_템플릿_분석기_실습과_개념정리.pdf) | [labs/03_mapping_analyzer](labs/03_mapping_analyzer) |
+| 4 | 집계 | [PDF](pdf/개념정리/04_집계_개념정리.pdf) · [원고](chapters/04_aggregations/concept.md) | [PDF](pdf/실습/04_집계_실습.pdf) · [원고](chapters/04_aggregations/lab.md) | [PDF](pdf/실습과_개념정리/04_집계_실습과_개념정리.pdf) | [labs/04_aggregations](labs/04_aggregations) |
+| 5 | significant_terms로 특징 찾기 | [PDF](pdf/개념정리/05_significant_terms로_특징_찾기_개념정리.pdf) · [원고](chapters/05_significant_terms/concept.md) | [PDF](pdf/실습/05_significant_terms로_특징_찾기_실습.pdf) · [원고](chapters/05_significant_terms/lab.md) | [PDF](pdf/실습과_개념정리/05_significant_terms로_특징_찾기_실습과_개념정리.pdf) | [labs/05_significant_terms](labs/05_significant_terms) |
+| 6 | 종합 실습: 주문 데이터 검색과 분석 | [PDF](pdf/개념정리/06_종합_실습_주문_데이터_검색과_분석_개념정리.pdf) · [원고](chapters/06_ecommerce_project/concept.md) | [PDF](pdf/실습/06_종합_실습_주문_데이터_검색과_분석_실습.pdf) · [원고](chapters/06_ecommerce_project/lab.md) | [PDF](pdf/실습과_개념정리/06_종합_실습_주문_데이터_검색과_분석_실습과_개념정리.pdf) | [labs/06_ecommerce_project](labs/06_ecommerce_project) |
 
-> 나머지 장은 작성 중입니다.
+### 2부 · 로그와 보안 관제
+
+| 장 | 제목 | 개념 정리 | 실습 | 실습 + 개념 정리 | 실습 코드 |
+| --- | --- | --- | --- | --- | --- |
+| 7 | Filebeat로 로그 모으고 대시보드로 보기 | [PDF](pdf/개념정리/07_Filebeat로_로그_모으기_개념정리.pdf) · [원고](chapters/07_filebeat/concept.md) | [PDF](pdf/실습/07_Filebeat로_로그_모으기_실습.pdf) · [원고](chapters/07_filebeat/lab.md) | [PDF](pdf/실습과_개념정리/07_Filebeat로_로그_모으기_실습과_개념정리.pdf) | [labs/07_filebeat](labs/07_filebeat) |
+| 8 | SIEM으로 보안 모니터링 구조 잡기 | [PDF](pdf/개념정리/08_SIEM_구조_잡기_개념정리.pdf) · [원고](chapters/08_siem_overview/concept.md) | [PDF](pdf/실습/08_SIEM_구조_잡기_실습.pdf) · [원고](chapters/08_siem_overview/lab.md) | [PDF](pdf/실습과_개념정리/08_SIEM_구조_잡기_실습과_개념정리.pdf) | [labs/08_siem_overview](labs/08_siem_overview) |
+| 9 | 탐지 규칙으로 경보 만들고 Webhook으로 보내기 | [PDF](pdf/개념정리/09_탐지_규칙과_경보_전송_개념정리.pdf) · [원고](chapters/09_detection_rules/concept.md) | [PDF](pdf/실습/09_탐지_규칙과_경보_전송_실습.pdf) · [원고](chapters/09_detection_rules/lab.md) | [PDF](pdf/실습과_개념정리/09_탐지_규칙과_경보_전송_실습과_개념정리.pdf) | [labs/09_detection_rules](labs/09_detection_rules) |
+| 10 | 대응 앱으로 경보를 받아 계정 차단하기 | [PDF](pdf/개념정리/10_경보로_계정_차단하기_개념정리.pdf) · [원고](chapters/10_response_app/concept.md) | [PDF](pdf/실습/10_경보로_계정_차단하기_실습.pdf) · [원고](chapters/10_response_app/lab.md) | [PDF](pdf/실습과_개념정리/10_경보로_계정_차단하기_실습과_개념정리.pdf) | [labs/10_response_app](labs/10_response_app) |
+
+### 3부 · RAG 검색
+
+| 장 | 제목 | 개념 정리 | 실습 | 실습 + 개념 정리 | 실습 코드 |
+| --- | --- | --- | --- | --- | --- |
+| 11 | RAG 검색 개론과 Python·Nori | [PDF](pdf/개념정리/11_RAG_검색_개론과_Python_Nori_개념정리.pdf) · [원고](chapters/11_python_nori/concept.md) | [PDF](pdf/실습/11_RAG_검색_개론과_Python_Nori_실습.pdf) · [원고](chapters/11_python_nori/lab.md) | [PDF](pdf/실습과_개념정리/11_RAG_검색_개론과_Python_Nori_실습과_개념정리.pdf) | [labs/11_python_nori](labs/11_python_nori) |
+| 12 | 검색용 문서 색인 | [PDF](pdf/개념정리/12_검색용_문서_색인_개념정리.pdf) · [원고](chapters/12_indexing/concept.md) | [PDF](pdf/실습/12_검색용_문서_색인_실습.pdf) · [원고](chapters/12_indexing/lab.md) | [PDF](pdf/실습과_개념정리/12_검색용_문서_색인_실습과_개념정리.pdf) | [labs/12_indexing](labs/12_indexing) |
+| 13 | BM25 키워드 검색 | [PDF](pdf/개념정리/13_BM25_키워드_검색_개념정리.pdf) · [원고](chapters/13_bm25/concept.md) | [PDF](pdf/실습/13_BM25_키워드_검색_실습.pdf) · [원고](chapters/13_bm25/lab.md) | [PDF](pdf/실습과_개념정리/13_BM25_키워드_검색_실습과_개념정리.pdf) | [labs/13_bm25](labs/13_bm25) |
+| 14 | 검색 평가 | [PDF](pdf/개념정리/14_검색_평가_개념정리.pdf) · [원고](chapters/14_evaluation/concept.md) | [PDF](pdf/실습/14_검색_평가_실습.pdf) · [원고](chapters/14_evaluation/lab.md) | [PDF](pdf/실습과_개념정리/14_검색_평가_실습과_개념정리.pdf) | [labs/14_evaluation](labs/14_evaluation) |
+| 15 | 토큰화와 임베딩 | [PDF](pdf/개념정리/15_토큰화와_임베딩_개념정리.pdf) · [원고](chapters/15_embeddings/concept.md) | [PDF](pdf/실습/15_토큰화와_임베딩_실습.pdf) · [원고](chapters/15_embeddings/lab.md) | [PDF](pdf/실습과_개념정리/15_토큰화와_임베딩_실습과_개념정리.pdf) | [labs/15_embeddings](labs/15_embeddings) |
+| 16 | 벡터 검색 | [PDF](pdf/개념정리/16_벡터_검색_개념정리.pdf) · [원고](chapters/16_vector_search/concept.md) | [PDF](pdf/실습/16_벡터_검색_실습.pdf) · [원고](chapters/16_vector_search/lab.md) | [PDF](pdf/실습과_개념정리/16_벡터_검색_실습과_개념정리.pdf) | [labs/16_vector_search](labs/16_vector_search) |
+| 17 | RRF로 합치고 리랭커로 다듬기 | [PDF](pdf/개념정리/17_RRF와_리랭킹_개념정리.pdf) · [원고](chapters/17_rrf_rerank/concept.md) | [PDF](pdf/실습/17_RRF와_리랭킹_실습.pdf) · [원고](chapters/17_rrf_rerank/lab.md) | [PDF](pdf/실습과_개념정리/17_RRF와_리랭킹_실습과_개념정리.pdf) | [labs/17_rrf_rerank](labs/17_rrf_rerank) |
+| 18 | 검색 절차 정리와 검색 화면 | [PDF](pdf/개념정리/18_검색_절차와_검색_화면_개념정리.pdf) · [원고](chapters/18_review_search_ui/concept.md) | [PDF](pdf/실습/18_검색_절차와_검색_화면_실습.pdf) · [원고](chapters/18_review_search_ui/lab.md) | [PDF](pdf/실습과_개념정리/18_검색_절차와_검색_화면_실습과_개념정리.pdf) | [labs/18_review_search_ui](labs/18_review_search_ui) |
 
 ## 준비물
 
-- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능)
+- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지가 설치되지 않아, 15~18장은 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다)
+- 메모리 8GB 이상 권장 (Elasticsearch·Kibana·AI 모델을 함께 띄웁니다)
 - 디스크 사용률 85% 아래 (256GB 디스크라면 약 40GB 이상 여유)
 - GitHub 계정
 
-## 앞으로 다룰 내용
+## 교재 구성
 
-1장의 환경 위에서 RAG의 검색 단계를 차례로 만듭니다: 문서 색인 → BM25 키워드 검색(한국어 Nori) → 정답지로 검색 품질 평가(nDCG·MRR·Recall) → 임베딩과 벡터 검색 → RRF로 결과 합치기·리랭커로 순서 다듬기 → 검색 화면.
+- **1부 · 기초 (1~6장)**: 실습 환경을 만들고, Kibana Dev Tools로 색인·검색·매핑·분석기·집계를 익힙니다. 6장은 주문 데이터로 푸는 종합 실습입니다.
+- **2부 · 로그와 보안 관제 (7~10장)**: Filebeat로 로그를 모아 대시보드로 보고, SIEM 탐지 규칙으로 경보를 만들어 대응 앱까지 연결합니다.
+- **3부 · RAG 검색 (11~18장)**: 한국어 위키백과 문단 1,000개와 질문 50개로 색인 → BM25 → 검색 평가(nDCG·MRR·Recall) → 임베딩과 벡터 검색 → RRF·리랭커 → 검색 화면까지 RAG의 검색 단계를 만듭니다.
+
+모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 학교 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 한 번 약 4.5GB를 내려받습니다(15장).
 
 ## 실습 시작하기
 
@@ -41,13 +73,14 @@ cp .env.example .env
 uv run labs/01_setup/check_es.py
 ```
 
-1장 8~10절에서 Elasticsearch를 설치하고 켠 뒤에 실행합니다. Windows 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다. `.env`를 만든 뒤 `ES_PASSWORD=` 뒤에 Elasticsearch 비밀번호를 적어야 `check_es.py`가 접속합니다. 자세한 설치 과정은 1장을 보세요.
+1장 8~10절에서 Elasticsearch를 설치하고 켠 뒤에 실행합니다. 15장부터는 AI 모델 패키지가 필요해 `uv sync --all-extras`로 한 번 더 설치합니다. Windows 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다. `.env`를 만든 뒤 `ES_PASSWORD=` 뒤에 Elasticsearch 비밀번호를 적어야 `check_es.py`가 접속합니다. 자세한 설치 과정은 1장을 보세요.
 
 ## 폴더
 
 ```text
 chapters/   교재 원고 (Markdown) — 장마다 폴더 하나: chapter.yml · concept.md · lab.md · images/
 labs/       장별 실습 코드
+data/       3부 실습 데이터 (MIRACL 한국어 소규모 평가셋, Apache-2.0)
 pdf/        장별 PDF — 개념정리/ · 실습/ · 실습과_개념정리/
 build/      원고 → PDF 변환 도구
 ```

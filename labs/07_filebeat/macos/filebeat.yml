@@ -1,0 +1,36 @@
+# 7장 Filebeat 설정 (macOS) — Filebeat 폴더의 filebeat.yml 을 이 내용으로 바꿉니다.
+# 교재 저장소는 ~/workspace/rag-search-textbook, Elasticsearch는 ~/elk 에 있다고 봅니다.
+# 다른 곳에 두었다면 경로 두 곳(paths, ssl.certificate_authorities)을 고칩니다.
+# ${HOME} 은 Filebeat가 실행될 때 내 홈 폴더(/Users/내이름)로 바뀝니다.
+
+# ① 직접 만든 앱 로그: 한 줄에 JSON 하나인 Spring 로그
+filebeat.inputs:
+  - type: filestream
+    id: spring-log                # 입력의 이름. 어디까지 읽었는지 이 이름으로 기억합니다
+    enabled: true
+    paths:
+      - "${HOME}/workspace/rag-search-textbook/logs/spring.log"
+    parsers:
+      - ndjson:
+          target: ""              # JSON 속성을 문서의 맨 위 필드로 둡니다
+          overwrite_keys: true    # 로그의 @timestamp 등이 Filebeat 기본값보다 우선합니다
+          add_error_key: true     # JSON을 못 읽은 줄에는 error.message 를 남깁니다
+          expand_keys: true       # "log.level" 같은 점 이름을 log → level 구조로 펼칩니다
+
+# ② 알려진 형식의 로그: modules.d 폴더의 모듈 설정(nginx.yml)을 불러옵니다
+filebeat.config.modules:
+  path: ${path.config}/modules.d/*.yml
+  reload.enabled: false
+
+# ③ 보낼 곳: Elasticsearch
+output.elasticsearch:
+  hosts: ["https://localhost:9200"]
+  username: "elastic"
+  password: "${ES_PWD}"           # 비밀번호는 키스토어에 넣어 두고 이름으로 부릅니다
+  ssl.certificate_authorities:
+    - "${HOME}/elk/elasticsearch-8.19.21/config/certs/http_ca.crt"
+  preset: latency                 # 새 로그를 바로바로 보냅니다 (실습용)
+
+# ④ 예제 대시보드를 설치할 Kibana (setup 명령에서만 씁니다)
+setup.kibana:
+  host: "http://localhost:5601"

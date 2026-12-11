@@ -1,0 +1,20 @@
+# 9장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 9
+part: 2
+name: 탐지_규칙과_경보_전송
+title: 탐지 규칙으로 경보 만들고 Webhook으로 보내기
+subtitle: 반복 로그인 실패를 규칙으로 찾아 경보를 만들고, 경보를 JSON으로 받아 확인합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 탐지 규칙이 정해진 주기로 검색을 실행해 경보 문서를 만드는 구조를 이해한다
+  - Threshold 규칙의 Group by·Threshold와 실행 주기·추가 조회 시간이 어떤 계산인지 설명한다
+  - Kibana 암호화 키와 라이선스(Basic·Trial)가 각각 어떤 기능에 필요한지 구분한다
+  - 커넥터와 액션, Mustache 변수, 알림 빈도(For each alert)의 역할을 이해한다
+  - 경보 JSON의 약속(계약)을 코드로 검사하는 이유와, 연결마다 실패가 남기는 흔적을 설명한다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - Kibana 암호화 키를 확인·설정하고 Trial 라이선스를 켠다
+  - 반복 로그인 실패를 찾는 Threshold 규칙을 만들고 Alerts에서 경보를 확인한다
+  - FastAPI 수신 앱을 실행하고 Webhook 커넥터를 만들어 Test로 연결을 확인한다
+  - 규칙에 Webhook 액션을 붙여 실제 경보 JSON을 받고, 일부러 끊어 실패 지점을 찾는다
+prereq: 8장 SIEM으로 보안 모니터링 구조 잡기 (Filebeat 실행, filebeat-* 데이터)
+lab: labs/09_detection_rules
+data: 7장 샘플 로그 생성기로 지금 시각의 로그를 덧붙여 씀

@@ -1,0 +1,20 @@
+# 2장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 2
+part: 1
+name: 색인과_검색_기초         # PDF 이름: 02_색인과_검색_기초_개념정리.pdf 등
+title: 색인과 검색 기초
+subtitle: 인덱스와 문서를 만들고 고치고 지우며, match와 term 검색의 차이를 확인합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 클러스터·인덱스·문서·필드의 관계와 인덱스를 나누는 기준을 설명한다
+  - 문서를 만들고·읽고·고치고·지우는(CRUD) REST 요청과 응답 항목을 이해한다
+  - 아이디 조회와 검색의 차이, 새로 고침(refresh)이 검색 결과에 주는 영향을 이해한다
+  - 다이내믹 매핑이 문자열을 text와 keyword 두 가지로 저장하는 이유를 설명한다
+  - 역색인과 분석기가 text 필드를 용어로 나누는 과정을 이해한다
+  - match(전문 쿼리)와 term(용어 수준 쿼리)의 동작 차이와 쓰임을 구분한다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - Kibana Dev Tools에서 인덱스와 문서를 만들고·읽고·고치고·지운다
+  - 벌크(_bulk) 요청으로 여러 문서를 한 번에 넣는다
+  - _analyze와 _termvectors로 text 필드가 색인되는 모양을 본다
+  - 같은 문서에 match와 term을 보내 결과가 갈리는 까닭을 확인하고 Python으로 다시 실행한다
+prereq: 1장 (Elasticsearch·Kibana 실행, .env 준비)
+lab: labs/02_index_search

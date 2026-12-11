@@ -1,0 +1,20 @@
+# 14장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 14
+part: 3
+name: 검색_평가                 # PDF 이름: 14_검색_평가_개념정리.pdf 등
+title: 검색 평가
+subtitle: 정답지로 검색 결과를 채점하고, 정답지의 오류를 바로잡고, 질문 50개의 평균으로 검색 방식을 비교합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 정답지(qrels)의 구성과 판정·미판정의 차이를 설명한다
+  - 정답지에도 오류가 있을 수 있음을 알고, 본문을 읽어 다시 판정하는 기준을 이해한다
+  - Recall@k, RR·MRR, DCG·IDCG·nDCG를 손으로 계산한다
+  - 여러 질문의 평균으로 검색 방식을 공정하게 비교하는 조건을 안다
+  - Elasticsearch의 _rank_eval로 같은 지표를 계산하는 방법을 안다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - 질문 1192의 검색 결과를 원본 정답지와 교재 정답지로 각각 채점해 차이를 확인한다
+  - 문단 본문을 읽고 관련도를 다시 판정한다
+  - 동의어 검색의 지표를 계산하고 _rank_eval 결과와 맞춰 본다
+  - 질문 50개 전체로 검색 방식 세 가지를 비교하고, 정답을 못 찾은 질문을 살펴본다
+prereq: 13장 (rag-miracl-ko-bm25 인덱스와 동의어 검색 분석기 korean_search_synonyms)
+lab: labs/14_evaluation
+data: MIRACL 한국어 소규모 평가셋의 질문 50개와 정답지 (queries.jsonl, qrels.jsonl, qrels.tsv)

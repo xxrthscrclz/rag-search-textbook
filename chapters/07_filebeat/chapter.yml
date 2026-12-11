@@ -1,0 +1,20 @@
+# 7장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 7
+part: 2
+name: Filebeat로_로그_모으기
+title: Filebeat로 로그 모으고 대시보드로 보기
+subtitle: 웹 서버·앱 로그를 Elasticsearch에 모으고 Kibana에서 검색·차트로 살펴봅니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 로그가 무엇이고 왜 한곳에 모으는지, 프록시·Nginx·Ingress가 어디서 로그를 남기는지 설명한다
+  - Nginx 접근 로그와 JSON 앱 로그의 형식 차이와, 같은 요청이 두 로그에 남는 관계를 이해한다
+  - Filebeat의 입력(filestream·모듈), 출력, 키스토어, registry가 하는 일을 구분한다
+  - setup이 설치하는 인덱스 템플릿·ingest pipeline·대시보드와 데이터 스트림의 구조를 이해한다
+  - Discover의 KQL과 Lens의 Top values·Date histogram·Count가 어떤 검색·집계인지 이해한다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - Python으로 Nginx·Spring 형식의 샘플 로그를 만든다
+  - Filebeat 8.19.21을 설치하고 filebeat.yml·Nginx 모듈·키스토어를 설정한다
+  - 로그를 Elasticsearch로 보내고 Dev Tools·Discover에서 수집 결과를 확인한다
+  - Nginx 예제 대시보드를 보고, Lens로 응답 코드·요청량·로그인 실패 차트를 만든다
+prereq: 1장 실습 환경 준비 (Elasticsearch·Kibana 실행)
+lab: labs/07_filebeat
+data: Python으로 만든 샘플 로그 (logs/nginx.log, logs/spring.log)

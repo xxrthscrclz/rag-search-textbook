@@ -1,0 +1,23 @@
+# 17장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 17
+part: 3
+name: RRF와_리랭킹               # PDF 이름: 17_RRF와_리랭킹_개념정리.pdf 등
+title: RRF로 합치고 리랭커로 다듬기
+subtitle: BM25와 kNN의 순위를 RRF로 합치고, 상위 후보를 리랭커로 다시 정렬해 정답지로 비교합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - BM25와 kNN이 각각 잘 찾는 질문과 놓치는 질문을 설명한다
+  - kNN의 최소 유사도(similarity)가 결과 수를 어떻게 줄이는지 이해한다
+  - RRF 식으로 두 순위를 합치고, 가중치가 순위를 바꾸는 이유를 계산한다
+  - bool.filter와 knn.filter로 검색 범위를 좁히는 방법을 이해한다
+  - Elasticsearch 내장 RRF와 라이선스의 관계를 안다
+  - 리랭커(cross-encoder)와 임베딩 모델(bi-encoder)의 차이, 원점수와 sigmoid를 설명한다
+  - 검색 방식 네 가지를 같은 정답지로 비교하고 결과를 해석한다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - 같은 질문을 BM25와 kNN으로 검색해 근거 문단의 순위를 비교한다
+  - Python으로 RRF를 계산하고 손으로 검산한다
+  - 최소 유사도, 분류 필터, 가중치를 바꿔 결과가 어떻게 달라지는지 본다
+  - 리랭커로 RRF 상위 10개를 다시 정렬한다
+  - BM25·kNN·RRF·리랭킹을 질문 50개의 Recall·MRR·nDCG로 비교한다
+prereq: 16장 벡터 검색 (rag-miracl-ko-bge-m3-title-body 인덱스, knn-lecture-demo)
+lab: labs/17_rrf_rerank
+data: data/miracl-ko-small (queries.jsonl · qrels.jsonl · embeddings/)

@@ -249,9 +249,10 @@ code .
 ```text
 rag-search-textbook/
 ├─ chapters/        교재 원고 (이 PDF의 원본)
-│  └─ 01_setup/       concept.md(개념) · lab.md(실습) · images/
+│  └─ 01_setup/ …     장마다 concept.md(개념) · lab.md(실습) · images/
 ├─ labs/            장별 실습 코드
 │  └─ 01_setup/       hello.py · check_es.py
+├─ data/            3부(11장~) 실습 데이터
 ├─ pdf/             장별 PDF (개념정리 · 실습 · 실습과_개념정리)
 ├─ pyproject.toml   실습에 필요한 패키지 목록
 ├─ uv.lock          설치할 패키지의 정확한 버전 (uv가 관리)
@@ -259,7 +260,7 @@ rag-search-textbook/
 └─ .env.example     Elasticsearch 접속 정보 양식
 ```
 
-`uv sync`가 읽는 패키지 목록 파일입니다. 1장에서는 Elasticsearch 클라이언트와 `.env` 읽기 패키지 두 개만 씁니다.
+`uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 모든 장에서 쓰는 기본 패키지(Elasticsearch 클라이언트, `.env` 읽기, 10장의 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장에서는 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않습니다.
 
 ```toml file=pyproject.toml
 [project]
@@ -270,6 +271,19 @@ requires-python = ">=3.12"
 dependencies = [
     "elasticsearch>=8.19,<8.20",
     "python-dotenv>=1.0",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "httpx>=0.27,<1",
+]
+
+[project.optional-dependencies]
+# 15장부터: 임베딩·리랭커 모델을 내 컴퓨터에서 돌린다 (uv sync --extra models)
+models = [
+    "sentence-transformers>=5.1,<6",
+]
+# 18장 검색 화면
+ui = [
+    "streamlit>=1.40,<2",
 ]
 ```
 

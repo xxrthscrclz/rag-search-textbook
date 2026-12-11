@@ -28,8 +28,8 @@ const REPO = 'https://github.com/xxrthscrclz/rag-search-textbook';
 
 const PARTS = {
   1: { name: '1부 · 기초', color: '#2459c7' },
-  2: { name: '2부 · 검색', color: '#0d7c6e' },
-  3: { name: '3부 · 생성', color: '#7646d8' },
+  2: { name: '2부 · 로그와 보안 관제', color: '#b4531a' },
+  3: { name: '3부 · RAG 검색', color: '#0d7c6e' },
   A: { name: '부록', color: '#5b6474' },
 };
 

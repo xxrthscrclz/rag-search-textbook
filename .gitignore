@@ -12,3 +12,9 @@ build/node_modules/
 build/html/
 
 .DS_Store
+
+# 실습이 만드는 파일 (샘플 데이터의 가상 고객 정보 포함)
+labs/06_ecommerce_project/output/
+
+# 7장 샘플 로그 생성기가 만드는 로그
+logs/

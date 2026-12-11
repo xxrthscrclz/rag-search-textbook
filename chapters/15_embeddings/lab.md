@@ -1,0 +1,461 @@
+# 15장 실습 · 토큰화와 임베딩
+
+이번 장에서는 임베딩 모델 **bge-m3**를 내 컴퓨터에 내려받아, 문장을 숫자 1,024개짜리 벡터로 바꿔 봅니다. 벡터끼리 코사인 유사도를 재 보고, 모델이 문장을 어떤 조각으로 읽는지 들여다본 뒤, 한 번 계산한 벡터를 다시 쓰는 캐시를 만듭니다. 문단 1,000개를 벡터로 색인하는 일은 16장에서 합니다.
+
+> 📘 개념 [C6. 벡터는 언제 만드는가 — 색인과 검색](concept.md#c6-벡터는-언제-만드는가--색인과-검색)
+
+| 파일 | 하는 일 |
+| --- | --- |
+| [`embeddings.py`](../../labs/15_embeddings/embeddings.py) | 문장 두 개를 벡터로 바꾸고 모양·길이 확인 |
+| [`cosine_similarity.py`](../../labs/15_embeddings/cosine_similarity.py) | 질문 세 개의 코사인 유사도 계산 |
+| [`tokenize_demo.py`](../../labs/15_embeddings/tokenize_demo.py) | 모델의 토큰 조각 보기, 풀어 쓴 문장과 유사도 비교 |
+| [`embedding_cache.py`](../../labs/15_embeddings/embedding_cache.py) | 질문 벡터 LRU 캐시 |
+
+> [!NOTE]
+> 원래 수업에서는 학교 서버가 임베딩을 계산해 주었습니다. 이 교재는 **같은 모델(bge-m3)을 각자 컴퓨터에서** 돌리므로 학교 계정이나 서버 접속 정보가 필요 없습니다. Elasticsearch는 2단계에서만 씁니다.
+
+## 1. 모델 패키지 설치와 디스크 확인
+
+> 📘 개념 [C5. 내 컴퓨터에서 모델 돌리기](concept.md#c5-내-컴퓨터에서-모델-돌리기)
+
+### 디스크 여유 확인
+
+이 장과 17장에서 쓰는 두 모델은 **처음 한 번 약 4.5GB**(bge-m3 약 2.3GB + 리랭커 약 2.3GB)를 내려받습니다. 모델 패키지(PyTorch 등)도 1GB 가까이 차지합니다. 내려받은 뒤에도 디스크 사용률이 **85% 아래**여야 Elasticsearch가 정상으로 동작합니다(1장 C14). Windows는 파일 탐색기 **내 PC**의 C: 드라이브, macOS는 **시스템 설정 → 일반 → 저장 공간**에서 여유 공간을 확인합니다.
+
+### 패키지 설치
+
+1장에서 한 `uv sync`는 Elasticsearch용 기본 패키지만 설치했습니다. 임베딩 모델을 돌리는 `sentence-transformers`와 18장 검색 화면용 `streamlit`은 **추가 패키지(extras)**로 따로 묶여 있습니다. 교재 저장소 폴더에서 다음을 실행합니다.
+
+```bat Windows
+cd /d C:\workspace\rag-search-textbook
+uv sync --all-extras
+```
+
+```bash macOS
+cd ~/workspace/rag-search-textbook
+uv sync --all-extras
+```
+
+`--all-extras`는 `pyproject.toml`의 추가 패키지 묶음을 모두 설치하라는 뜻입니다. 처음에는 PyTorch 등을 내려받느라 몇 분 걸립니다. 설치가 끝나면 확인합니다.
+
+```bat
+uv run python -c "import sentence_transformers, torch; print('sentence-transformers', sentence_transformers.__version__); print('torch', torch.__version__)"
+```
+
+```text
+sentence-transformers 5.7.0
+torch 2.15.0
+```
+
+버전 숫자는 설치 시점에 따라 조금 다를 수 있습니다. 오류 없이 두 줄이 나오면 됩니다.
+
+> [!WARNING]
+> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다.** 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
+
+## 2. BM25의 한계 다시 보기 — 사용자 사전
+
+> 📘 개념 [C1. BM25의 한계 — 낱말이 다르면 놓친다](concept.md#c1-bm25의-한계--낱말이-다르면-놓친다)
+
+Kibana Dev Tools에서 신조어 `얼죽아`(얼어 죽어도 아이스 아메리카노)가 어떻게 나뉘는지 봅니다. 두 요청을 차례로 실행합니다. 두 번째 요청은 Nori 토크나이저에 사용자 사전 규칙(`user_dictionary_rules`)을 하나 넣은 것입니다.
+
+```http Kibana
+POST /_analyze
+{
+  "tokenizer": "nori_tokenizer",
+  "text": "얼죽아"
+}
+
+POST /_analyze
+{
+  "tokenizer": {
+    "type": "nori_tokenizer",
+    "user_dictionary_rules": ["얼죽아"]
+  },
+  "text": "얼죽아"
+}
+```
+
+`tokens[].token`만 추려 보면 다음과 같습니다.
+
+| 요청 | 토큰 |
+| --- | --- |
+| 기본 Nori | `얼` `죽` `아` |
+| 사용자 사전에 `얼죽아` 등록 | `얼죽아` |
+
+기본 Nori는 사전에 없는 말을 세 토큰으로 쪼갭니다. 이대로 색인하면 `얼죽아` 검색이 `얼`이나 `아`만 겹치는 문서에도 걸릴 수 있습니다. 사용자 사전으로 한 토큰을 만들 수 있지만, 이미 색인된 문서에는 쪼개진 토큰이 저장되어 있으므로 사전을 바꾼 뒤 **다시 색인**해야 합니다. 이런 사전 관리 없이 뜻으로 찾는 방법이 이제부터 만드는 임베딩입니다.
+
+## 3. 문장을 벡터로 — 첫 임베딩
+
+> 📘 개념 [C2. 벡터와 임베딩](concept.md#c2-벡터와-임베딩)
+
+[`labs/15_embeddings/embeddings.py`](../../labs/15_embeddings/embeddings.py) 전체입니다. 한국어 문장과 영어 문장 하나씩을 한 번에 벡터로 바꿉니다.
+
+```python file=labs/15_embeddings/embeddings.py
+"""15장 실습: bge-m3 모델로 문장 두 개를 벡터(임베딩)로 바꾼다.
+
+교재 저장소 폴더에서 실행:
+    uv run labs/15_embeddings/embeddings.py
+
+처음 실행하면 모델(약 2.3GB)을 내려받습니다.
+"""
+
+import os
+from math import hypot
+
+# bge-m3 저장소에는 .bin 형식의 가중치만 있다. 이 설정이 없으면 transformers가
+# 같은 모델을 safetensors 형식으로 한 번 더(약 2.3GB) 내려받는다. 모델을 불러오기 전에 둔다.
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
+
+from sentence_transformers import SentenceTransformer
+
+sentences = [
+    "서울은 대한민국의 수도이다.",
+    "The capital of France is Paris.",
+]
+
+# 처음에는 인터넷에서 내려받고, 다음부터는 내 컴퓨터에 저장된 사본을 읽는다
+model = SentenceTransformer("BAAI/bge-m3")
+print("계산 장치:", model.device)
+
+# 여러 문장을 목록으로 한 번에 넣는다. normalize_embeddings=True는 벡터 길이를 1로 맞춘다
+vectors = model.encode(sentences, normalize_embeddings=True)
+print("벡터 모양:", vectors.shape)  # (문장 수, 차원 수)
+
+for sentence, vector in zip(sentences, vectors):
+    print(f"\n{sentence}")
+    print("  앞 5개 값:", [round(float(x), 4) for x in vector[:5]])
+    print(f"  벡터 길이: {hypot(*vector):.4f}")
+```
+
+> [!IMPORTANT]
+> 코드 위쪽의 `os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")` 줄은 **지우지 마세요.** 이 줄이 없으면 같은 모델을 다른 형식으로 2.3GB 더 내려받습니다(개념 C5). 이 장의 모든 코드가 모델을 불러오기 전에 이 줄을 둡니다.
+
+실행합니다. **처음 실행할 때는** 모델 파일(`pytorch_model.bin` 등)을 내려받는 진행 막대가 나오고, 인터넷 속도에 따라 몇 분 걸립니다. 두 번째부터는 내려받지 않고 바로 시작합니다.
+
+```bat
+uv run labs/15_embeddings/embeddings.py
+```
+
+```text
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights: 100%|██████████| 391/391 [00:00<00:00, 49052.52it/s]
+계산 장치: mps:0
+벡터 모양: (2, 1024)
+
+서울은 대한민국의 수도이다.
+  앞 5개 값: [0.0012, 0.064, -0.0308, -0.0015, -0.0147]
+  벡터 길이: 1.0000
+
+The capital of France is Paris.
+  앞 5개 값: [0.0257, 0.0515, -0.0293, 0.027, -0.0249]
+  벡터 길이: 1.0000
+```
+
+| 출력 | 뜻 |
+| --- | --- |
+| `Warning: … HF_TOKEN …` | Hugging Face에 로그인하지 않고 모델 정보를 확인했다는 안내. 공개 모델이라 무시해도 됩니다 |
+| `Loading weights` | 저장된 모델 파일을 메모리에 올리는 진행 막대 |
+| `계산 장치` | `mps:0`은 Apple Silicon GPU, `cpu`는 CPU, `cuda:0`은 NVIDIA GPU. 장치마다 끝자리 값이 아주 조금 다를 수 있습니다 |
+| `벡터 모양: (2, 1024)` | 문장 2개 × 숫자 1,024개 |
+| `벡터 길이: 1.0000` | `normalize_embeddings=True`로 길이를 1로 맞췄음 |
+
+`model.encode()`에 문장 **목록**을 넣으면 여러 문장을 한 번에 계산합니다. 색인할 때는 이렇게 묶어서 넣고, 검색할 때는 질문 하나를 넣습니다.
+
+## 4. 코사인 유사도 직접 계산하기
+
+> 📘 개념 [C3. 코사인 유사도와 정규화](concept.md#c3-코사인-유사도와-정규화)
+
+[`labs/15_embeddings/cosine_similarity.py`](../../labs/15_embeddings/cosine_similarity.py)는 질문 세 개를 임베딩하고 두 개씩 짝지어 코사인 유사도를 계산합니다. 공식(내적 ÷ 길이의 곱)을 Python 기본 함수로 그대로 옮겼습니다. `sumprod`는 같은 자리끼리 곱해 더하고(내적), `hypot`은 제곱해 더한 뒤 제곱근을 씌웁니다(길이).
+
+```python file=labs/15_embeddings/cosine_similarity.py
+"""15장 실습: 질문 세 개를 임베딩하고, 두 개씩 짝지어 코사인 유사도를 직접 계산한다.
+
+교재 저장소 폴더에서 실행:
+    uv run labs/15_embeddings/cosine_similarity.py
+"""
+
+import os
+from itertools import combinations
+from math import hypot, sumprod
+
+# 모델을 불러오기 전에 둔다 (safetensors 사본을 또 받지 않게 하는 설정, embeddings.py 참고)
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
+
+from sentence_transformers import SentenceTransformer
+
+
+def cosine_similarity(left, right):
+    """두 벡터의 내적을 각 벡터 길이의 곱으로 나눈다. 1에 가까울수록 방향이 비슷하다."""
+    return sumprod(left, right) / (hypot(*left) * hypot(*right))
+
+
+questions = [
+    "혼다 미나코의 출생 병원은 어디인가요?",
+    "혼다 미나코의 출생지는 어디인가요?",
+    "인간의 몸에는 몇 개의 뼈가 있는가?",
+]
+
+model = SentenceTransformer("BAAI/bge-m3")
+vectors = model.encode(questions, normalize_embeddings=True)
+
+for i, j in combinations(range(len(questions)), 2):
+    left, right = vectors[i], vectors[j]
+    print(f"{questions[i]}  ↔  {questions[j]}")
+    print(f"  코사인 유사도 {cosine_similarity(left, right):.4f} · 내적 {sumprod(left, right):.4f}")
+```
+
+```bat
+uv run labs/15_embeddings/cosine_similarity.py
+```
+
+```text
+혼다 미나코의 출생 병원은 어디인가요?  ↔  혼다 미나코의 출생지는 어디인가요?
+  코사인 유사도 0.8523 · 내적 0.8523
+혼다 미나코의 출생 병원은 어디인가요?  ↔  인간의 몸에는 몇 개의 뼈가 있는가?
+  코사인 유사도 0.3515 · 내적 0.3515
+혼다 미나코의 출생지는 어디인가요?  ↔  인간의 몸에는 몇 개의 뼈가 있는가?
+  코사인 유사도 0.3578 · 내적 0.3578
+```
+
+이번 장부터는 `Warning`과 `Loading weights` 줄을 출력 예시에서 생략합니다.
+
+- 같은 인물의 출생을 묻는 두 질문은 0.85로 높고, 뼈 개수 질문과는 0.35 안팎입니다.
+- 관련 없는 질문끼리도 0이 아닙니다. 유사도는 같은 모델 안에서 **크고 작음을 비교**하는 데 씁니다.
+- 벡터를 정규화했으므로 코사인 유사도와 내적이 같습니다. 그래서 정규화한 벡터는 내적만으로 비교할 수 있습니다.
+
+## 5. 모델은 문장을 어떻게 나누나 — 토큰 조각
+
+> 📘 개념 [C4. 모델의 토큰화 — 하위 낱말 조각](concept.md#c4-모델의-토큰화--하위-낱말-조각)
+
+줄임말 `자만추`(자연스러운 만남 추구)가 든 원문, 그것을 풀어 쓴 문장, 비교 기준 문장을 준비했습니다. 모델의 토크나이저가 세 문장을 어떻게 나누는지 보고, 세 쌍의 코사인 유사도를 비교합니다. 특히 **풀어 쓴 뒤 기준 문장과의 유사도가 어떻게 달라지는지** 봅니다.
+
+```python file=labs/15_embeddings/tokenize_demo.py
+"""15장 실습: bge-m3가 문장을 어떤 토큰 조각으로 나누는지 보고, 세 문장의 유사도를 비교한다.
+
+교재 저장소 폴더에서 실행:
+    uv run labs/15_embeddings/tokenize_demo.py
+
+파일 이름을 tokenize.py로 하지 않는 이유: Python 기본 모듈 tokenize와 이름이 겹쳐
+다른 패키지가 이 파일을 잘못 불러온다.
+"""
+
+import os
+from math import hypot, sumprod
+
+# 모델을 불러오기 전에 둔다 (safetensors 사본을 또 받지 않게 하는 설정, embeddings.py 참고)
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
+
+from sentence_transformers import SentenceTransformer
+
+original = "난 인위적인 소개팅보다 자만추 스타일이야."
+rewritten = "난 인위적인 소개팅보다 자연스럽게 사람을 만나서 친해지는 방식을 선호해."
+reference = "소개팅처럼 억지로 짜인 자리보다는 학교, 직장, 모임 등 일상에서 자연스럽게 인연이 생기는 것을 좋아한다."
+sentences = [original, rewritten, reference]
+
+
+def cosine_similarity(left, right):
+    return sumprod(left, right) / (hypot(*left) * hypot(*right))
+
+
+model = SentenceTransformer("BAAI/bge-m3")
+
+for sentence in sentences:
+    pieces = model.tokenizer.tokenize(sentence)  # 모델이 실제로 읽는 토큰 조각
+    print(f"\n토큰화: {sentence}")
+    print(f"  조각 {len(pieces)}개:", pieces)
+
+vectors = model.encode(sentences, normalize_embeddings=True)
+
+print("\n코사인 유사도")
+print(f"  원문 ↔ 풀어 쓴 문장: {cosine_similarity(vectors[0], vectors[1]):.4f}")
+print(f"  원문 ↔ 기준 문장: {cosine_similarity(vectors[0], vectors[2]):.4f}")
+print(f"  풀어 쓴 문장 ↔ 기준 문장: {cosine_similarity(vectors[1], vectors[2]):.4f}")
+```
+
+```bat
+uv run labs/15_embeddings/tokenize_demo.py
+```
+
+```text
+토큰화: 난 인위적인 소개팅보다 자만추 스타일이야.
+  조각 14개: ['▁난', '▁인', '위', '적인', '▁소개', '팅', '보다', '▁자', '만', '추', '▁스타일', '이', '야', '.']
+
+토큰화: 난 인위적인 소개팅보다 자연스럽게 사람을 만나서 친해지는 방식을 선호해.
+  조각 20개: ['▁난', '▁인', '위', '적인', '▁소개', '팅', '보다', '▁자연스럽게', '▁사람을', '▁만나', '서', '▁친', '해', '지는', '▁방식', '을', '▁선', '호', '해', '.']
+
+토큰화: 소개팅처럼 억지로 짜인 자리보다는 학교, 직장, 모임 등 일상에서 자연스럽게 인연이 생기는 것을 좋아한다.
+  조각 30개: ['▁소개', '팅', '처럼', '▁', '억', '지로', '▁', '짜', '인', '▁자리', '보다는', '▁학교', ',', '▁직장', ',', '▁모', '임', '▁등', '▁일상', '에서', '▁자연스럽게', '▁인', '연', '이', '▁생기', '는', '▁것을', '▁좋아', '한다', '.']
+
+코사인 유사도
+  원문 ↔ 풀어 쓴 문장: 0.8216
+  원문 ↔ 기준 문장: 0.6551
+  풀어 쓴 문장 ↔ 기준 문장: 0.7944
+```
+
+- `자만추`는 `▁자` `만` `추` 세 조각으로 쪼개졌습니다. 조각 사전에 없는 말이라 글자 단위로 나뉜 것입니다. `▁`는 앞에 띄어쓰기가 있던 낱말의 시작 표시입니다.
+- 풀어 쓴 문장에는 `▁자연스럽게`처럼 기준 문장과 같은 조각이 생겼습니다. 기준 문장과의 유사도가 **0.6551 → 0.7944**로 올라갔습니다.
+- 모델에는 사용자 사전을 넣을 수 없으므로, 낯선 줄임말은 **풀어 써서** 모델이 아는 조각으로 바꾸는 것이 효과적입니다. 사람도 낯선 말을 풀어 주면 더 잘 알아듣는 것과 같습니다.
+
+## 6. 질문 벡터 캐시 만들기
+
+> 📘 개념 [C7. 임베딩 캐시 — 계산을 아끼는 방법](concept.md#c7-임베딩-캐시--계산을-아끼는-방법)
+
+같은 질문은 같은 벡터가 되므로, 한 번 계산한 벡터를 저장해 두었다가 다시 씁니다. [`labs/15_embeddings/embedding_cache.py`](../../labs/15_embeddings/embedding_cache.py)는 `(모델 이름, 질문)`을 키로 벡터를 최대 128개까지 메모리에 저장하고, 넘치면 가장 오래 쓰지 않은 항목부터 지웁니다(LRU).
+
+```python file=labs/15_embeddings/embedding_cache.py
+"""15장 실습: 한 번 계산한 질문 벡터를 메모리에 저장해 두고 다시 쓴다 (LRU 캐시).
+
+교재 저장소 폴더에서 실행:
+    uv run labs/15_embeddings/embedding_cache.py
+"""
+
+import os
+import time
+from collections import OrderedDict
+
+# 모델을 불러오기 전에 둔다 (safetensors 사본을 또 받지 않게 하는 설정, embeddings.py 참고)
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
+
+from sentence_transformers import SentenceTransformer
+
+MODEL_NAME = "BAAI/bge-m3"
+MAX_CACHE_SIZE = 128  # 저장해 둘 벡터의 최대 개수
+
+model = SentenceTransformer(MODEL_NAME)
+model.encode("준비 운동")  # 첫 계산에만 드는 준비 시간을 비교에서 빼려고 한 번 미리 돌린다
+
+embedding_cache = OrderedDict()  # 넣은 순서를 기억하는 사전
+
+
+def embed(text):
+    """캐시에 있으면 꺼내 쓰고, 없으면 모델로 계산해 캐시에 넣는다."""
+    key = (MODEL_NAME, text)  # 모델이 바뀌면 벡터도 달라지므로 모델 이름을 키에 함께 넣는다
+    if key in embedding_cache:
+        embedding_cache.move_to_end(key)  # 방금 쓴 항목을 맨 뒤(가장 최근)로 옮긴다
+        return embedding_cache[key], "캐시 적중"
+
+    vector = model.encode(text, normalize_embeddings=True)
+    embedding_cache[key] = vector
+    if len(embedding_cache) > MAX_CACHE_SIZE:
+        embedding_cache.popitem(last=False)  # 가장 오래 쓰지 않은 맨 앞 항목을 지운다 (LRU)
+    return vector, "모델 계산"
+
+
+questions = [
+    "혼다 미나코의 출생 병원은 어디인가요?",
+    "인간의 몸에는 몇 개의 뼈가 있는가?",
+    "혼다 미나코의 출생 병원은 어디인가요?",  # 첫 질문과 같은 질문
+]
+
+vectors = []
+for question in questions:
+    start = time.perf_counter()
+    vector, how = embed(question)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    vectors.append(vector)
+    print(f"{how} · {elapsed_ms:8.3f}ms · {question}")
+
+print(f"\n벡터 차원: {len(vectors[0])}")
+print(f"1번과 3번 벡터가 같은가요? {(vectors[0] == vectors[2]).all()}")
+print(f"캐시에 저장된 벡터: {len(embedding_cache)}개")
+```
+
+```bat
+uv run labs/15_embeddings/embedding_cache.py
+```
+
+```text
+모델 계산 ·   46.480ms · 혼다 미나코의 출생 병원은 어디인가요?
+모델 계산 ·  101.005ms · 인간의 몸에는 몇 개의 뼈가 있는가?
+캐시 적중 ·    0.175ms · 혼다 미나코의 출생 병원은 어디인가요?
+
+벡터 차원: 1024
+1번과 3번 벡터가 같은가요? True
+캐시에 저장된 벡터: 2개
+```
+
+- 세 번째 질문은 첫 질문과 같아서 모델을 거치지 않고 캐시에서 꺼냈습니다. 계산 시간이 수십 ms에서 0.2ms로 줄었습니다. 시간 값은 컴퓨터마다 다르고, CPU만 쓰는 컴퓨터에서는 「모델 계산」 쪽이 더 깁니다.
+- `model.encode("준비 운동")`은 비교를 공정하게 하려는 줄입니다. 모델의 첫 계산에는 장치를 준비하는 시간이 더해지기 때문입니다.
+- 이 캐시는 메모리에 있으므로 프로그램이 끝나면 사라집니다. 16장에서는 계산한 벡터를 **파일로 저장**해 두고 다시 쓰는 방법을 봅니다.
+
+## 직접 해보기
+
+> 📘 개념 [C2. 벡터와 임베딩](concept.md#c2-벡터와-임베딩) · [C4. 모델의 토큰화 — 하위 낱말 조각](concept.md#c4-모델의-토큰화--하위-낱말-조각) · [C7. 임베딩 캐시 — 계산을 아끼는 방법](concept.md#c7-임베딩-캐시--계산을-아끼는-방법)
+
+1. `cosine_similarity.py`의 `questions`를 가상 학사 안내의 세 문장 「이미 신청한 강의를 다른 강의로 바꿀 수 있나요?」, 「수강 정정 기간에는 신청 과목을 변경할 수 있다.」, 「도서관은 밤 10시까지 문을 연다.」로 바꿔 실행해 보세요. 질문과 근거 문장의 유사도가 질문과 도서관 문장의 유사도보다 높게 나오나요?
+2. `tokenize_demo.py`의 `sentences`에 `"얼죽아"`를 넣어 모델이 어떤 조각으로 나누는지 보고, 2단계의 기본 Nori 결과와 비교해 보세요.
+3. `embedding_cache.py`의 `MAX_CACHE_SIZE`를 `1`로 바꿔 실행하면 세 번째 질문이 「캐시 적중」인지 「모델 계산」인지 예상해 보고, 실행해 확인해 보세요.
+
+<details>
+<summary>1번 풀이</summary>
+
+```text
+이미 신청한 강의를 다른 강의로 바꿀 수 있나요?  ↔  수강 정정 기간에는 신청 과목을 변경할 수 있다.
+  코사인 유사도 0.6887 · 내적 0.6887
+이미 신청한 강의를 다른 강의로 바꿀 수 있나요?  ↔  도서관은 밤 10시까지 문을 연다.
+  코사인 유사도 0.4035 · 내적 0.4035
+수강 정정 기간에는 신청 과목을 변경할 수 있다.  ↔  도서관은 밤 10시까지 문을 연다.
+  코사인 유사도 0.4532 · 내적 0.4532
+```
+
+겹치는 낱말이 「신청」 하나뿐인데도 질문과 근거 문장(0.69)이 질문과 도서관 문장(0.40)보다 훨씬 가깝게 나옵니다. 「강의를 바꾸다」와 「과목을 변경하다」의 뜻이 가깝다는 것을 모델이 벡터로 나타낸 것입니다.
+
+</details>
+
+<details>
+<summary>2번 풀이</summary>
+
+모델은 `['▁', '얼', '죽', '아']`로 나눕니다. 맨 앞 `▁`는 낱말 시작 표시이고, 나머지는 기본 Nori와 마찬가지로 한 글자씩입니다. Nori는 사용자 사전으로 `얼죽아`를 한 토큰으로 만들 수 있지만, 모델의 조각 사전에는 낱말을 더할 수 없습니다. 모델에게는 「얼어 죽어도 아이스 아메리카노」처럼 풀어 쓴 문장을 주는 편이 뜻을 더 잘 전합니다.
+
+</details>
+
+<details>
+<summary>3번 풀이</summary>
+
+「모델 계산」입니다. 두 번째 질문을 넣는 순간 캐시가 2개가 되어 한도(1개)를 넘으므로, 가장 오래 쓰지 않은 첫 질문이 지워집니다. 세 번째 질문은 캐시에 없어 다시 계산합니다.
+
+```text
+모델 계산 ·   38.339ms · 혼다 미나코의 출생 병원은 어디인가요?
+모델 계산 ·   29.380ms · 인간의 몸에는 몇 개의 뼈가 있는가?
+모델 계산 ·   30.640ms · 혼다 미나코의 출생 병원은 어디인가요?
+
+벡터 차원: 1024
+1번과 3번 벡터가 같은가요? True
+캐시에 저장된 벡터: 1개
+```
+
+다시 계산해도 1번과 3번 벡터는 같습니다. 같은 모델에 같은 글을 넣으면 같은 벡터가 나오기 때문이고, 이것이 캐시를 써도 되는 이유입니다.
+
+</details>
+
+## 완료 확인
+
+- [ ] `uv sync --all-extras` 후 sentence-transformers와 torch 버전이 출력된다.
+- [ ] Kibana에서 사용자 사전 유무에 따라 `얼죽아`의 토큰이 달라지는 것을 확인했다.
+- [ ] `embeddings.py`가 `벡터 모양: (2, 1024)`과 `벡터 길이: 1.0000`을 출력했다.
+- [ ] `cosine_similarity.py`에서 출생 질문 두 개의 유사도가 뼈 질문보다 높게 나왔다.
+- [ ] `tokenize_demo.py`에서 `자만추`가 쪼개지는 것과, 풀어 쓴 뒤 유사도가 오르는 것을 확인했다.
+- [ ] `embedding_cache.py`에서 세 번째 질문이 「캐시 적중」으로 나왔다.
+
+## 정리
+
+- 임베딩 모델 패키지는 `uv sync --all-extras`로 설치하고, 모델은 처음 실행할 때 내려받아 내 컴퓨터에 저장해 둡니다.
+- 모델을 불러오기 전에 `DISABLE_SAFETENSORS_CONVERSION`을 설정해 같은 모델을 두 번 받지 않게 합니다.
+- `model.encode(문장 목록, normalize_embeddings=True)`는 길이 1인 1,024차원 벡터를 돌려주고, 정규화한 벡터의 내적이 곧 코사인 유사도입니다.
+- 모델은 조각 사전으로 글을 나누므로, 줄임말은 풀어 쓰면 뜻이 잘 전해집니다.
+- 같은 질문의 벡터는 캐시에 저장해 두고 다시 씁니다.
+
+## 문제가 생겼을 때
+
+> 📘 개념 [C5. 내 컴퓨터에서 모델 돌리기](concept.md#c5-내-컴퓨터에서-모델-돌리기)
+
+| 증상 | 확인할 것 |
+| --- | --- |
+| `ModuleNotFoundError: No module named 'sentence_transformers'` | 추가 패키지가 설치되지 않았습니다. 교재 저장소 폴더에서 `uv sync --all-extras`를 실행합니다. 예전에 `uv sync`만 다시 실행했다면 그때 지워진 것입니다. |
+| macOS에서 `uv sync --all-extras`가 torch 설치에서 실패한다 (`wheel for the current platform`) | 최신 PyTorch는 **Intel 맥**과 **macOS 13 이하**를 지원하지 않습니다. 이 장의 실습은 Apple Silicon(M1 이후)과 macOS 14 이상, 또는 Windows에서 합니다. 16·17장의 색인과 평가는 미리 계산한 벡터 파일(`--precomputed`)로 모델 없이도 따라 할 수 있습니다. |
+| 모델을 내려받다가 멈추거나 `ConnectionError`, `SSL` 오류가 난다 | 인터넷 연결을 확인하고 다시 실행합니다. 받다 만 파일은 이어서 받습니다. 회사·학교 네트워크에서 `huggingface.co` 접속이 막혀 있으면 다른 네트워크에서 한 번 받아 두면 이후에는 인터넷 없이도 실행됩니다. |
+| `No space left on device`, 또는 모델을 받은 뒤 Elasticsearch 색인이 막힌다 | 디스크가 부족합니다. 두 모델에 약 4.5GB가 필요하고, 받은 뒤에도 사용률이 85% 아래여야 합니다(1장 C14). |
+| 모델이 같은 크기로 한 번 더 내려받아진다 (`model.safetensors`) | 코드에서 `DISABLE_SAFETENSORS_CONVERSION` 줄이 빠졌거나 `from sentence_transformers …`보다 아래에 있습니다. 모델을 불러오기 전에 두어야 합니다. |
+| Windows에서 `cache-system uses symlinks` 경고가 나온다 | Windows의 바로 가기 기능 제한에 대한 안내입니다. 모델은 정상으로 저장되며 디스크를 조금 더 쓸 뿐입니다. |
+| 실행이 매우 느리거나 컴퓨터가 버벅인다 | 메모리가 부족할 수 있습니다. 모델 하나에 약 2.3~2.7GB가 필요하므로 브라우저 탭 등 다른 프로그램을 닫고 다시 실행합니다. |
+| `계산 장치: cpu`로 나오는데 GPU가 있다 | Windows의 기본 PyTorch는 CPU용입니다. 이 교재의 실습은 CPU로도 충분히 돌아가므로 그대로 진행해도 됩니다. |

@@ -1,0 +1,21 @@
+# 4장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 4
+part: 1
+name: 집계                     # PDF 이름: 04_집계_개념정리.pdf 등
+title: 집계
+subtitle: 주문 데이터를 묶고 세고 더해, 검색 결과를 숫자로 요약합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 집계 요청과 응답의 구조, 메트릭 집계와 버킷 집계의 차이를 설명한다
+  - cardinality와 percentiles가 근삿값을 내는 이유와 정확도 조절 방법을 이해한다
+  - terms·histogram·range 버킷의 경계와 크기, 오차 지표를 읽는다
+  - 배열 필드 때문에 버킷 문서 수의 합이 전체 문서 수보다 커지는 이유를 설명한다
+  - 검색 조건으로 집계 범위를 좁히고, 집계를 겹쳐 그룹별 통계를 구하는 방법을 이해한다
+  - 파이프라인 집계가 다른 집계의 결과를 다시 계산하는 방식을 이해한다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - Kibana 샘플 주문 데이터(kibana_sample_data_ecommerce)를 넣는다
+  - 평균·백분위·고유 값 수를 구하고 cardinality의 오차를 직접 확인한다
+  - 요일·가격대별로 주문을 나누고, 버킷 안에서 다시 통계와 버킷을 구한다
+  - 같은 집계를 Python으로 실행해 요일별 주문 보고서를 출력한다
+prereq: 2장 (검색 요청과 응답, keyword와 text), 3장 (필드 형식)
+lab: labs/04_aggregations
+data: Kibana 샘플 데이터 「Sample eCommerce orders」 (kibana_sample_data_ecommerce, 주문 4,675건)

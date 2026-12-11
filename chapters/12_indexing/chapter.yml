@@ -1,0 +1,20 @@
+# 12장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 12
+part: 3
+name: 검색용_문서_색인          # PDF 이름: 12_검색용_문서_색인_개념정리.pdf 등
+title: 검색용 문서 색인
+subtitle: 한국어 위키백과 문단 1,000개를 Nori 분석기 인덱스에 넣고, 제대로 들어갔는지 점검합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - 청크가 검색과 색인의 단위인 이유와 실습 데이터(MIRACL 한국어 소규모 평가셋)의 구성을 설명한다
+  - 검색에 맞춰 필드 타입과 분석기를 정하는 매핑 설계 기준을 이해한다
+  - 문서 ID를 정해 색인하면 다시 실행해도 결과가 같아지는 이유를 이해한다
+  - Bulk API와 helpers.bulk로 문서를 한꺼번에 넣는 방식과 refresh의 의미를 이해한다
+  - _count·_mapping·_doc·_termvectors로 색인 결과를 점검하는 방법을 안다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - Kibana에서 문단 한 건을 색인하고, 같은 ID와 자동 ID로 다시 넣어 차이를 본다
+  - Python 스크립트로 문단을 10건씩 나눠 색인한 뒤 전체 1,000건을 색인한다
+  - 색인한 인덱스의 문서 수·매핑·문서·토큰을 Kibana에서 점검한다
+  - 덮어쓴 문서의 삭제 표시를 확인하고, 13장을 위해 인덱스를 깨끗하게 다시 만든다
+prereq: 11장 (Python 클라이언트, Nori 분석기 korean_text)
+lab: labs/12_indexing
+data: MIRACL 한국어 소규모 평가셋 corpus.jsonl (data/miracl-ko-small)
