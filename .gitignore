@@ -3,8 +3,9 @@ __pycache__/
 *.pyc
 .venv/
 
-# 접속 정보
-.env
+# 접속 정보 (.env, .env.txt, .env.local 등 — 양식 파일만 기록)
+.env*
+!.env.example
 
 # 교재 빌드 중간 결과
 build/node_modules/

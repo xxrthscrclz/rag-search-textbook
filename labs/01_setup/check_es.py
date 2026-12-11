@@ -6,6 +6,7 @@
 
 import os
 import sys
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from elasticsearch import AuthenticationException, Elasticsearch
@@ -14,12 +15,16 @@ from elasticsearch import ConnectionError as ESConnectionError
 load_dotenv()  # .env 파일의 값을 환경 변수로 읽어 온다
 
 if not os.environ.get("ES_PASSWORD"):
-    sys.exit(".env 파일이 없거나 ES_PASSWORD가 비어 있습니다. 교재 11절을 보고 .env를 만드세요.")
+    sys.exit(".env 파일이 없거나 ES_PASSWORD가 비어 있습니다. 교재 1장 11절을 보고 .env를 만드세요.")
+
+# 아래에서 인증서 검증을 끄므로, 내 컴퓨터(localhost)의 Elasticsearch에만 접속한다
+if urlparse(os.environ["ES_URL"]).hostname not in ("localhost", "127.0.0.1"):
+    sys.exit("이 실습 코드는 인증서 검증을 끄므로 내 컴퓨터(localhost)에만 접속합니다. .env의 ES_URL을 확인하세요.")
 
 es = Elasticsearch(
     os.environ["ES_URL"],
     basic_auth=(os.environ["ES_USERNAME"], os.environ["ES_PASSWORD"]),
-    verify_certs=False,   # 실습용 자체 서명 인증서라 검증을 끈다
+    verify_certs=False,   # 실습용: 내 컴퓨터의 자체 서명 인증서라 검증을 끈다
     ssl_show_warn=False,  # 그에 따른 경고도 숨긴다
 )
 

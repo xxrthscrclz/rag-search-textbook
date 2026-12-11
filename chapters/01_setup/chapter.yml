@@ -1,0 +1,20 @@
+# 1장 정보 — PDF 첫 쪽과 파일 이름에 쓰입니다 (규칙: build/WRITING.md)
+chapter: 1
+part: 1
+name: 실습_환경_준비          # PDF 이름: 01_실습_환경_준비_개념정리.pdf 등
+title: 실습 환경 준비
+subtitle: Python·Git·Elasticsearch·Kibana를 설치하고 서로 연결합니다
+concept_goals:                 # 개념 정리 PDF 첫 쪽
+  - RAG에서 검색 단계가 하는 일과 이 교재가 쓰는 도구의 자리를 설명한다
+  - 터미널·PATH·패키지·가상환경이 Python 실행에 어떻게 관여하는지 이해한다
+  - Git의 기록 단위(커밋)와 GitHub 원격 저장소, 인증 방식을 구분한다
+  - Elasticsearch의 문서·인덱스·샤드·노드·클러스터와 REST 요청 구조를 이해한다
+  - Elasticsearch 8의 기본 보안(HTTPS·elastic 사용자·등록 토큰)과 Kibana 연결 원리를 이해한다
+  - 접속 정보를 코드 밖(.env)에 두는 이유와 인증서 검증의 의미를 이해한다
+lab_goals:                     # 실습 PDF 첫 쪽
+  - VS Code·Python·uv로 Python 파일을 실행하고 디버거로 한 줄씩 따라간다
+  - Git으로 변경을 기록하고 GitHub 저장소에 올린다
+  - Elasticsearch(한국어 분석기 Nori 포함)와 Kibana 8.19.21을 설치하고 서로 연결한다
+  - Python 코드에서 Elasticsearch에 접속해 서버 정보를 읽는다
+prereq: 없음 (첫 장)
+lab: labs/01_setup

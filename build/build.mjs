@@ -1,4 +1,12 @@
-// 교재 md → HTML → PDF (장마다 PDF 하나)
+// 교재 원고 → PDF 세 종류 (장마다)
+//   chapters/NN_이름/chapter.yml  장 정보
+//   chapters/NN_이름/concept.md   개념 정리  (## C1. 제목)
+//   chapters/NN_이름/lab.md       실습       (## 1. 제목, 「> 📘 개념 [C1. 제목](concept.md#…)」 표시)
+//
+//   pdf/개념정리/       개념 정리만
+//   pdf/실습/           실습만 (개념은 번호로 가리킴)
+//   pdf/실습과_개념정리/ 가로 A4, 왼쪽 실습 · 오른쪽 그 단계의 개념
+//
 //   node build.mjs            모든 장
 //   node build.mjs 01 03      지정한 장만
 import fs from 'fs';
@@ -18,7 +26,6 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const BOOK = 'Elasticsearch로 배우는 RAG 검색';
 const REPO = 'https://github.com/xxrthscrclz/rag-search-textbook';
 
-// 부(part)마다 색
 const PARTS = {
   1: { name: '1부 · 기초', color: '#2459c7' },
   2: { name: '2부 · 검색', color: '#0d7c6e' },
@@ -26,46 +33,150 @@ const PARTS = {
   A: { name: '부록', color: '#5b6474' },
 };
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const KINDS = {
+  concept: { dir: '개념정리', suffix: '개념정리', label: '개념 정리' },
+  lab: { dir: '실습', suffix: '실습', label: '실습' },
+  side: { dir: '실습과_개념정리', suffix: '실습과_개념정리', label: '실습 + 개념 정리' },
+};
 
-// ───────── 장 파일 읽기 ─────────
-function readChapter(file) {
-  const src = fs.readFileSync(path.join(CH_DIR, file), 'utf8');
-  const m = src.match(/^---\n([\s\S]*?)\n---\n/);
-  if (!m) throw new Error(`${file}: 맨 앞에 front matter(---)가 없습니다`);
-  const meta = yamlLoad(m[1]);
-  return { file, meta, body: src.slice(m[0].length) };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const stripTags = (s) => s.replace(/<[^>]+>/g, '');
+const fail = (msg) => { throw new Error(msg); };
+
+// GitHub이 제목에 붙이는 앵커 규칙 (github-slugger 와 같음)
+export function ghSlug(text) {
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\- _]/gu, '').replace(/ /g, '-');
 }
 
-// ───────── 마크다운 변환 ─────────
+// ───────── 원고 읽기 ─────────
+
+// 코드 상자 밖의 「## 」 줄에서 나눈다
+function splitH2(md) {
+  const lines = md.split('\n');
+  const parts = [{ head: null, lines: [] }];
+  let fence = null;
+  for (const line of lines) {
+    const f = line.match(/^(```+|~~~+)/);
+    if (f) fence = fence ? (line.startsWith(fence) ? null : fence) : f[1];
+    if (!fence && /^## /.test(line)) parts.push({ head: line.slice(3).trim(), lines: [] });
+    parts[parts.length - 1].lines.push(line);
+  }
+  return parts.map((p) => ({ head: p.head, md: p.lines.join('\n') }));
+}
+
+const MARK = /^> 📘 개념 (.+)$/;
+
+function readChapter(dir) {
+  const base = path.join(CH_DIR, dir);
+  const meta = yamlLoad(fs.readFileSync(path.join(base, 'chapter.yml'), 'utf8'));
+  const dropH1 = (md) => md.replace(/^\s*# .*\n/, '');
+  const conceptMd = dropH1(fs.readFileSync(path.join(base, 'concept.md'), 'utf8'));
+  const labMd = dropH1(fs.readFileSync(path.join(base, 'lab.md'), 'utf8'));
+
+  // 개념 절
+  const concepts = new Map();
+  const cParts = splitH2(conceptMd);
+  const cOrder = [];   // 개념 절과, 번호 없는 맺음 절(핵심 정리·확인 질문 등)의 순서
+  for (const p of cParts.slice(1)) {
+    const m = p.head.match(/^(C\d+)\.\s+(.+)$/);
+    if (!m) { cOrder.push({ plain: true, title: p.head, md: p.md }); continue; }
+    if (concepts.has(m[1])) fail(`${dir}/concept.md: ${m[1]} 이 두 번 나옵니다`);
+    concepts.set(m[1], { id: m[1], title: m[2], slug: ghSlug(p.head), md: p.md, usedIn: [] });
+    cOrder.push(concepts.get(m[1]));
+  }
+
+  // 실습 절과 개념 표시
+  const labs = splitH2(labMd).map((p, i) => {
+    const refs = [];
+    let fence = null;
+    for (const line of p.md.split('\n')) {
+      const f = line.match(/^(```+|~~~+)/);
+      if (f) fence = fence ? (line.startsWith(fence) ? null : fence) : f[1];
+      const m = !fence && line.match(MARK);
+      if (!m) continue;
+      for (const r of m[1].matchAll(/\[(C\d+)\.\s+([^\]]+)\]\(concept\.md#([^)]+)\)/g)) {
+        const c = concepts.get(r[1]) || fail(`${dir}/lab.md: 없는 개념 ${r[1]}`);
+        if (r[2].trim() !== c.title) fail(`${dir}/lab.md: ${r[1]} 제목이 다릅니다 — 「${r[2]}」 / concept.md 「${c.title}」`);
+        if (r[3] !== c.slug) fail(`${dir}/lab.md: ${r[1]} 링크 앵커가 GitHub과 다릅니다 — #${r[3]} → #${c.slug}`);
+        refs.push(r[1]);
+      }
+    }
+    // 나란히 PDF용 조각: 개념 표시 줄마다 새 조각을 시작한다 (바로 앞의 제목 줄은 새 조각으로 옮긴다)
+    const chunks = [{ lines: [], refs: [] }];
+    fence = null;
+    for (const line of p.md.split('\n')) {
+      const f = line.match(/^(```+|~~~+)/);
+      if (f) fence = fence ? (line.startsWith(fence) ? null : fence) : f[1];
+      const m = !fence && line.match(MARK);
+      if (m) {
+        let cur = chunks[chunks.length - 1];
+        const hasBody = cur.lines.some((l) => l.trim() && !/^#{1,6} /.test(l));
+        if (hasBody) {
+          const carry = [];
+          while (cur.lines.length && (!cur.lines[cur.lines.length - 1].trim() || /^#{3,6} /.test(cur.lines[cur.lines.length - 1]))) carry.unshift(cur.lines.pop());
+          cur = { lines: carry, refs: [] };
+          chunks.push(cur);
+        }
+        cur.refs.push(...[...m[1].matchAll(/\[(C\d+)\./g)].map((x) => x[1]));
+      }
+      chunks[chunks.length - 1].lines.push(line);
+    }
+    const num = p.head && (p.head.match(/^(\d+)\.\s/) || [])[1];
+    const label = p.head ? (num ? `${num}절` : p.head) : '첫머리';
+    const title = p.head ? p.head.replace(/^\d+\.\s+/, '') : '첫머리(1절 앞)';
+    for (const r of refs) concepts.get(r).usedIn.push({ label, title, num, idx: i });
+    return { ...p, idx: i, num, label, title, refs, chunks: chunks.map((c) => ({ md: c.lines.join('\n'), refs: c.refs })) };
+  });
+  for (const c of concepts.values()) if (!c.usedIn.length) fail(`${dir}: 개념 ${c.id} 를 가리키는 실습 절이 없습니다`);
+
+  checkIncludedFiles(dir, conceptMd + '\n' + labMd);
+  return { dir, base, meta, concepts, cOrder, labs, conceptIntro: cParts[0].md };
+}
+
+// ```python file=labs/… 로 표시한 코드 상자는 레포의 실제 파일과 똑같아야 한다
+function checkIncludedFiles(dir, md) {
+  for (const m of md.matchAll(/^```\S*[^\n]*\bfile=(\S+)[^\n]*\n([\s\S]*?)^```$/gm)) {
+    const fp = path.join(ROOT, m[1]);
+    if (!fs.existsSync(fp)) fail(`${dir}: file=${m[1]} 파일이 없습니다`);
+    const want = fs.readFileSync(fp, 'utf8').replace(/\n+$/, '');
+    const got = m[2].replace(/\n+$/, '');
+    if (want !== got) fail(`${dir}: file=${m[1]} 코드 상자 내용이 실제 파일과 다릅니다`);
+  }
+}
+
+// ───────── 마크다운 → HTML ─────────
 const ALERTS = {
   NOTE: ['note', '참고'], TIP: ['tip', '팁'], IMPORTANT: ['important', '중요'],
   WARNING: ['warning', '주의'], CAUTION: ['caution', '위험'],
 };
 
 function makeMarked(ctx) {
-  const marked = new Marked({
+  return new Marked({
     gfm: true,
     renderer: {
       heading({ tokens, depth }) {
-        let inner = this.parser.parseInline(tokens);
-        const id = `h${++ctx.hid}`;
+        const inner = this.parser.parseInline(tokens);
+        const id = `${ctx.prefix}h${++ctx.hid}`;
         if (depth === 2) {
-          const n = inner.match(/^(\d+)\.\s+/);
+          const n = inner.match(/^(C?\d+)\.\s+/);
           if (n) return `<h2 id="${id}" class="sec"><span class="no">${n[1]}</span><span>${inner.slice(n[0].length)}</span></h2>\n`;
           return `<h2 id="${id}" class="sec plain">${inner}</h2>\n`;
         }
         return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
       },
       code({ text, lang }) {
-        const [l, ...rest] = (lang || '').trim().split(/\s+/);
-        const label = rest.join(' ');
+        const info = (lang || '').trim();
+        const [l, ...rest] = info.split(/\s+/);
+        const file = (info.match(/\bfile=(\S+)/) || [])[1];
+        const label = rest.filter((w) => !w.startsWith('file=')).join(' ');
         if (l === 'mermaid') return `<figure class="diagram"><pre class="mermaid">${esc(text)}</pre></figure>\n`;
-        const known = l && hljs.getLanguage(l === 'bat' ? 'dos' : l);
-        const body = known ? hljs.highlight(text, { language: l === 'bat' ? 'dos' : l, ignoreIllegals: true }).value : esc(text);
+        const hl = { bat: 'dos', dotenv: 'ini', env: 'ini' }[l] || l;
+        const known = hl && !['dos', 'bash', 'sh'].includes(hl) && hljs.getLanguage(hl);   // 셸 명령은 단색 (OS끼리 같게)
+        const body = known ? hljs.highlight(text, { language: hl, ignoreIllegals: true }).value : esc(text);
         const tag = label ? `<span class="os os-${label.toLowerCase().replace(/[^a-z]/g, '')}">${esc(label)}</span>` : '';
+        const head = file ? `<div class="file"><span>파일</span>${esc(file)}</div>` : '';
         const kind = l === 'text' || !l ? 'out' : 'src';
-        return `<div class="code ${kind}">${tag}<pre><code>${body}</code></pre></div>\n`;
+        return `<div class="code ${kind}${file ? ' has-file' : ''}">${head}${tag}<pre><code>${body}</code></pre></div>\n`;
       },
       blockquote({ tokens }) {
         const inner = this.parser.parse(tokens);
@@ -77,16 +188,17 @@ function makeMarked(ctx) {
         }
         return `<blockquote>${inner}</blockquote>\n`;
       },
-      image({ href, text }) {
-        const abs = pathToFileURL(path.join(CH_DIR, href)).href;
-        return `<figure class="img"><img src="${abs}" alt="${esc(text)}"><figcaption>${esc(text)}</figcaption></figure>`;
+      image({ href, text, title }) {
+        const abs = pathToFileURL(path.join(ctx.base, href)).href;
+        const w = /^\d+%$/.test(title || '') ? ` style="max-width:${title}"` : '';   // ![설명](그림.png "55%") → 너비 제한
+        return `<figure class="img"><img src="${abs}" alt="${esc(text)}"${w}><figcaption>${esc(text)}</figcaption></figure>`;
       },
       link({ href, tokens }) {
         const inner = this.parser.parseInline(tokens);
         let url = href;
         if (!/^[a-z]+:/i.test(href) && !href.startsWith('#')) {
-          // 레포 안 파일 링크 → GitHub 주소로
-          url = `${REPO}/blob/main/${path.relative(ROOT, path.resolve(CH_DIR, href.split('#')[0]))}`;
+          const rel = path.relative(ROOT, path.resolve(ctx.base, href.split('#')[0]));
+          url = `${REPO}/${fs.existsSync(path.join(ROOT, rel)) && fs.statSync(path.join(ROOT, rel)).isDirectory() ? 'tree' : 'blob'}/main/${rel}`;
         }
         return `<a href="${esc(url)}">${inner}</a>`;
       },
@@ -99,55 +211,88 @@ function makeMarked(ctx) {
         return `<li>${inner}</li>\n`;
       },
       html({ text }) {
-        // <details><summary>정답</summary> … </details> → PDF에서는 펼친 정답 상자
         return text
           .replace(/<details>\s*<summary>(.*?)<\/summary>/g, '<div class="answer"><div class="answer-t">$1</div>')
           .replace(/<\/details>/g, '</div>');
       },
     },
   });
-  return marked;
 }
 
 // 한글 바로 앞뒤의 **굵게**는 CommonMark가 닫지 못하는 경우가 있어 직접 바꾼다
 function fixBold(src) {
-  return src.split(/(```[\s\S]*?```|`[^`\n]+`)/g)
-    .map((p, i) => (i % 2 ? p : p.replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, '<strong>$1</strong>')))
-    .join('');
+  return src.split(/(```[\s\S]*?```)/g).map((p, i) => {
+    if (i % 2) return p;
+    const codes = [];
+    const held = p.replace(/`[^`\n]+`/g, (m) => `\u0000${codes.push(m) - 1}\u0000`);   // 코드 표시는 잠시 빼 두고
+    return held.replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, '<strong>$1</strong>')       // **…`코드`…** 도 굵게
+      .replace(/\u0000(\d+)\u0000/g, (_, n) => codes[n]);
+  }).join('');
 }
 
-// ───────── 쪽 만들기 ─────────
-function opener(meta) {
+function render(md, ctx) {
+  return makeMarked(ctx).parse(fixBold(md))
+    .replace(/<table>(\s*<thead>\s*<tr>\s*<th[^>]*>(?:증상|명령)<\/th>)/g, '<table class="wide1">$1');   // 첫 칸이 긴 표
+}
+
+// 개념 표시 줄을 바꾼다. mode: 'chip' (실습 PDF) | 'drop' (나란히 PDF)
+function replaceMarks(md, ch, mode) {
+  let fence = null;
+  return md.split('\n').map((line) => {
+    const f = line.match(/^(```+|~~~+)/);
+    if (f) fence = fence ? (line.startsWith(fence) ? null : fence) : f[1];
+    if (fence || !MARK.test(line)) return line;
+    if (mode === 'drop') return '';
+    const ids = [...line.matchAll(/\[(C\d+)\./g)].map((m) => m[1]);
+    const chips = ids.map((id) => `<span class="cchip"><b>${id}</b>${esc(ch.concepts.get(id).title)}</span>`).join('');
+    return `<div class="cref"><span class="cref-t">📘 개념 정리</span>${chips}</div>`;
+  }).join('\n');
+}
+
+// ───────── 쪽 ─────────
+function opener(ch, kind, tocItems) {
+  const { meta } = ch;
   const part = PARTS[meta.part] || PARTS[1];
-  const goals = (meta.goals || []).map((g) => `<li>${esc(g)}</li>`).join('');
+  const k = KINDS[kind];
+  const goalList = (g) => `<ol class="op-goals">${(g || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  const goalsHtml = kind === 'concept' ? `<div class="op-label">이 장에서 이해할 것</div>${goalList(meta.concept_goals)}`
+    : kind === 'lab' ? `<div class="op-label">이 장에서 할 것</div>${goalList(meta.lab_goals)}`
+    : `<div class="op-goals2"><div><div class="op-label">이 장에서 할 것</div>${goalList(meta.lab_goals)}</div><div><div class="op-label">이 장에서 이해할 것</div>${goalList(meta.concept_goals)}</div></div>`;
   const chips = [
     meta.prereq && `<div><b>먼저 볼 장</b><span>${esc(meta.prereq)}</span></div>`,
-    meta.lab && `<div><b>실습 폴더</b><span><code>${esc(meta.lab)}</code></span></div>`,
+    kind !== 'concept' && meta.lab && `<div><b>실습 코드</b><span><code>${esc(meta.lab)}</code></span></div>`,
     meta.data && `<div><b>사용 데이터</b><span>${esc(meta.data)}</span></div>`,
   ].filter(Boolean).join('');
+  const how = {
+    concept: '실습에서 하는 일의 「왜」와 「무엇」을 모았습니다. 각 절 제목 아래에 이 개념을 쓰는 실습 단계가 적혀 있습니다.',
+    lab: '따라 할 순서만 모았습니다. 📘 표시는 그 단계와 관련된 개념 정리 번호입니다. 개념 정리 PDF나 「실습 + 개념 정리」 PDF에서 찾아볼 수 있습니다.',
+    side: '왼쪽은 따라 할 실습, 오른쪽은 그 부분에서 알아 둘 개념입니다. 앞에서 이미 나온 개념은 번호·제목과 처음 설명한 절만 다시 적었습니다.',
+  }[kind];
+  const toc = tocItems.map((t) => `<li><span class="n">${esc(t.no)}</span><a href="#${t.id}">${esc(t.title)}</a></li>`).join('');
   return `
 <section class="opener">
   <div class="op-band">
     <div class="op-kicker">${esc(part.name)} · ${esc(BOOK)}</div>
     <div class="op-num">${String(meta.chapter).padStart(2, '0')}</div>
+    <div class="op-kind">${esc(k.label)}</div>
     <h1 class="op-title">${esc(meta.title)}</h1>
     <p class="op-sub">${esc(meta.subtitle || '')}</p>
   </div>
-  <div class="op-label">이 장에서 배우는 것</div>
-  <ol class="op-goals">${goals}</ol>
+  <p class="op-how">${esc(how)}</p>
+  ${goalsHtml}
   ${chips ? `<div class="op-info">${chips}</div>` : ''}
   <div class="op-label">차례</div>
-  <ol class="op-toc">%%TOC%%</ol>
+  <ol class="op-toc">${toc}</ol>
 </section>`;
 }
 
-function page(meta, body) {
-  const part = PARTS[meta.part] || PARTS[1];
-  const runHead = `${meta.chapter}장 · ${meta.title}`;
+function page(ch, kind, body) {
+  const part = PARTS[ch.meta.part] || PARTS[1];
+  const runHead = `${ch.meta.chapter}장 · ${ch.meta.title} · ${KINDS[kind].label}`;
   const css = fs.readFileSync(path.join(HERE, 'textbook.css'), 'utf8')
     .replaceAll('url(\'fonts/', `url('${pathToFileURL(path.join(HERE, 'assets/fonts')).href}/`)
-    .replace('%%RUNHEAD%%', runHead.replace(/"/g, '\\"'))
-    .replace('%%BOOK%%', BOOK);
+    .replaceAll('%%RUNHEAD%%', runHead.replace(/"/g, '\\"'))
+    .replaceAll('%%BOOK%%', BOOK);
   const hlcss = fs.readFileSync(path.join(HERE, 'node_modules/highlight.js/styles/github.css'), 'utf8');
   const mermaid = pathToFileURL(path.join(HERE, 'node_modules/mermaid/dist/mermaid.min.js')).href;
   return `<!DOCTYPE html>
@@ -155,54 +300,120 @@ function page(meta, body) {
 <style>${hlcss}</style><style>${css}</style>
 <style>:root{--c:${part.color}}</style>
 <script src="${mermaid}"></script>
-</head><body>
+</head><body class="k-${kind}">
 ${body}
 <script>
   document.fonts.ready.then(async () => {
-    mermaid.initialize({ startOnLoad: false, theme: 'base', fontFamily: 'Pretendard',
+    const cfg = { startOnLoad: false, theme: 'base', fontFamily: 'Pretendard',
       themeVariables: { fontFamily: 'Pretendard', fontSize: '15px', primaryColor: '#eef3fc', primaryBorderColor: '${part.color}',
         lineColor: '#7d8595', primaryTextColor: '#1a1e26', clusterBkg: '#f6f7f9', clusterBorder: '#cfd5df' },
-      flowchart: { htmlLabels: true, curve: 'basis', padding: 10 } });
-    try { await mermaid.run({ querySelector: '.mermaid' }); } catch (e) { document.title = 'MERMAID-ERROR ' + e.message; }
+      flowchart: { htmlLabels: true, curve: 'basis', padding: 10 } };
+    try {
+      mermaid.initialize(cfg);
+      // 그림을 하나씩 그린다 (순서도 sequenceDiagram은 맨 나중에)
+      const els = [...document.querySelectorAll('.mermaid')];
+      const seq = (el) => /^\s*sequenceDiagram/.test(el.textContent);
+      for (const el of [...els.filter((e) => !seq(e)), ...els.filter(seq)]) await mermaid.run({ nodes: [el] });
+      const isBad = (f) => { const g = f.querySelector('svg'); return !g || !g.getAttribute('viewBox'); };
+      for (let i = 0; i < 30 && [...document.querySelectorAll('figure.diagram')].some(isBad); i++) await new Promise((r) => setTimeout(r, 100));   // 크기 계산이 늦게 끝나는 그림을 기다린다
+      const bad = [...document.querySelectorAll('figure.diagram')].filter(isBad);
+      if (bad.length) document.title = 'MERMAID-ERROR 그림이 제대로 그려지지 않았습니다: ' + bad.map((f) => f.textContent.trim().slice(0, 50) + ' / ' + (f.querySelector('svg')?.outerHTML.slice(0, 80) || 'svg 없음')).join(' | ');
+    } catch (e) { document.title = 'MERMAID-ERROR ' + e.message; }
     window.__ready = true;
   });
 </script>
 </body></html>`;
 }
 
-async function buildOne(browser, ch) {
-  const ctx = { hid: 0 };
-  const marked = makeMarked(ctx);
-  let html = marked.parse(fixBold(ch.body.replace(/^\s*# .*\n/, '')));  // 첫 H1은 장 첫 쪽과 겹치므로 뺀다
-  // 차례: 번호 붙은 h2
-  const toc = [...html.matchAll(/<h2 id="(h\d+)" class="sec"><span class="no">(\d+)<\/span><span>(.*?)<\/span><\/h2>/g)]
-    .map((m) => `<li><span class="n">${m[2]}</span><a href="#${m[1]}">${m[3].replace(/<[^>]+>/g, '')}</a></li>`).join('');
-  const body = opener(ch.meta).replace('%%TOC%%', toc) + `<main class="chap">${html}</main>`;
-  const doc = page(ch.meta, body);
-  const name = ch.meta.pdf || path.basename(ch.file, '.md');
-  fs.mkdirSync(OUT_HTML, { recursive: true });
-  const htmlPath = path.join(OUT_HTML, `${name}.html`);
-  fs.writeFileSync(htmlPath, doc);
+const usedLine = (c) => `<p class="used-in">실습에서 쓰는 곳 · ${c.usedIn.map((u) => esc(u.label === '첫머리' ? u.title : u.num ? `${u.label} ${u.title}` : u.label)).join(' · ')}</p>`;
 
+function conceptBody(ch) {
+  const ctx = { hid: 0, prefix: 'c', base: ch.base };
+  const toc = [];
+  let html = render(ch.conceptIntro, ctx);
+  for (const c of ch.cOrder) {
+    const h = render(c.md, ctx);
+    const id = h.match(/id="([^"]+)"/)[1];
+    toc.push({ no: c.plain ? '·' : c.id, title: c.title, id });
+    html += c.plain ? h : h.replace(/(<\/h2>\n)/, `$1${usedLine(c)}`);
+  }
+  return opener(ch, 'concept', toc) + `<main class="chap">${html}</main>`;
+}
+
+function labBody(ch) {
+  const ctx = { hid: 0, prefix: 'l', base: ch.base };
+  const toc = [];
+  let html = '';
+  for (const s of ch.labs) {
+    const h = render(replaceMarks(s.md, ch, 'chip'), ctx);
+    if (s.head) toc.push({ no: s.num || '·', title: s.title, id: h.match(/id="([^"]+)"/)[1] });
+    html += h;
+  }
+  return opener(ch, 'lab', toc) + `<main class="chap">${html}</main>`;
+}
+
+function sideBody(ch) {
+  const ctx = { hid: 0, prefix: 's', base: ch.base };
+  const toc = [];
+  const shown = new Map();
+  let html = '';
+  for (const s of ch.labs) {
+    s.chunks.forEach((k, ki) => {
+      const left = render(replaceMarks(k.md, ch, 'drop'), ctx);
+      if (ki === 0 && s.head) toc.push({ no: s.num || '·', title: s.title, id: left.match(/id="([^"]+)"/)[1] });
+      const figs = [];
+      const cards = k.refs.map((id) => {
+        const c = ch.concepts.get(id);
+        if (shown.has(id)) {
+          return `<div class="ccard again"><div class="ccard-h"><b>${id}</b>${esc(c.title)}</div><p>앞의 ${esc(shown.get(id))} 오른쪽에서 이미 설명했습니다.</p></div>`;
+        }
+        shown.set(id, s.label);
+        let body = render(c.md.replace(/^## .*\n/, ''), ctx);
+        // 그림은 좁은 칸에서 글자가 너무 작아지므로, 카드에는 안내만 두고 이 줄 아래 전체 너비로 옮긴다
+        body = body.replace(/<figure class="diagram">[\s\S]*?<\/figure>/g, (fig) => {
+          figs.push(fig.replace('<figure class="diagram">', `<figure class="diagram wide"><figcaption class="fig-from"><b>${id}</b>${esc(c.title)} 그림</figcaption>`));
+          return `<p class="fig-note">▼ 그림은 왼쪽 실습의 이 부분이 끝나는 곳에 크게 실었습니다.</p>`;
+        });
+        return `<div class="ccard"><div class="ccard-h"><b>${id}</b>${esc(c.title)}</div>${body}</div>`;
+      }).join('');
+      const cls = ['pair', k.refs.length ? '' : 'solo', ki ? 'cont' : ''].filter(Boolean).join(' ');
+      html += `<section class="${cls}"><div class="lab-col">${left}</div>${k.refs.length ? `<aside class="concept-col"><div class="concept-col-t">📘 개념 정리</div>${cards}</aside>` : ''}</section>`;
+      if (figs.length) html += `<div class="pair-figs">${figs.join('')}</div>`;
+    });
+  }
+  return opener(ch, 'side', toc) + `<main class="chap">${html}</main>`;
+}
+
+async function toPdf(browser, ch, kind, body) {
+  const k = KINDS[kind];
+  const name = `${String(ch.meta.chapter).padStart(2, '0')}_${ch.meta.name}_${k.suffix}`;
+  fs.mkdirSync(path.join(OUT_HTML, k.dir), { recursive: true });
+  const htmlPath = path.join(OUT_HTML, k.dir, `${name}.html`);
+  fs.writeFileSync(htmlPath, page(ch, kind, body));
   const tab = await browser.newPage();
   await tab.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });
   await tab.waitForFunction('window.__ready === true', { timeout: 60000 });
   const title = await tab.title();
-  if (title.startsWith('MERMAID-ERROR')) throw new Error(`${ch.file}: ${title}`);
-  const out = path.join(OUT_PDF, `${name}.pdf`);
+  if (title.startsWith('MERMAID-ERROR')) fail(`${ch.dir} ${kind}: ${title}`);
+  fs.mkdirSync(path.join(OUT_PDF, k.dir), { recursive: true });
+  const out = path.join(OUT_PDF, k.dir, `${name}.pdf`);
   await tab.pdf({ path: out, preferCSSPageSize: true, printBackground: true, outline: true, tagged: true });
   await tab.close();
   console.log(`✓ ${path.relative(ROOT, out)}`);
 }
 
 const want = process.argv.slice(2);
-const files = fs.readdirSync(CH_DIR).filter((f) => /^\d\d_.*\.md$|^A\d_.*\.md$/.test(f)).sort()
-  .filter((f) => !want.length || want.some((w) => f.startsWith(w)));
-if (!files.length) { console.error('만들 장이 없습니다'); process.exit(1); }
-fs.mkdirSync(OUT_PDF, { recursive: true });
+const dirs = fs.readdirSync(CH_DIR).filter((d) => /^(\d\d|A\d)_/.test(d) && fs.existsSync(path.join(CH_DIR, d, 'chapter.yml'))).sort()
+  .filter((d) => !want.length || want.some((w) => d.startsWith(w)));
+if (!dirs.length) { console.error('만들 장이 없습니다'); process.exit(1); }
+const chapters = dirs.map(readChapter);   // 검사부터 모두 통과해야 PDF를 만든다
 const browser = await puppeteer.launch({ executablePath: CHROME, args: ['--allow-file-access-from-files'] });
 try {
-  for (const f of files) await buildOne(browser, readChapter(f));
+  for (const ch of chapters) {
+    await toPdf(browser, ch, 'concept', conceptBody(ch));
+    await toPdf(browser, ch, 'lab', labBody(ch));
+    await toPdf(browser, ch, 'side', sideBody(ch));
+  }
 } finally {
   await browser.close();
 }
