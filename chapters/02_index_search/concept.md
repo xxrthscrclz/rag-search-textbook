@@ -74,8 +74,8 @@ flowchart LR
 | 항목 | 뜻 |
 | --- | --- |
 | `_index`, `_id` | 어느 인덱스의 어느 문서인지 |
-| `_version` | 이 문서가 바뀐 횟수. 만들면 1, 덮어쓰거나 고치거나 지울 때마다 1씩 늘어남 |
-| `result` | `created` · `updated` · `deleted` · `not_found`. `_update`로 이미 같은 값을 보내면 아무것도 바꾸지 않고 `noop` |
+| `_version` | 문서의 버전 번호. 만들면 1, 덮어쓰거나 고치거나 지울 때마다 1씩 늘어남 |
+| `result` | `created` · `updated` · `deleted` · `not_found`. `_update`로 이미 같은 값을 보내면 아무것도 바꾸지 않고 `noop`(`_version`도 그대로) |
 | `_shards` | 몇 개의 샤드(주 샤드 + 복제본)에 써야 했고 몇 개에 썼는지. 노드가 하나라 복제본을 못 써서 `total: 2`, `successful: 1`이 정상(1장 C15) |
 | `found` | 읽기(`GET _doc`)에서 문서가 있는지. 없으면 HTTP `404`와 `"found": false` |
 
@@ -94,7 +94,7 @@ Elasticsearch가 문서를 담는 저장 구조는 한 번 쓰면 바꾸지 않�
 | 아이디로 조회 | `GET index2/_doc/1` | 아이디를 알아야 함. 저장 **즉시** 읽힘 |
 | 검색 | `GET index2/_search` + 쿼리 | 조건으로 찾음. **새로 고침 뒤에야** 찾아짐 |
 
-검색은 역색인(C7)을 거치는데, 새로 저장한 문서를 역색인에 반영해 검색할 수 있게 만드는 작업을 **새로 고침(refresh)**이라고 합니다. 기본으로 **1초마다** 자동으로 일어납니다. 그래서 문서를 넣자마자(1초 안에) 검색하면 방금 넣은 문서가 빠질 수 있습니다. Dev Tools에서 손으로 실행할 때는 거의 보이지 않지만, 프로그램으로 넣고 곧바로 검색하면 자주 겪습니다.
+검색은 역색인(C7)을 거칩니다. 새로 저장한 문서를 역색인에 반영해 검색할 수 있게 만드는 작업을 **새로 고침(refresh)**이라고 합니다. 새로 고침은 기본으로 **1초마다** 자동으로 일어납니다. 그래서 문서를 넣자마자(1초 안에) 검색하면 방금 넣은 문서가 빠질 수 있습니다. Dev Tools에서 손으로 실행할 때는 거의 보이지 않지만, 프로그램으로 넣고 곧바로 검색하면 자주 겪습니다. 덧붙여, 30초 넘게 검색 요청이 없던 인덱스는 자동 새로 고침을 쉬었다가 다음 검색이 들어올 때 새로 고칩니다.
 
 | 해결 방법 | 하는 일 |
 | --- | --- |
@@ -130,7 +130,7 @@ POST _bulk
 
 ## C5. 매핑과 다이내믹 매핑
 
-**매핑(mapping)**은 필드마다 「어떤 형식으로 저장하고 어떻게 검색할지」를 정한 설정입니다. 관계형 DB의 스키마에 해당합니다. 매핑을 미리 정하지 않고 문서를 넣으면, Elasticsearch가 처음 들어온 값을 보고 형식을 정합니다. 이것을 **다이내믹 매핑(dynamic mapping)**이라고 합니다.
+**매핑(mapping)**은 필드마다 「어떤 형식으로 저장하고 어떻게 검색할지」를 정한 설정입니다. 관계형 DB의 스키마에 해당합니다. 매핑을 미리 정하지 않고 문서를 넣으면, Elasticsearch가 처음 들어온 값을 보고 형식을 정합니다. 이렇게 자동으로 정하는 방식을 **다이내믹 매핑(dynamic mapping)**이라고 합니다.
 
 | JSON 값 | 정해지는 형식 |
 | --- | --- |
@@ -164,13 +164,13 @@ POST _bulk
 | --- | --- | --- |
 | 저장 방법 | 분석기로 **용어 여러 개로 나눠** 저장 | 값 **전체를 용어 하나로** 저장 |
 | `"Beautiful Day!"`의 용어 | `beautiful`, `day` | `Beautiful Day!` |
-| 잘하는 일 | 낱말로 찾기(전문 검색) | 값이 정확히 같은지 찾기, 집계, 정렬 |
+| 잘하는 일 | 낱말로 찾기(전문 검색, full-text search) | 값이 정확히 같은지 찾기, 집계, 정렬 |
 | 어울리는 데이터 | 제목, 본문, 상품명 | 국가 코드, 요일, 상태, 아이디 |
 | 집계·정렬 | 기본으로 안 됨 (오류) | 됨 |
 
 - 필드 하나를 두 방식으로 저장하는 것을 **멀티 필드(multi-field)**라고 합니다. 원래 필드는 `name`, 하위 필드는 `name.keyword`로 부릅니다. 문서에는 `name` 하나만 넣었지만 색인은 두 벌 생깁니다.
 - `ignore_above: 256`은 256자보다 긴 문자열은 keyword로 색인하지 않는다는 뜻입니다. 긴 본문은 통째로 같은지 비교할 일이 드물기 때문입니다.
-- text 필드로 집계하면 `Fielddata is disabled on [contents]` 오류가 납니다. text는 용어로 나뉘어 있어 「값 하나」가 없기 때문입니다. 집계·정렬은 `.keyword`로 합니다.
+- text 필드로 집계하면 `Fielddata is disabled on [contents]` 오류가 납니다. text는 용어로 나뉘어 있어 「값 하나」가 없고, 집계·정렬이 읽는 열 저장소(doc values, 4장 C1)도 만들지 않기 때문입니다. 집계·정렬은 `.keyword`로 합니다.
 
 ## C7. 역색인과 분석
 
@@ -193,10 +193,10 @@ contents (text 역색인)
 └─ day       → 문서 1, 위치 1
 
 contents.keyword (keyword 역색인)
-└─ beautiful day → 문서 1
+└─ Beautiful Day! → 문서 1
 ```
 
-분석기는 토큰마다 원문에서 몇 번째 글자에서 시작하고 끝나는지(**offset**, `start_offset`·`end_offset`)도 알려 줍니다. `beautiful`은 0에서 시작해 9 바로 앞에서 끝납니다(끝 번호는 포함하지 않음). 이 글자 위치는 기본 설정에서는 역색인에 저장되지 않고, 아래 두 API가 그때그때 분석해 보여 줍니다.
+분석기는 나눈 낱말(토큰)마다 원문에서 몇 번째 글자에서 시작하고 끝나는지(**offset**, `start_offset`·`end_offset`)도 알려 줍니다. `beautiful`은 0에서 시작해 9 바로 앞에서 끝납니다(끝 번호는 포함하지 않음). 이 글자 위치는 기본 설정에서는 역색인에 저장되지 않고, 아래 두 API가 그때그때 분석해 보여 줍니다.
 
 ### 분석 결과를 눈으로 보는 두 API
 
@@ -209,7 +209,7 @@ contents.keyword (keyword 역색인)
 
 ## C8. match와 term — 검색어를 나누느냐, 그대로 쓰느냐
 
-검색 쿼리는 크게 두 갈래입니다.
+검색 쿼리는 크게 두 갈래입니다. 글을 낱말로 나눠 찾는 **전문 쿼리**(full-text query, 전문은 「글 전체」라는 뜻)와, 값을 나누지 않고 그대로 찾는 **용어 수준 쿼리**(term-level query)입니다.
 
 | | 전문 쿼리 `match` | 용어 수준 쿼리 `term` |
 | --- | --- | --- |
@@ -230,7 +230,7 @@ contents.keyword (keyword 역색인)
 | `term contents.keyword "beautiful day"` | `beautiful day` | keyword 역색인에 있음 | 1건 |
 | `term contents.keyword "day"` | `day` | 없음 (`beautiful day` 통째뿐) | 0건 |
 
-**text 필드에는 match, keyword 필드에는 term**을 쓰면 헷갈릴 일이 없습니다. text 필드에 term을 쓰면 분석된 모양(소문자 낱말)을 정확히 맞혀야만 찾히고, keyword 필드에 match를 쓰면 keyword는 나누지 않으므로 결국 term처럼 통째로 같아야 찾힙니다.
+**text 필드에는 match, keyword 필드에는 term**을 쓰면 헷갈릴 일이 없습니다. text 필드에 term을 쓰면 분석된 모양(소문자 낱말)을 정확히 맞혀야만 찾힙니다. keyword 필드에 match를 쓰면, keyword는 나누지 않으므로 결국 term처럼 값이 통째로 같아야 찾힙니다.
 
 ### match의 두 가지 변형
 
@@ -292,7 +292,8 @@ contents.keyword (keyword 역색인)
 | --- | --- |
 | `error.type` | 오류의 종류. `index_not_found_exception`, `document_parsing_exception` 등 |
 | `error.reason` | 무엇이 잘못됐는지 알려 주는 설명. **가장 먼저 읽을 곳** |
-| `error.root_cause` | 근본 원인. 오류가 여러 겹으로 감싸졌을 때 가장 안쪽의 원인 |
+| `error.root_cause` | Elasticsearch가 골라 준 실제 원인. 검색 오류는 `error.reason`이 `all shards failed`뿐이라 `root_cause`의 `reason`을 읽음 |
+| `error.caused_by` | 이 오류를 일으킨 안쪽 오류. 더 자세한 까닭이 있을 수 있음 (예: `For input string: "twenty"`) |
 | `status` | HTTP 상태 코드 |
 
 1장 C12의 상태 코드에 이 장부터 만날 수 있는 것을 더해 정리합니다.

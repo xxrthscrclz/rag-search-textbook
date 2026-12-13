@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> 12장 7절까지 마쳐, `rag-miracl-ko-bm25` 인덱스에 문단 1,000건이 삭제 표시 없이(`_stats/docs`의 `deleted`가 0) 들어 있어야 교재와 같은 점수가 나옵니다. 이 장의 요청은 모두 Kibana Dev Tools에서 실행하고, `compare_queries.py` 스크립트(7·8절, 직접 해보기 1번)만 교재 저장소 폴더를 연 터미널에서 실행합니다. 이 명령은 Windows와 macOS에서 같습니다.
+> 교재와 같은 점수가 나오려면 12장 7절까지 마쳐서, `rag-miracl-ko-bm25` 인덱스에 문단 1,000건이 삭제 표시 없이(`_stats/docs`의 `deleted`가 0) 들어 있어야 합니다. 이 장의 요청은 모두 Kibana Dev Tools에서 실행하고, `compare_queries.py` 스크립트(7·8절, 직접 해보기 1번)만 교재 저장소 폴더를 연 터미널에서 실행합니다. 이 명령은 Windows와 macOS에서 같습니다.
 
 ## 1. 질문을 토큰으로 나눠 보기
 
@@ -125,7 +125,7 @@ GET /rag-miracl-ko-bm25/_explain/64649%233
 }
 ```
 
-응답의 `explanation`은 `value`(값)와 `description`(설명), `details`(하위 항목)가 겹겹이 들어 있는 구조입니다. 줄여서 나무 모양으로 보이면 다음과 같습니다.
+응답의 `explanation`은 `value`(값)와 `description`(설명), `details`(하위 항목)가 겹겹이 들어 있는 구조입니다. 줄여서 나무 모양으로 나타내면 다음과 같습니다.
 
 ```text
 9.276079   max of:                                  ← best_fields: 두 필드 중 큰 쪽
@@ -187,7 +187,7 @@ PUT /_synonyms/rag-miracl-ko-bm25-synonyms
 
 ### 인덱스를 닫고 분석기를 더한 뒤 다시 열기
 
-분석 설정은 열린 인덱스에서 바꿀 수 없으므로 닫기 → 설정 더하기 → 다시 열기 순서로 세 요청을 실행합니다. 닫혀 있는 동안에는 검색이 안 되므로 세 요청을 쉬지 않고 이어서 실행합니다.
+분석 설정은 열린 인덱스에서 바꿀 수 없으므로 닫기 → 설정 더하기 → 다시 열기 순서로 세 요청을 실행합니다. 닫혀 있는 동안에는 검색이 안 되므로 쉬지 않고 이어서 실행합니다.
 
 먼저 인덱스를 닫습니다. `"closed": true`가 나오면 닫힌 것입니다.
 
@@ -309,16 +309,16 @@ GET /rag-miracl-ko-bm25/_search
 
 ```text
 9.761846   max of:
-├─ 9.276079  sum of:                                ← title 필드 (3절과 같음)
-└─ 9.761846  sum of:                                ← text 필드
-   ├─ 4.63882    weight(text:출생)
-   └─ 5.1230254  weight(Synonym(text:병원 text:산원))
-      ├─ 2.2         boost
-      ├─ 5.4046774   idf   (n = 4, N = 1000)
-      └─ 0.4308579   tf    (termFreq = 1, dl = 64, avgdl = 56.418)
+├─ 9.761846  sum of:                                ← text 필드
+│  ├─ 4.63882    weight(text:출생)
+│  └─ 5.1230254  weight(Synonym(text:병원 text:산원))
+│     ├─ 2.2         boost
+│     ├─ 5.4046774   idf   (n = 4, N = 1000)
+│     └─ 0.4308579   tf    (termFreq = 1, dl = 64, avgdl = 56.418)
+└─ 9.276079  sum of:                                ← title 필드 (3절과 같음)
 ```
 
-본문의 `산원`이 일치해 본문 점수가 4.6388 + 5.1230 = 9.7618이 되었고, 이제 제목 점수 9.2761보다 커서 문서 점수가 됐습니다. 하지만 이름이 본문에 있는 1~3위 문단을 넘지는 못했습니다.
+본문의 `산원`이 일치해 본문 점수가 4.6388 + 5.1230 = 9.7618이 되었습니다. 이제 본문 점수가 제목 점수 9.2761보다 커서 문서 점수가 됩니다. 하지만 본문에 이름(`혼다`·`미나코`)이 나오는 1~3위 문단은 넘지 못했습니다.
 
 ## 6. 근거 문단 순위 올리기 — 가산점과 cross_fields
 
@@ -392,7 +392,7 @@ GET /rag-miracl-ko-bm25/_search
 | 3 | `64649#0` | 11.0339 |
 | 4 | `64649#24` | 10.2403 |
 
-`_explain`으로 보면 검색어마다 일치한 필드의 점수가 더해졌습니다.
+`_explain`으로 보면 검색어마다 일치한 필드의 점수가 더해져 있습니다.
 
 ```text
 18.847713  sum of:
@@ -414,14 +414,15 @@ GET /rag-miracl-ko-bm25/_search
 
 > 📘 개념 [C2. multi_match와 best_fields — 제목과 본문 중 높은 쪽](concept.md#c2-multi_match와-best_fields--제목과-본문-중-높은-쪽) · [C6. cross_fields — 검색어마다 필드를 넘나들며](concept.md#c6-cross_fields--검색어마다-필드를-넘나들며)
 
-[`labs/13_bm25/compare_queries.py`](../../labs/13_bm25/compare_queries.py)는 2절, 5절, 6절의 네 가지 검색을 차례로 보내고, 근거 문단의 순위와 점수, 1위 문단을 한 줄씩 출력합니다. 질문과 근거 문단, 가산점 낱말을 옵션으로 바꿀 수 있어 8절에서 다른 질문에도 씁니다. 4절의 `korean_search_synonyms` 분석기를 쓰므로 4절을 마친 뒤 실행합니다.
+[`labs/13_bm25/compare_queries.py`](../../labs/13_bm25/compare_queries.py)는 2절, 5절, 6절의 네 가지 검색을 차례로 보내고, 근거 문단의 순위와 점수, 1위 문단을 한 줄씩 출력합니다. 질문과 근거 문단, 가산점 낱말을 옵션으로 바꿀 수 있어 8절에서 다른 질문에도 씁니다. 4절의 `korean_search_synonyms` 분석기를 쓰므로 4절을 마친 뒤 실행합니다. 접속 부분은 11장 2절과 같습니다. 인증서 검증을 끄므로(`verify_certs=False`) `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/13_bm25/compare_queries.py
 """13장 실습: 같은 질문을 네 가지 BM25 검색으로 보내, 근거 문단의 순위를 비교한다.
 
 교재 저장소 폴더에서 실행:
     uv run labs/13_bm25/compare_queries.py
-    uv run labs/13_bm25/compare_queries.py --question "불교는 누가 창건했나요?" --target "426#4" --boost-word 창건
+다른 질문은 위 명령 뒤에 옵션을 한 줄로 이어 붙인다 (13장 실습 8절):
+    --question "불교는 누가 창건했나요?" --target "426#4" --boost-word 창건
 """
 
 import argparse
@@ -497,7 +498,9 @@ for name, query in QUERIES.items():
         response = es.search(index=INDEX, body={"size": TOP_K, "_source": False, "query": query})
     except NotFoundError:
         sys.exit(f"인덱스 {INDEX}가 없습니다. 12장 실습으로 먼저 색인하세요.")
-    except BadRequestError:
+    except BadRequestError as e:
+        if e.error == "index_closed_exception":   # e.error: 응답의 오류 종류(error.type)
+            sys.exit(f"인덱스 {INDEX}가 닫혀 있습니다. Kibana에서 POST /{INDEX}/_open을 실행하세요.")
         sys.exit("검색 분석기 korean_search_synonyms가 없습니다. 13장 실습 4절에서 먼저 추가하세요.")
     hits = response["hits"]["hits"]
     found = [(rank, hit["_score"]) for rank, hit in enumerate(hits, start=1) if hit["_id"] == args.target]
@@ -516,8 +519,9 @@ es.close()
 | `QUERIES` | 검색 방식 이름과 쿼리를 짝지은 딕셔너리. 6절의 `bool` 쿼리도 그대로 옮겼습니다. |
 | `"_source": False` | 순위만 보면 되므로 문서 본문은 받지 않습니다. |
 | `found` | 상위 10건 중 `_id`가 근거 문단인 것의 순위와 점수 |
+| `except BadRequestError` | 인덱스가 닫혀 있으면(`index_closed_exception`) `_open` 실행을, 그 밖의 오류에는 4절의 분석기 추가를 안내하고 끝냅니다. |
 
-교재 저장소 폴더를 연 터미널에서 실행합니다. 명령은 Windows와 macOS가 같습니다.
+교재 저장소 폴더를 연 터미널에서 실행합니다. 명령은 Windows와 macOS에서 같습니다.
 
 ```bat
 uv run labs/13_bm25/compare_queries.py
@@ -581,7 +585,7 @@ uv run labs/13_bm25/compare_queries.py
 
    질문은 `불교` `창건`, 본문 구절은 `싯다르타` `타마` `창시`입니다. `창건`과 `창시`가 다른 토큰이라 일치하지 않습니다. 「창건」은 문단 1,000개 어디에도 없어서, 이 질문은 사실상 `불교` 한 낱말로 검색됩니다.
 
-3. 7절의 스크립트를 이 질문으로 실행합니다.
+3. 7절의 스크립트를 이 질문으로 실행합니다. 질문에 띄어쓰기와 `?`가 있으므로 반드시 큰따옴표로 감쌉니다. 명령은 옵션까지 모두 한 줄에 이어서 입력합니다.
 
    ```bat
    uv run labs/13_bm25/compare_queries.py --question "불교는 누가 창건했나요?" --target "426#4" --boost-word 창건
@@ -598,7 +602,7 @@ uv run labs/13_bm25/compare_queries.py
    없음         -  261019#1     cross_fields, 동의어
    ```
 
-   지금의 동의어 규칙은 「병원」에만 적용되므로 순위가 그대로이고, `cross_fields`에서는 오히려 Top 10 밖으로 밀려났습니다. 순위를 올리는 방법은 직접 해보기 1번에서 찾아봅니다.
+   지금의 동의어 규칙은 「병원」에만 적용되므로 동의어를 써도 순위가 그대로입니다. `cross_fields`에서는 오히려 Top 10 밖으로 밀려났습니다. 순위를 올리는 방법은 직접 해보기 1번에서 찾아봅니다.
 
 ### 번외 · 검색어 반복과 BM25 점수
 
@@ -619,16 +623,16 @@ GET /rag-miracl-ko-bm25/_explain/261019%231
 
 ```text
 7.2980046  max of:
-├─ 7.2980046  sum of:                               ← text 필드
-│  └─ 7.2980046  weight(text:불교)   score(freq=9.0)
-│     ├─ 2.2         boost
-│     ├─ 3.7100816   idf   (n = 24, N = 1000)
-│     └─ 0.89412445  tf    (freq = 9, dl = 48, avgdl = 56.418)
-└─ 4.808029   sum of:                               ← title 필드
-   └─ 4.808029   weight(title:불교)
+├─ 4.808029   sum of:                               ← title 필드
+│  └─ 4.808029   weight(title:불교)
+└─ 7.2980046  sum of:                               ← text 필드
+   └─ 7.2980046  weight(text:불교)   score(freq=9.0)
+      ├─ 2.2         boost
+      ├─ 3.7100816   idf   (n = 24, N = 1000)
+      └─ 0.89412445  tf    (freq = 9, dl = 48, avgdl = 56.418)
 ```
 
-이 문단의 본문에는 「불교」가 **9번**(`freq=9.0`) 나옵니다. 「상좌부 불교대승 불교티베트 불교」처럼 낱말이 나열된 곳도 있습니다. 창시자 이름은 없지만, 반복된 `불교` 덕분에 본문 점수 7.2980으로 1위입니다. 반면 근거 문단 `426#4`는 본문에 `불교`가 2번이고(4.4075), 제목 「불교」의 점수 5.8728로 10위입니다. 9번 반복이 9배가 아니라 1.85배의 점수를 내는 이유(포화)는 개념 C7에 있습니다.
+이 문단의 본문에는 「불교」가 **9번**(`freq=9.0`) 나옵니다. 「상좌부 불교대승 불교티베트 불교」처럼 낱말이 나열된 곳도 있습니다. 창시자 이름은 없지만, 반복된 `불교` 덕분에 본문 점수 7.2980으로 1위입니다. 반면 근거 문단 `426#4`는 본문에 `불교`가 2번 나와 본문 점수가 4.4075입니다. 그래서 제목 「불교」의 점수 5.8728이 문서 점수가 되어 10위입니다. 9번 반복이 9배가 아니라 1.85배의 점수를 내는 이유(포화)는 개념 C7에 있습니다.
 
 ## 9. 하이라이트로 근거 문장 보여 주기
 
@@ -705,7 +709,7 @@ GET /rag-miracl-ko-bm25/_search
 - 2위 문단의 조각을 읽으면 출생이 아니라 입원한 병원이라는 것을 바로 알 수 있습니다.
 - 3위 문단은 본문에 `병원`도 `산원`도 없어 `highlight`가 없습니다.
 
-`highlight_query` 부분(`"highlight_query": { … }`)을 지우고 다시 실행하면, 점수용 쿼리의 낱말로 강조할 곳을 고릅니다. 1위 문단의 조각이 「`<em>출생</em>에 관해서는` 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. …」로 바뀝니다. 답이 있는 문장을 보여 주려면 무엇을 강조할지 따로 정하는 편이 낫습니다.
+`highlight_query` 부분(`"highlight_query": { … }`)을 지우고 다시 실행하면, Elasticsearch는 점수용 쿼리의 낱말로 강조할 곳을 고릅니다. 1위 문단의 조각이 「`<em>출생</em>에 관해서는` 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. …」로 바뀝니다. 답이 있는 문장을 보여 주려면 무엇을 강조할지 따로 정하는 편이 낫습니다.
 
 ## 직접 해보기
 
@@ -739,7 +743,7 @@ PUT /_synonyms/rag-miracl-ko-bm25-synonyms/founding
 }
 ```
 
-`reloaded_analyzers`에 `korean_search_synonyms`가 보이면 바로 반영된 것입니다. `korean_search_synonyms`로 질문을 분석하면 `불교` `창건` `창시`가 나옵니다. 스크립트를 다시 실행합니다.
+`reloaded_analyzers`에 `korean_search_synonyms`가 보이면 바로 반영된 것입니다. `korean_search_synonyms`로 질문을 분석하면 `불교` `창건` `창시`가 나옵니다. 8절 3번과 같은 한 줄 명령으로 스크립트를 다시 실행합니다.
 
 ```bat
 uv run labs/13_bm25/compare_queries.py --question "불교는 누가 창건했나요?" --target "426#4" --boost-word 창건
@@ -817,7 +821,7 @@ GET /rag-miracl-ko-bm25/_search
 <details>
 <summary>3번 풀이</summary>
 
-내장 Nori 분석기 `nori`를 쓰는 연습 인덱스를 만들고 두 문구를 넣습니다.
+내장 Nori 분석기 `nori`를 쓰는 연습 인덱스를 만들고 두 문구를 넣습니다. B는 문구가 길어 두 문장을 배열로 나눠 넣습니다. `text` 필드는 배열의 문장을 모두 한 필드로 색인하므로, 한 문자열로 넣을 때와 점수가 같습니다. 마지막 B에 붙인 `?refresh=wait_for`는 두 문서가 검색에 보일 때까지 기다리게 합니다(12장 C6).
 
 ```http Kibana
 PUT /rag-seo-demo
@@ -833,7 +837,12 @@ PUT /rag-seo-demo/_doc/A
 { "text": "강남역 맛집, 강남 점심 맛집, 강남역 점심 추천" }
 
 PUT /rag-seo-demo/_doc/B?refresh=wait_for
-{ "text": "강남역 3번 출구에서 도보 5분입니다. 평일 11시 30분부터 14시까지 점심 정식을 1인 18,000원에 판매합니다." }
+{
+  "text": [
+    "강남역 3번 출구에서 도보 5분입니다.",
+    "평일 11시 30분부터 14시까지 점심 정식을 1인 18,000원에 판매합니다."
+  ]
+}
 
 GET /rag-seo-demo/_search
 {
@@ -842,7 +851,11 @@ GET /rag-seo-demo/_search
 
 GET /rag-seo-demo/_search
 {
-  "query": { "match": { "text": "강남역 근처에서 1인 2만 원 이하로 점심을 먹을 수 있나요?" } }
+  "query": {
+    "match": {
+      "text": "강남역 근처에서 1인 2만 원 이하로 점심을 먹을 수 있나요?"
+    }
+  }
 }
 ```
 
@@ -884,11 +897,16 @@ DELETE /rag-seo-demo
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 점수가 교재와 소수점 둘째 자리부터 다르다 (예: 9.2761이 아니라 9.3088) | 덮어쓴 옛 문서가 통계에 남아 있습니다. `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`를 보고, 0이 아니면 12장 7절대로 다시 색인한 뒤 4절부터 다시 합니다. |
+| 점수가 교재와 조금 다르다 (예: 9.2761이 아니라 9.3088) | 덮어쓴 옛 문서가 통계에 남아 있습니다. `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`를 보고, 0이 아니면 12장 7절대로 다시 색인한 뒤 4절부터 다시 합니다. |
 | 순위가 교재와 한두 칸 다르지만 점수는 같다 | 동점 문단끼리의 순서입니다. 12장 7절처럼 `corpus.jsonl` 전체를 한 번에 색인하면 교재와 같아집니다. |
 | `_settings`에서 `Can't update non dynamic settings … for open indices` | 인덱스를 닫지 않았습니다. `POST /rag-miracl-ko-bm25/_close`를 먼저 실행합니다. |
-| 검색에서 `index_closed_exception` | 4절에서 인덱스를 닫은 채입니다. `POST /rag-miracl-ko-bm25/_open`을 실행합니다. |
-| `korean_search_synonyms`로 분석했는데 `산원`이 더해지지 않는다 | 분석기가 가리키는 동의어 세트가 없으면 오류 없이 동의어가 빠진 채로 만들어집니다. `GET /_synonyms/rag-miracl-ko-bm25-synonyms`로 세트가 있는지, 이름이 `_settings`의 `synonyms_set`과 같은지 확인합니다. 없으면 4절의 `PUT /_synonyms/…`를 실행합니다. 응답의 `reloaded_analyzers`에 `korean_search_synonyms`가 보이면 인덱스를 닫지 않아도 바로 반영됩니다. |
+| 검색에서 `index_closed_exception`, 또는 스크립트가 `인덱스 rag-miracl-ko-bm25가 닫혀 있습니다.`로 끝난다 | 4절에서 닫은 인덱스를 다시 열지 않았습니다. Kibana에서 `POST /rag-miracl-ko-bm25/_open`을 실행합니다. |
+| `korean_search_synonyms`로 분석했는데 `산원`이 더해지지 않는다 | 분석기가 가리키는 동의어 세트가 없으면 오류 없이 동의어가 빠진 채로 만들어집니다. `GET /_synonyms/rag-miracl-ko-bm25-synonyms`로 세트가 있는지, 이름이 `_settings`의 `synonyms_set`과 같은지 확인합니다. 없으면 4절의 `PUT /_synonyms/…`를 실행합니다. 그 응답의 `reloaded_analyzers`에 `korean_search_synonyms`가 보이면 인덱스를 닫지 않아도 바로 반영됩니다. |
 | `analyzer [korean_search_synonyms] not found` 또는 스크립트가 `검색 분석기 korean_search_synonyms가 없습니다.`로 끝난다 | 4절의 분석기 추가를 하지 않았거나, 12장 7절에서 인덱스를 다시 만든 뒤 4절을 다시 하지 않았습니다. 4절을 실행합니다. |
 | Kibana 밖(`curl` 등)에서 보낸 `_explain/64649#3`이 `"matched": false`이거나 문서를 찾지 못한다 | 주소의 `#` 뒤가 잘렸습니다. `#`을 `%23`으로 바꿉니다(`64649%233`). |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
+| `compare_queries.py`가 `error: unrecognized arguments`로 끝난다, 또는 macOS에서 `zsh: no matches found: …?` | `--question`의 질문을 큰따옴표로 감싸지 않았습니다. 따옴표가 없으면 질문이 띄어쓰기마다 다른 인자로 나뉘고, macOS 터미널(zsh)은 따옴표 밖의 `?`를 파일 이름 패턴으로 읽습니다. `--question "불교는 누가 창건했나요?"`처럼 감쌉니다. |
+| `compare_queries.py`가 `error: argument --boost-word: expected one argument`(또는 `--target`)로 끝나고, 남은 부분(`창건` 등)을 명령으로 찾지 못했다는 오류가 이어진다 | 명령을 여러 줄로 나눠 붙여 넣어서 줄마다 따로 실행됐습니다. 명령 전체를 한 줄로 이어 다시 실행합니다. |
+| 8절 3번의 출력에서 동의어를 쓰는 세 방식이 이미 2~3위다 | 직접 해보기 1번의 `창건` 규칙이 세트에 들어 있습니다(`GET /_synonyms/rag-miracl-ko-bm25-synonyms`에 `founding`이 보임). 직접 해보기 1번을 먼저 했다면 그 풀이의 출력과 같게 나오는 것이 정상입니다. |
 | 동의어 규칙을 고쳤는데 결과가 그대로다 | 규칙을 고친 응답의 `reloaded_analyzers`에 `korean_search_synonyms`가 있는지 봅니다. 검색 요청의 `analyzer`가 `korean_text`라면 동의어가 쓰이지 않습니다. |

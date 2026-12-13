@@ -11,10 +11,34 @@
 | `term_match_index` | text 필드의 색인 모양, match와 term 비교 |
 | `multifield_index` | 직접 해보기 |
 
+실습하는 동안 Elasticsearch와 Kibana가 켜져 있어야 합니다. 1장을 마친 뒤 터미널을 닫았거나 컴퓨터를 다시 켰다면 1장 8·9절과 같은 명령으로 다시 켭니다. 먼저 터미널을 하나 열어 Elasticsearch를 켭니다.
+
+```bat Windows
+cd /d C:\elk\elasticsearch-8.19.21\bin
+.\elasticsearch.bat
+```
+
+```bash macOS
+cd ~/elk/elasticsearch-8.19.21
+./bin/elasticsearch
+```
+
+Elasticsearch 터미널은 그대로 두고 **터미널을 하나 더** 열어 Kibana를 켭니다. 두 번째부터는 보안 안내나 등록 과정 없이 바로 켜집니다.
+
+```bat Windows
+cd /d C:\elk\kibana-8.19.21\bin
+.\kibana.bat
+```
+
+```bash macOS
+cd ~/elk/kibana-8.19.21
+./bin/kibana
+```
+
+Kibana는 켜지는 데 1~3분 걸립니다. 브라우저에서 `http://localhost:5601`을 열고, 로그인 화면이 나오면 `elastic` 계정과 1장 10절에서 정한 비밀번호로 로그인합니다. 그다음 **☰ → Management → Dev Tools**를 엽니다. 두 터미널은 실습 내내 켜 둡니다.
+
 > [!NOTE]
-> 실습 전에 Elasticsearch와 Kibana를 1장 8·9절처럼 켜 둡니다. 터미널 두 개(Elasticsearch용, Kibana용)가 실습 내내 켜져 있어야 합니다. 브라우저에서 `http://localhost:5601`에 `elastic` 계정으로 로그인한 뒤 **☰ → Management → Dev Tools**를 엽니다.
->
-> 이 장을 처음부터 다시 할 때는 10절의 `DELETE` 요청을 먼저 실행해 이 장의 인덱스를 지우고 시작합니다. 남아 있으면 `_version`이나 건수가 교재와 다르게 나옵니다.
+> 이 장을 처음부터 다시 할 때는 10절의 `DELETE` 요청을 먼저 실행해 이 장의 인덱스를 지우고 시작합니다. 인덱스가 남아 있으면 `_version`이나 건수가 교재와 다르게 나옵니다.
 
 > [!TIP]
 > Dev Tools에서는 커서가 놓인 요청 **하나만** 실행됩니다(`Ctrl`+`Enter`, macOS는 `Cmd`+`Enter`). 코드 상자에 요청이 여러 개 있으면 모두 붙여 넣은 뒤 위에서부터 차례로 커서를 옮겨 가며 실행합니다. `#`으로 시작하는 줄은 설명(주석)이라 실행되지 않습니다.
@@ -28,6 +52,8 @@
 ```http Kibana
 GET _cat/indices?v&s=index&h=index,health,docs.count
 ```
+
+경로 뒤 `?` 다음이 옵션(쿼리 문자열, 1장 C12)이고, 옵션 여러 개는 `&`로 잇습니다. 1장의 `GET /_cat/plugins?v`처럼 경로 앞에 `/`를 붙여도 같은 요청입니다. 이 장부터는 `/`를 빼고 씁니다.
 
 | 옵션 | 뜻 |
 | --- | --- |
@@ -66,7 +92,7 @@ GET index1
 }
 ```
 
-`GET index1`은 인덱스의 설정(`settings`)과 매핑(`mappings`)을 보여 줍니다. 아직 문서가 없어 `mappings`는 비어 있고, 주 샤드 1개·복제본 1개가 기본값입니다.
+`GET index1`은 인덱스의 설정(`settings`)과 매핑(`mappings`)을 보여 줍니다. 아직 문서가 없어 `mappings`는 비어 있습니다. `settings`의 주 샤드 1개·복제본 1개는 기본값입니다.
 
 ```text
 {
@@ -94,7 +120,7 @@ index  health docs.count
 index1 yellow          0
 ```
 
-`health`가 `yellow`입니다. 노드가 하나뿐이라 복제본을 둘 곳이 없어서이며, 이 교재 환경에서는 정상입니다(1장 C15). 뒤에서 만드는 인덱스도 모두 `yellow`로 나옵니다. 이제 `index1`을 지웁니다.
+`health`가 `yellow`입니다. 노드가 하나뿐이라 복제본을 둘 곳이 없기 때문입니다. 이 교재 환경에서는 정상입니다(1장 C15). 뒤에서 만드는 인덱스도 모두 `yellow`로 나옵니다. 이제 `index1`을 지웁니다.
 
 ```http Kibana
 DELETE index1
@@ -128,7 +154,7 @@ PUT index2/_doc/1
 }
 ```
 
-오른쪽 응답 창에 보이는 HTTP 상태는 `201 - Created`입니다. Elasticsearch가 필드 형식을 어떻게 정했는지 매핑을 봅니다.
+오른쪽 응답 창에 보이는 HTTP 상태는 `201 - Created`입니다. `_shards`의 `successful`이 `total`보다 작은 것은 복제본을 둘 노드가 없기 때문입니다. 이 환경에서는 정상입니다(개념 정리 C2). Elasticsearch가 필드 형식을 어떻게 정했는지 매핑을 봅니다.
 
 ```http Kibana
 GET index2/_mapping
@@ -166,7 +192,9 @@ PUT index2/_doc/2
   "name": "jane",
   "country": "france"
 }
+```
 
+```http Kibana
 PUT index2/_doc/3
 {
   "name": "kim",
@@ -348,7 +376,7 @@ GET index2/_doc/2
 
 > 📘 개념 [C4. 벌크 API — 여러 동작을 한 번에](concept.md#c4-벌크-api--여러-동작을-한-번에)
 
-문서 두 개를 요청 하나로 넣습니다. 동작 줄과 문서 줄을 번갈아 **한 줄에 하나씩** 씁니다. Dev Tools는 여러 줄로 펼친 JSON도 보낼 때 한 줄로 합쳐 주지만, 5장처럼 벌크 파일을 Python으로 그대로 보낼 때는 이 모양을 직접 지켜야 하므로 처음부터 한 줄씩 쓰는 습관을 들입니다(개념 정리 C4).
+문서 두 개를 요청 하나로 넣습니다. 동작 줄과 문서 줄을 번갈아 **한 줄에 하나씩** 씁니다. Dev Tools는 여러 줄로 펼친 JSON도 보낼 때 한 줄로 합쳐 줍니다. 하지만 5장처럼 벌크 파일을 Python으로 그대로 보낼 때는 이 모양을 직접 지켜야 합니다. 그러니 처음부터 한 줄씩 쓰는 습관을 들입니다(개념 정리 C4).
 
 ```http Kibana
 POST _bulk
@@ -388,7 +416,7 @@ GET index2/_count
 
 > 📘 개념 [C6. text와 keyword — 문자열을 담는 두 방법](concept.md#c6-text와-keyword--문자열을-담는-두-방법) · [C7. 역색인과 분석](concept.md#c7-역색인과-분석)
 
-이제 검색을 위한 인덱스 `term_match_index`를 새로 만듭니다. 첫 줄은 「있으면 지우고, 없으면 그냥 넘어가라」는 뜻이라, 실습을 처음부터 다시 할 때도 그대로 쓸 수 있습니다.
+이제 검색을 위한 인덱스 `term_match_index`를 새로 만듭니다. 첫 요청은 「있으면 지우고, 없으면 그냥 넘어가라」는 뜻이라, 실습을 처음부터 다시 할 때도 그대로 쓸 수 있습니다.
 
 ```http Kibana
 DELETE term_match_index?ignore_unavailable=true
@@ -438,7 +466,7 @@ POST term_match_index/_analyze
 }
 ```
 
-결과는 위와 **똑같이** `beautiful`, `day` 두 개입니다. standard 분석기가 소문자로 바꾸고 `!`를 버렸기 때문입니다. 같은 문장을 `contents.keyword`로 분석하면 어떨까요?
+결과는 앞의 `"beautiful day"`와 **똑같이** `beautiful`, `day` 두 개입니다. standard 분석기가 소문자로 바꾸고 `!`를 버렸기 때문입니다. 같은 문장을 `contents.keyword`로 분석하면 어떨까요?
 
 ```http Kibana
 POST term_match_index/_analyze
@@ -456,11 +484,11 @@ POST term_match_index/_analyze
 }
 ```
 
-keyword는 나누지도, 바꾸지도 않고 통째로 용어 하나입니다.
+keyword는 문장을 나누지도 바꾸지도 않고 통째로 용어 하나로 둡니다.
 
 ### 저장된 문서의 실제 용어
 
-`_termvectors`는 이미 저장된 문서가 어떤 용어로 색인됐는지 보여 줍니다. 본문의 `positions`·`offsets`는 위치와 글자 범위를 함께 보여 달라는 뜻이고, `field_statistics`·`term_statistics`를 `false`로 두면 문서 수 같은 통계는 빼고 짧게 나옵니다.
+`_termvectors`는 이미 저장된 문서가 어떤 용어로 색인됐는지 보여 줍니다. 본문의 `positions`·`offsets`는 위치와 글자 범위를 함께 보여 달라는 뜻입니다. `field_statistics`·`term_statistics`를 `false`로 두면 문서 수 같은 통계가 빠져 응답이 짧아집니다.
 
 ```http Kibana
 GET term_match_index/_termvectors/1
@@ -681,6 +709,9 @@ GET term_match_index/_search
 
 8절의 쿼리들을 Python으로 보내 건수만 표로 출력합니다. 1장의 `check_es.py`와 같은 방법으로 `.env`를 읽어 접속합니다.
 
+> [!NOTE]
+> 코드의 `verify_certs=False`는 서버 인증서가 진짜인지 확인하지 않는 설정입니다. 내 컴퓨터(`localhost`) 안에서만 통신하는 실습이라 씁니다. 그래서 `.env`의 `ES_URL`이 `localhost`(또는 `127.0.0.1`)가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 Elasticsearch에 접속할 때는 이 접속 부분을 그대로 쓰지 말고 `ca_certs`로 인증서를 확인합니다(1장 C13).
+
 ```python file=labs/02_index_search/term_vs_match.py
 """2장 실습: 같은 문서에 match 쿼리와 term 쿼리를 보내 검색 건수를 비교한다.
 
@@ -754,7 +785,9 @@ es.close()
 | `es.index(index=INDEX, id="1", document={…}, refresh=True)` | `PUT term_match_index/_doc/1?refresh=true` + 본문 |
 | `es.search(index=INDEX, query={kind: {field: text}})` | `GET term_match_index/_search` + `{"query": {"term": {…}}}` (`kind`가 `match`면 `"match"`) |
 
-`refresh=True`가 없으면 바로 다음 줄의 검색이 새로 고침 전에 실행되어 모든 건수가 0으로 나올 수 있습니다. VS Code 터미널에서 작업 폴더가 교재 저장소(`rag-search-textbook`)인지 확인하고 실행합니다. Windows와 macOS에서 같은 명령입니다. 이 코드는 `term_match_index`를 지우고 새로 만들므로 7·8절을 다시 해도 결과는 같습니다.
+`refresh=True`가 없으면 바로 다음 줄의 검색이 새로 고침 전에 실행되어 모든 건수가 0으로 나올 수 있습니다.
+
+교재 저장소 폴더를 연 VS Code 창에서 **Terminal → New Terminal**로 터미널을 엽니다. 줄 앞(프롬프트)이 Windows는 `C:\workspace\rag-search-textbook>`, macOS는 `rag-search-textbook %`로 끝나면 교재 저장소 폴더입니다. 다른 폴더라면 `cd /d C:\workspace\rag-search-textbook`(macOS는 `cd ~/workspace/rag-search-textbook`)로 옮깁니다. 실행 명령은 Windows와 macOS에서 같습니다. 이 코드는 `term_match_index`를 지우고 새로 만들므로 7·8절을 다시 해도 결과는 같습니다.
 
 ```bat
 uv run labs/02_index_search/term_vs_match.py
@@ -773,13 +806,15 @@ term   contents.keyword  'beautiful day'  1
 term   contents.keyword  'day'            0
 ```
 
-둘째 줄(`match 'Day'`)을 빼면 8절의 표와 같은 건수입니다. 둘째 줄은 8절에 없던 비교로, 같은 `Day`라도 match는 찾고(둘째 줄) term은 못 찾는(넷째 줄) 것을 한 화면에서 볼 수 있습니다.
+결과의 둘째 줄(`match 'Day'`)을 빼면 8절의 표와 같은 건수입니다. 둘째 줄은 8절에 없던 비교입니다. 같은 `Day`라도 match는 찾고(둘째 줄) term은 못 찾는(넷째 줄) 것을 한 화면에서 볼 수 있습니다.
 
 ## 10. 실습 인덱스 지우기
 
 > 📘 개념 [C2. REST 요청으로 하는 CRUD](concept.md#c2-rest-요청으로-하는-crud)
 
-**「직접 해보기」를 마친 뒤** 지웁니다. 「직접 해보기」에서 `index2`와 `term_match_index`를 다시 쓰기 때문입니다. 다음 장에서는 이 장의 인덱스를 쓰지 않습니다. 인덱스 이름을 쉼표로 이어 한 번에 지울 수 있고, `ignore_unavailable=true`는 목록 중 없는 인덱스가 있어도 오류 없이 넘어가게 합니다.
+**「직접 해보기」를 마친 뒤** 지웁니다. 「직접 해보기」에서 `index2`와 `term_match_index`를 다시 쓰기 때문입니다. 다음 장에서는 이 장의 인덱스를 쓰지 않습니다.
+
+인덱스 이름을 쉼표로 이어 한 번에 지울 수 있고, `ignore_unavailable=true`는 목록 중 없는 인덱스가 있어도 오류 없이 넘어가게 합니다.
 
 ```http Kibana
 DELETE index2,term_match_index,multifield_index?ignore_unavailable=true
@@ -791,13 +826,19 @@ DELETE index2,term_match_index,multifield_index?ignore_unavailable=true
 }
 ```
 
-`GET _cat/indices?v&s=index&h=index,health,docs.count`로 세 인덱스가 사라졌는지 확인합니다.
+세 인덱스가 사라졌는지 확인합니다.
+
+```http Kibana
+GET _cat/indices?v&s=index&h=index,health,docs.count
+```
+
+목록에 `index2`, `term_match_index`, `multifield_index`가 없으면 됩니다.
 
 ## 직접 해보기
 
 > 📘 개념 [C6. text와 keyword — 문자열을 담는 두 방법](concept.md#c6-text와-keyword--문자열을-담는-두-방법) · [C8. match와 term — 검색어를 나누느냐, 그대로 쓰느냐](concept.md#c8-match와-term--검색어를-나누느냐-그대로-쓰느냐) · [C2. REST 요청으로 하는 CRUD](concept.md#c2-rest-요청으로-하는-crud)
 
-1. 매핑을 직접 정해 `multifield_index`를 만들고 문서 세 개를 넣습니다. 그다음 (가) `contents`에 `match "day"`, (나) `contents.keyword`에 `term "day"`를 실행해 건수를 확인하고, (다) (나)에서 문서를 찾으려면 검색어를 무엇으로 바꿔야 하는지 찾아보세요. 마지막으로 (라) `contents.keyword`로 terms 집계를 실행해 값별 문서 수를 확인합니다.
+1. 매핑을 직접 정해 `multifield_index`를 만들고 문서 세 개를 넣습니다. 그다음 (가) `contents`에 `match "day"`, (나) `contents.keyword`에 `term "day"`를 실행해 건수를 확인합니다. (다) (나)에서 문서를 찾으려면 검색어를 무엇으로 바꿔야 하는지 찾아보세요. 마지막으로 (라) `contents.keyword`로 terms 집계를 실행해 값별 문서 수를 확인합니다.
 
    ```http Kibana
    PUT multifield_index
@@ -837,7 +878,7 @@ DELETE index2,term_match_index,multifield_index?ignore_unavailable=true
    ```
 
 2. `index2`에 아이디 없이 `POST index2/_doc`로 문서를 하나 넣어 보세요. 응답의 `_id`는 어떻게 생겼나요? 그 아이디로 문서를 읽어 보세요.
-3. `term_vs_match.py`의 `tests` 목록 마지막 줄 `("term", "contents.keyword", "day"),` 아래, 닫는 괄호 `]` 위에 다음 두 줄을 더해 저장합니다. 실행하기 전에 각각 몇 건일지 예상한 뒤 9절의 명령으로 실행해 확인해 보세요.
+3. `term_vs_match.py`의 `tests` 목록 마지막 줄 `("term", "contents.keyword", "day"),` 아래, 닫는 괄호 `]` 위에 다음 두 줄을 더해 저장합니다(`Ctrl`+`S`, macOS는 `Cmd`+`S`). 실행하기 전에 각각 몇 건일지 예상한 뒤 9절의 명령으로 실행해 확인해 보세요.
 
    ```python
        ("match", "contents", "DAY night"),
@@ -914,7 +955,7 @@ POST index2/_doc
 }
 ```
 
-응답의 `_id`는 `"P34vY6IBpTgRPSaJ7w9p"`처럼 Elasticsearch가 만든 20자짜리 문자열입니다(실행할 때마다 다름). 응답에서 복사해 `GET index2/_doc/복사한_아이디`로 읽습니다. 아이디를 직접 정할 필요가 없는 로그 같은 데이터는 이렇게 넣습니다. 같은 요청을 두 번 보내면 아이디가 다른 문서 두 개가 생긴다는 점에 주의합니다.
+응답의 `_id`는 `"P34vY6IBpTgRPSaJ7w9p"`처럼 Elasticsearch가 만든 20자짜리 문자열입니다(실행할 때마다 다름). 이 아이디를 응답에서 복사해 `GET index2/_doc/복사한_아이디`로 읽습니다. 아이디를 직접 정할 필요가 없는 로그 같은 데이터는 이렇게 넣습니다. 같은 요청을 두 번 보내면 아이디가 다른 문서 두 개가 생긴다는 점에 주의합니다.
 
 </details>
 
@@ -943,15 +984,15 @@ match  contents.keyword  'beautiful day'  1
 - [ ] `_bulk`로 두 문서를 넣고 `"errors": false`, `_count` 4건을 확인했다.
 - [ ] `_analyze`와 `_termvectors`로 `contents`와 `contents.keyword`의 용어를 비교했다.
 - [ ] 8절 쿼리 여섯 개의 건수를 예상하고 실행해 표와 같은지 확인했다.
-- [ ] `term_vs_match.py`가 8절과 같은 건수를 출력했다.
+- [ ] `term_vs_match.py`가 8절 표와 같은 건수를 출력했다(8절에 없는 `match 'Day'` 줄은 빼고 비교).
 - [ ] 실습 인덱스를 지웠다.
 
 ## 정리
 
-- 문서는 `PUT 인덱스/_doc/아이디`로 넣고 읽고 고치고 지웁니다. 없는 인덱스는 문서를 넣을 때 자동으로 만들어집니다.
+- 문서는 `인덱스/_doc/아이디` 경로로 다룹니다. `PUT`으로 넣거나 덮어쓰고, `GET`으로 읽고, `DELETE`로 지웁니다. 일부만 고칠 때는 `_update`를 씁니다. 없는 인덱스는 문서를 넣을 때 자동으로 만들어집니다.
 - 다이내믹 매핑은 처음 값으로 형식을 정합니다. 문자열은 `text`와 `.keyword` 두 벌로 색인됩니다.
 - `_analyze`(아무 문장), `_termvectors`(저장된 문서)로 실제 용어를 보면 검색 결과를 설명할 수 있습니다.
-- `match`는 검색어를 분석해 찾고, `term`은 그대로 찾습니다. text에는 match, keyword에는 term입니다.
+- `match`는 검색어를 분석해 찾고, `term`은 그대로 찾습니다. text에는 match, keyword에는 term을 씁니다.
 - 프로그램에서 넣고 곧바로 검색할 때는 `refresh=True`를 줍니다.
 
 ## 문제가 생겼을 때
@@ -960,13 +1001,19 @@ match  contents.keyword  'beautiful day'  1
 
 | 증상 | 확인할 것 |
 | --- | --- |
+| 브라우저에 `Kibana server is not ready yet`이 나온다 | Kibana가 아직 켜지는 중입니다. 1~3분 기다린 뒤 브라우저 페이지를 새로 고칩니다. 계속 나오면 Elasticsearch 터미널이 켜져 있는지 확인합니다. Kibana는 Elasticsearch가 켜져 있어야 준비됩니다. |
+| `PUT index1`에서 `resource_already_exists_exception` | 전에 만든 `index1`이 남아 있습니다. `DELETE index1`로 지우고 다시 만듭니다. 직접 해보기 1번의 `multifield_index`도 같습니다. |
 | `PUT Index2/_doc/1`에서 `invalid_index_name_exception` | 인덱스 이름에 대문자가 있습니다. 소문자로 바꿉니다. |
-| 문서를 넣었는데 `_search`에 안 나온다 | 1초쯤 뒤 다시 실행합니다. 새로 고침 전이었습니다. Python에서는 저장할 때 `refresh=True`를 줍니다. |
+| 문서를 넣었는데 `_search`에 안 나온다 | 새로 고침(기본 1초마다) 전에 검색했습니다. 1초쯤 뒤 다시 실행합니다. Python에서는 저장할 때 `refresh=True`를 줍니다. |
 | `_bulk`에서 `Malformed action/metadata line [N], expected field [create], [delete], [index] or [update] but found […]` | N번째 줄이 동작 줄이어야 하는데 다른 것이 왔습니다. 동작 줄(`{"index":…}`) 다음에 문서 줄이 꼭 하나씩 있는지, 동작 이름에 오타(`indx` 등)가 없는지 확인합니다. |
 | Python이나 curl로 `_bulk`를 보냈더니 `The bulk request must be terminated by a newline` | 마지막 줄 끝에 줄바꿈이 없습니다. Dev Tools는 알아서 붙이지만, 직접 보낼 때는 맨 끝에 줄바꿈을 넣습니다(개념 정리 C4). |
-| `_bulk` 응답이 `"errors": true` | `items`에서 `"status": 400`인 항목의 `error.reason`을 봅니다. 대개 형식이 맞지 않는 값입니다. |
+| `_bulk` 응답이 `"errors": true` | `items`에서 `status`가 400대인 항목의 `error.reason`을 봅니다. `400`은 대개 형식이 맞지 않는 값이고, `409`는 `create`로 이미 있는 아이디를 넣은 경우입니다. |
 | `document_parsing_exception … failed to parse field` | 이미 정해진 필드 형식과 다른 값을 넣었습니다. `GET 인덱스/_mapping`으로 형식을 보고 값을 고칩니다. |
 | `Fielddata is disabled on [필드]` | text 필드로 집계·정렬했습니다. `필드.keyword`를 씁니다. |
 | `index_not_found_exception` | 인덱스 이름이 틀렸거나 이미 지웠습니다. `GET _cat/indices?v`로 확인합니다. |
 | Dev Tools에서 요청을 실행했는데 다른 요청이 실행된다 | 커서가 다른 요청 위에 있었습니다. 실행할 요청의 첫 줄을 클릭한 뒤 실행합니다. |
-| `term_vs_match.py`에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
+| `_version`이나 건수가 교재와 다르다 | 같은 요청을 두 번 실행했거나, 전에 한 실습의 인덱스가 남아 있습니다. 교재와 똑같이 보려면 10절의 `DELETE`를 실행하고 3절부터 다시 합니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 9절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| Windows에서 `cd /d`가 오류를 내거나, 줄 앞이 `PS C:\…>`로 시작한다 | PowerShell 창입니다. VS Code 터미널이면 `Ctrl`+`Shift`+`P` → **Terminal: Select Default Profile**(한국어: **터미널: 기본 프로필 선택**) → **Command Prompt**를 고르고 터미널을 새로 엽니다(1장 5절). Elasticsearch·Kibana를 켜려고 연 창이면 시작 메뉴에서 `cmd`를 검색해 **명령 프롬프트**를 엽니다(1장 「문제가 생겼을 때」 첫 줄). |
+| `term_vs_match.py`에서 `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`의 `ES_URL`이 `https://localhost:9200`이고 `ES_PASSWORD`가 맞는지 확인합니다. |
+| 직접 해보기 3번에서 `IndentationError: unexpected indent`나 `'tuple' object is not callable` | 더한 두 줄이 닫는 괄호 `]` 아래로 갔거나, 줄 끝 쉼표가 빠졌습니다. 두 줄을 `]` 위에 두고 줄마다 끝에 `,`를 붙입니다. |

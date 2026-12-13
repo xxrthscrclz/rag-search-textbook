@@ -35,7 +35,7 @@ class SiemAlert(BaseModel):
     rule_id: str = Field(min_length=1, description="규칙 ID — {{context.rule.id}}")
     rule_name: str = Field(min_length=1, description="규칙 이름 — {{context.rule.name}}")
     severity: Literal["low", "medium", "high", "critical"] = Field(description="심각도 — {{context.rule.severity}}")
-    action_time: str = Field(min_length=1, description="Kibana가 보낸 시각 — {{date}}")
+    action_time: str = Field(min_length=1, description="규칙이 액션을 보내기로 정한 시각 — {{date}}")
     # 없어도 되는 필드: 경보를 만든 묶음(IP·계정). 커넥터 Test처럼 보내지 않으면 None
     source_ip: str | None = Field(default=None, description="출발지 IP — {{#context.alerts}}{{source.ip}}{{/context.alerts}}")
     user_name: str | None = Field(default=None, description="계정 이름 — {{#context.alerts}}{{user.name}}{{/context.alerts}}")

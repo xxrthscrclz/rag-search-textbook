@@ -1,9 +1,12 @@
 """17장 실습: BM25 · kNN · RRF · RRF+리랭킹을 같은 정답지로 채점해 비교한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/17_rrf_rerank/compare_methods.py                 질문 50개 전체의 평균
-    uv run labs/17_rrf_rerank/compare_methods.py --question "혼다 미나코의 출생 병원은 어디인가요?"
-    uv run labs/17_rrf_rerank/compare_methods.py --no-rerank     리랭커 없이 세 방식만
+    질문 50개 전체의 평균:
+        uv run labs/17_rrf_rerank/compare_methods.py
+    질문 하나만 자세히:
+        uv run labs/17_rrf_rerank/compare_methods.py --question "혼다 미나코의 출생 병원은 어디인가요?"
+    리랭커 없이 세 방식만:
+        uv run labs/17_rrf_rerank/compare_methods.py --no-rerank
 
 질문 벡터는 미리 계산한 파일(bge-m3-queries.npz)을 쓴다. 임베딩 모델을 띄우지 않아
 리랭커 모델 하나만 메모리에 올라간다.

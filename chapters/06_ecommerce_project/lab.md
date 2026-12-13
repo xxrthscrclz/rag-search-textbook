@@ -6,8 +6,8 @@ Kibana의 샘플 주문 데이터로 주문을 검색하고, 통계를 계산하
 
 ### 진행 방법
 
-- 문제마다 먼저 스스로 요청을 작성해 실행하고, 그다음 풀이(접힌 상자)와 비교합니다. 요구사항을 만족하면 풀이와 다른 방법도 좋습니다.
-- AI 도구를 써도 됩니다. 다만 AI가 제안한 요청도 직접 실행해 요구사항을 만족하는지, 결과가 맞는지 확인합니다.
+- 문제마다 먼저 스스로 요청을 작성해 실행하고, 그다음 풀이 상자와 비교합니다. 요구사항을 만족하면 풀이와 다른 방법도 좋습니다.
+- AI 도구를 써도 됩니다. 다만 AI가 제안한 요청도 직접 실행해 요구사항을 만족하는지, 결과가 맞는지 확인합니다. AI 도구에 코드나 오류 메시지를 붙여 넣을 때 `.env`의 비밀번호는 넣지 않습니다.
 - 대시보드는 Kibana에서 만들고, 파일 저장과 가공은 Python으로 합니다.
 - 풀이의 숫자는 교재를 만들 때 실제로 실행한 결과입니다.
 
@@ -15,7 +15,7 @@ Kibana의 샘플 주문 데이터로 주문을 검색하고, 통계를 계산하
 | --- | --- |
 | 원본 인덱스 (조회만) | `kibana_sample_data_ecommerce` (4장 1절에서 넣은 샘플 데이터) |
 | 인덱스 템플릿 | `orders-template` |
-| 실습 인덱스 | `orders-001`, `orders-002`, `orders-003` |
+| 실습 인덱스 | `orders-001`, `orders-002`, `orders-003` (직접 해보기 3번은 `orders-004`) |
 | Kibana 대시보드 | `주문 분석` |
 | 실습 코드 | `labs/06_ecommerce_project/` 의 `es.py`, `ex1_…` ~ `ex6_…` |
 | 만들어지는 파일 | `labs/06_ecommerce_project/output/` 의 `targets_3_1.csv`, `orders.jsonl`, `order_products.csv` |
@@ -151,7 +151,7 @@ uv run labs/06_ecommerce_project/es.py
 - `query` 값을 바꾸면 다른 검색 조건을 실행할 수 있습니다. 예: `query = {"term": {"geoip.country_iso_code": "US"}}`.
 - `size=10`은 이번 요청으로 가져올 최대 문서 수이고, 조건에 맞는 전체 주문 수는 `track_total_hits=True` 덕분에 따로 정확히 나옵니다.
 - 주문 날짜와 첫 문서 ID(`_id`)는 샘플 데이터를 넣을 때 정해지므로 컴퓨터마다 다릅니다. 주문번호와 금액은 같습니다.
-- 접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 1장 `check_es.py`와 같고(1장 C13), 이 장의 다른 스크립트에도 똑같이 들어 있습니다.
+- 접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 1장 `check_es.py`와 같고, 이 장의 다른 스크립트에도 똑같이 들어 있습니다. 인증서 확인을 끄는 코드라 `.env`의 `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ### 필드 참고표
 
@@ -212,7 +212,7 @@ GET kibana_sample_data_ecommerce/_search
 > [!IMPORTANT]
 > 샘플 데이터의 날짜는 **넣은 날**에 따라 달라집니다. Dev Tools 요청의 날짜는 자기 기준일로 바꿔 씁니다. Python 스크립트는 기준일을 스스로 구하므로 고칠 필요가 없습니다. Kibana는 샘플 날짜를 요일과 시각을 지킨 채 주 단위로 옮기므로, 기준일부터 센 건수와 금액은 교재와 같게 나옵니다.
 
-연습문제 1은 실습 인덱스를, 2~6은 원본 인덱스에 위 기간을 적용해 씁니다.
+연습문제 1은 실습 인덱스를 쓰고, 2~6은 원본 인덱스에 위 기간을 적용해 씁니다.
 
 ## 2. 연습문제 1-1 · 두 인덱스에 같은 저장 규칙 적용하기
 
@@ -367,7 +367,7 @@ es = Elasticsearch(
 try:
     for index in TARGETS:
         if not es.indices.exists(index=index):
-            sys.exit(f"{index}가 없습니다. Dev Tools에서 orders-template을 등록하고 PUT {index}로 먼저 만드세요.")
+            sys.exit(f"{index} 인덱스가 없습니다. Dev Tools에서 orders-template을 등록하고 PUT {index}로 먼저 만드세요.")
 except AuthenticationException:
     sys.exit("인증 실패: .env의 ES_USERNAME, ES_PASSWORD를 확인하세요.")
 except ESConnectionError:
@@ -441,6 +441,7 @@ POST orders-001/_update/550375
 ```
 
 ```http Kibana
+# 보여 줄 필드만 골라 조회
 GET orders-001/_doc/550375?_source_includes=order_id,customer_id,order_date,total_quantity,taxful_total_price
 ```
 
@@ -456,7 +457,7 @@ GET orders-001/_doc/550375?_source_includes=order_id,customer_id,order_date,tota
 }
 ```
 
-`_source_includes`는 응답에 보여 줄 필드만 고르는 옵션입니다. 빼고 조회하면 다른 필드가 모두 그대로인 것을 확인할 수 있습니다. 같은 방법으로 `"taxful_total_price": 35.98`을 보내 되돌리면 `_version`이 3이 되고 금액은 35.98입니다.
+`_source_includes`는 응답에 보여 줄 필드만 고르는 옵션입니다. 이 옵션을 빼고 조회하면 다른 필드가 모두 그대로인 것을 확인할 수 있습니다. 같은 방법으로 `"taxful_total_price": 35.98`을 보내 되돌리면 `_version`이 3이 되고 금액은 35.98입니다.
 
 #### 11~15. 삭제 후 다시 넣기
 
@@ -464,7 +465,7 @@ GET orders-001/_doc/550375?_source_includes=order_id,customer_id,order_date,tota
 GET orders-002/_doc/550375
 ```
 
-응답의 `"_source": { … }` 안의 내용 전체를 복사해 둡니다.
+응답에서 `"_source":` 바로 뒤의 `{`부터 그 짝인 `}`까지를 복사해 둡니다. `"_source":`라는 이름은 빼고, 중괄호는 포함합니다. 14번에서 이 내용을 그대로 본문으로 씁니다.
 
 ```http Kibana
 DELETE orders-002/_doc/550375
@@ -495,7 +496,7 @@ PUT orders-002/_doc/550375
 }
 ```
 
-응답은 `"result": "created"`(201)입니다. 다시 `GET orders-002/_doc/550375`로 조회하면 `"found": true`이고 `_source`가 11번과 같습니다. 바로 `GET orders-002/_count`를 하면 9가 나올 수 있는데, 1초쯤 뒤 새로 고침이 끝나면 10입니다(개념 C1).
+응답은 `"result": "created"`(201)입니다. 다시 `GET orders-002/_doc/550375`로 조회하면 `"found": true`이고 `_source`가 11번과 같습니다. 바로 `GET orders-002/_count`를 하면 9가 나올 수 있습니다. 1초쯤 뒤 새로 고침이 끝나면 10입니다(개념 C1).
 
 | 인덱스 | 최종 문서 수 | 필드 형식 일치 여부 |
 | --- | ---: | --- |
@@ -647,7 +648,7 @@ GET orders-003/_count
 }
 ```
 
-결과는 차례로 `"count": 1`, `0`, `1`입니다. `campaign_id`는 keyword라 `SUMMER-01` 전체가 토큰 하나이므로 `SUMMER`로는 찾을 수 없고, `campaign_name`은 text라 `Special`이 소문자 `special`로 색인되어 찾을 수 있습니다.
+결과는 차례로 `"count": 1`, `0`, `1`입니다. `campaign_id`는 keyword라 `SUMMER-01` 전체가 토큰 하나이므로 `SUMMER`로는 찾을 수 없습니다. `campaign_name`은 text라 `Special`이 소문자 `special`로 색인되어 찾을 수 있습니다.
 
 #### 6. shipping_id
 
@@ -740,7 +741,7 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-`hits.total.value`는 9로, 조건에 맞는 주문이 9건뿐이라 9건이 모두 나옵니다. 첫 문서의 끝부분은 다음과 같습니다.
+`hits.total.value`는 9입니다. 조건에 맞는 주문이 9건뿐이라 9건이 모두 나옵니다. 첫 문서의 끝부분은 다음과 같습니다.
 
 ```text
 "_score": null,
@@ -754,14 +755,14 @@ GET kibana_sample_data_ecommerce/_search
 "sort": [ 167.0, "730517" ]
 ```
 
-필드로 정렬했으므로 `_score`는 `null`이고, `sort`의 금액이 166.96이 아니라 `167.0`인 것은 색인된 `half_float` 값으로 정렬했기 때문입니다(개념 C11).
+필드로 정렬했으므로 `_score`는 `null`입니다. `sort`의 금액이 166.96이 아니라 `167.0`인 것은 색인된 `half_float` 값으로 정렬했기 때문입니다(개념 C11).
 
 </details>
 
 <details>
 <summary>2-2 풀이</summary>
 
-`should`에 단어마다 `match`를 하나씩 두면 맞는 조건 수만큼 점수가 더해져, 두 단어가 모두 있는 주문의 점수가 높아집니다. `minimum_should_match: 1`로 하나 이상은 맞아야 하게 하고, `_name`으로 맞은 조건을 표시합니다.
+`should`에 단어마다 `match`를 하나씩 두면 맞는 조건 수만큼 점수가 더해져, 두 단어가 모두 있는 주문의 점수가 높아집니다. `minimum_should_match: 1`로 적어도 하나는 맞게 하고, `_name`으로 맞은 조건을 표시합니다.
 
 ```http Kibana
 GET kibana_sample_data_ecommerce/_search
@@ -914,7 +915,7 @@ set_and = all_order_ids(query_and)
 set_or = all_order_ids(query_or)
 print(f"\n2-1 전체 {len(set_and)}건, 2-2 전체 {len(set_or)}건")
 print(f"공통 주문 {len(set_and & set_or)}건, 2-2에서 새로 추가된 주문 {len(set_or - set_and)}건")
-print(f"2-1에만 있는 주문 {len(set_and - set_or)}건 (0이어야 한다: 모두 포함이면 하나 이상 포함도 맞으므로)")
+print(f"2-1에만 있는 주문 {len(set_and - set_or)}건 (0이어야 한다: 2-1의 주문은 모두 2-2 조건에도 맞으므로)")
 
 es.close()
 ```
@@ -943,13 +944,13 @@ uv run labs/06_ecommerce_project/ex2_search_orders.py
 
 2-1 전체 9건, 2-2 전체 58건
 공통 주문 9건, 2-2에서 새로 추가된 주문 49건
-2-1에만 있는 주문 0건 (0이어야 한다: 모두 포함이면 하나 이상 포함도 맞으므로)
+2-1에만 있는 주문 0건 (0이어야 한다: 2-1의 주문은 모두 2-2 조건에도 맞으므로)
 ```
 
 관찰할 점:
 
 - 두 단어가 모두 맞은 9건이 점수 2.98~4.60으로 위에 오고, 한 단어만 맞은 주문은 1.71 이하입니다. 맞은 `should` 조건의 점수가 더해졌기 때문입니다.
-- 두 단어가 모두 맞아도 점수가 다릅니다. 상품명이 짧고 상품 수가 적은 주문(`Suit - navy / Basic T-shirt - blue`)일수록 점수가 높습니다. 필드가 짧을수록 단어 하나의 무게가 커지는 BM25 점수의 성질입니다.
+- 두 단어가 모두 맞아도 점수가 다릅니다. 상품명이 짧고 상품 수가 적은 주문(`Suit - navy / Basic T-shirt - blue`)일수록 점수가 높습니다. 필드가 짧을수록 단어 하나의 무게가 커지는 BM25 점수의 성질입니다(2장 C9).
 - `Sweatshirt`만 있는 주문은 shirt로 찾을 수 없습니다. 영어 분석기가 `sweatshirt`를 한 단어로 두기 때문입니다(개념 C3).
 - 점수의 합으로 순서를 정하므로, 데이터에 따라서는 한 단어만 맞은 주문이 위로 올 수도 있습니다. 두 단어가 모두 맞은 주문을 더 확실히 위에 두려면 `should`에 `{"match": {"products.product_name": {"query": "basic shirt", "operator": "and", "boost": 3}}}`처럼 두 단어 모두를 요구하는 조건을 하나 더 넣어 가산점을 줍니다.
 
@@ -1014,7 +1015,7 @@ GET kibana_sample_data_ecommerce/_count
 }
 ```
 
-`"count": 160`입니다. 여러 값 중 하나는 `terms`, 빼기는 `must_not`입니다. `customer_id`는 keyword라 문자열 `"22"`로 찾습니다.
+`"count": 160`입니다. 여러 값 중 하나와 맞는지는 `terms`로, 빼기는 `must_not`으로 씁니다. `customer_id`는 keyword라 문자열 `"22"`로 찾습니다.
 
 </details>
 
@@ -1182,11 +1183,16 @@ with OUTPUT.open("w", newline="", encoding="utf-8-sig") as f:  # utf-8-sig: 엑�
     writer.writerow(["주문번호", "고객 ID", "국가", "금액"])
     for hit in resp["hits"]["hits"]:
         s = hit["_source"]
-        writer.writerow([s["order_id"], s["customer_id"], s["geoip"]["country_iso_code"], s["taxful_total_price"]])
+        writer.writerow(
+            [s["order_id"], s["customer_id"], s["geoip"]["country_iso_code"], s["taxful_total_price"]]
+        )
 
 with OUTPUT.open(encoding="utf-8-sig") as f:
     rows = sum(1 for _ in csv.reader(f)) - 1  # 머리글 한 줄 제외
-print(f"      CSV 저장: output/{OUTPUT.name}, {rows}행 (마지막 단계 {counts[-1]}건과 같은가: {rows == counts[-1]})\n")
+print(
+    f"      CSV 저장: output/{OUTPUT.name}, {rows}행"
+    f" (마지막 단계 {counts[-1]}건과 같은가: {rows == counts[-1]})\n"
+)
 
 # ---- 3-2: 여섯 가지 대상을 filters 집계 한 번으로 ----
 big = {"range": {"taxful_total_price": {"gte": 100}}}
@@ -1211,7 +1217,10 @@ for name in targets:
     print(f"      {pad(name, 36)}{buckets[name]['doc_count']:>6}")
 
 n = {name[0]: b["doc_count"] for name, b in buckets.items()}
-print(f"      4번 = 3번 + 5번 + 6번: {n['4']} = {n['3']} + {n['5']} + {n['6']} → {n['4'] == n['3'] + n['5'] + n['6']}")
+print(
+    f"      4번 = 3번 + 5번 + 6번: {n['4']} = {n['3']} + {n['5']} + {n['6']}"
+    f" → {n['4'] == n['3'] + n['5'] + n['6']}"
+)
 
 es.close()
 ```
@@ -1241,7 +1250,7 @@ uv run labs/06_ecommerce_project/ex3_condition_counts.py
       4번 = 3번 + 5번 + 6번: 481 = 112 + 319 + 50 → True
 ```
 
-출력의 `output/`는 스크립트가 있는 폴더 안, 곧 `labs/06_ecommerce_project/output/`입니다(저장소 맨 위가 아닙니다). 6-1, 6-2의 파일도 같은 곳에 생깁니다. CSV 앞부분입니다. `utf-8-sig`로 저장해 엑셀에서 열어도 한글 머리글이 깨지지 않습니다.
+출력에 나온 `output/` 폴더는 스크립트가 있는 폴더 안의 `labs/06_ecommerce_project/output/`입니다. 저장소 맨 위 폴더가 아닙니다. 6-1, 6-2의 파일도 같은 곳에 생깁니다. 이 폴더는 저장소의 `.gitignore`에 들어 있어 Git에 기록되지 않습니다. 내보낸 파일에 고객 ID·이름·이메일 같은 고객 정보(샘플 데이터라 가상 값)가 들어가기 때문입니다. 실습 코드를 내 저장소(1장의 `es-rag-practice` 등)로 옮겨 올릴 때도 그 저장소의 `.gitignore`에 `output/`을 적어 결과 파일을 올리지 않습니다. VS Code 왼쪽 탐색기에서 파일을 오른쪽 클릭하고 **Reveal in File Explorer**(macOS는 **Reveal in Finder**)를 누르면, 그 파일이 선택된 채로 폴더가 열립니다. 파일을 `utf-8-sig`로 저장했으므로 엑셀에서 열어도 한글 머리글이 깨지지 않습니다. CSV 앞부분은 다음과 같습니다.
 
 ```text
 주문번호,고객 ID,국가,금액
@@ -1323,7 +1332,7 @@ GET kibana_sample_data_ecommerce/_search
     …
 ```
 
-`size`를 넉넉히(100) 주어 국가 10개가 모두 왔고, `sum_other_doc_count`가 0이라 빠진 국가가 없습니다. 위의 5개가 답입니다.
+`size`를 넉넉히(100) 주어 국가 10개가 모두 왔고, `sum_other_doc_count`가 0이라 빠진 국가가 없습니다. 앞의 5개 국가가 답입니다.
 
 | 국가 | 주문 건수 | 주문 금액 합계 | 평균 주문 금액 |
 | --- | ---: | ---: | ---: |
@@ -1415,7 +1424,9 @@ resp = es.search(
     },
 )
 agg = resp["aggregations"]["by_country"]
-print(f"국가 버킷 {len(agg['buckets'])}개, 빠진 문서(sum_other_doc_count) {agg['sum_other_doc_count']}건 → 모든 국가를 받았는가: {agg['sum_other_doc_count'] == 0}")
+print(f"국가 버킷 {len(agg['buckets'])}개, "
+      f"빠진 문서(sum_other_doc_count) {agg['sum_other_doc_count']}건 → "
+      f"모든 국가를 받았는가: {agg['sum_other_doc_count'] == 0}")
 
 rows = [
     {"country": b["key"], "count": b["doc_count"], "sum": b["sum_price"]["value"], "avg": b["avg_price"]["value"]}
@@ -1561,7 +1572,7 @@ GET kibana_sample_data_ecommerce/_search
 "total_amount": { "value": 75198.19921875 }
 ```
 
-`extended_bounds`의 `max`는 **마지막 날짜**(12-02)입니다. 쿼리의 `lt`(12-03)와 헷갈리지 않습니다. Python으로 두 기간을 계산하고 검증합니다. 5-2도 같은 파일에서 계산합니다.
+`extended_bounds`의 `max`는 **마지막 날짜**(12-02)입니다. 쿼리의 `lt`(12-03)와 헷갈리지 않도록 합니다. Python으로 두 기간을 계산하고 검증합니다. 5-2도 같은 파일에서 계산합니다.
 
 ```python file=labs/06_ecommerce_project/ex5_daily_compare.py
 """6장 연습문제 5-1, 5-2: 일별 주문 건수·금액을 기간 A와 B로 비교하고, 미국 주문의 금액과 비중 변화를 본다.
@@ -1753,14 +1764,14 @@ Kibana는 기본으로 브라우저의 시간대(한국은 UTC+9)로 날짜를 �
 1. **☰ → Analytics → Dashboards**를 엽니다. 목록에 샘플의 `[eCommerce] Revenue Dashboard`가 있지만 쓰지 않습니다.
 2. 오른쪽 위 **Create dashboard**를 누릅니다. 빈 대시보드가 편집 상태(**Editing New Dashboard**)로 열립니다.
 3. 오른쪽 위 시간 선택기의 `Last 15 minutes` 글자를 누릅니다. 시작과 끝 두 칸으로 나뉘고, 시작 칸의 창이 열립니다.
-4. 창 위쪽의 **Absolute** 탭을 누릅니다. 맨 아래 **Start date** 칸의 내용을 지우고 `Nov 26, 2026 @ 00:00:00.000`을 입력한 뒤 `Enter`를 누릅니다.
-5. 오른쪽 끝 칸(`now`)을 누르고, 같은 방법으로 **Absolute** 탭의 **End date** 칸에 `Dec 9, 2026 @ 23:59:59.999`를 넣고 `Enter`를 누릅니다.
+4. 창 위쪽의 **Absolute** 탭을 누릅니다. 맨 아래 **Start date** 칸의 내용을 지우고 자기 기준일의 00:00을 입력한 뒤 `Enter`를 누릅니다. 교재의 기준일이면 `Nov 26, 2026 @ 00:00:00.000`입니다.
+5. 오른쪽 끝 칸(`now`)을 누르고, 같은 방법으로 **Absolute** 탭의 **End date** 칸에 기준일 + 13일의 `23:59:59.999`를 넣고 `Enter`를 누릅니다. 교재에서는 `Dec 9, 2026 @ 23:59:59.999`입니다.
 6. 맨 오른쪽 버튼이 **Update**로 바뀌어 있습니다. 눌러서 기간을 적용합니다. 적용되면 버튼 이름이 다시 **Refresh**가 됩니다.
 
 ![시간 선택기 — 시작·끝 칸, Absolute 탭, End date 입력, Update](images/time-picker-absolute.png "55%")
 
 > [!IMPORTANT]
-> 시간 선택기의 끝 시각은 **포함**됩니다. 끝을 `Dec 10, 2026 @ 00:00:00.000`으로 두면 그 시각의 주문까지 들어갑니다. 쿼리의 「12-10 미만」과 맞추려면 전날 `23:59:59.999`로 둡니다. 날짜는 자기 기준일(시작)과 기준일 + 13일(끝)로 바꿉니다.
+> 시간 선택기의 끝 시각은 **포함**됩니다. 끝을 `Dec 10, 2026 @ 00:00:00.000`으로 두면 그 시각의 주문까지 들어갑니다. 쿼리의 「12-10 미만」과 맞추려면 전날 `23:59:59.999`로 둡니다.
 
 #### ③ 전체 현황 — Metric 3개
 
@@ -1805,7 +1816,7 @@ Kibana 8.19의 차트 종류 목록에는 가로 막대가 따로 없습니다. 
 
 3. **Vertical axis** 아래 칸을 눌러 함수 **Top values**, 필드 `geoip.country_iso_code`를 고릅니다. **Number of values**는 기본이 `5`이므로 `10`으로 바꿔 모든 국가가 보이게 합니다(이 기간의 국가는 10개입니다). **Close**를 누릅니다.
 4. **Horizontal axis** 아래 칸을 눌러 함수 **Sum**, 필드 `taxful_total_price`를 고르고 **Close**를 누릅니다.
-5. **Vertical axis**의 칸(`Top 10 values of geoip.country_iso_code`)을 다시 눌러 **Rank by**가 `Sum of taxful_total_price`, **Rank direction**이 **Descending**인지 확인합니다. 3에서는 금액이 아직 없어 `Alphabetical`로 보이지만, 4에서 Sum을 넣으면 금액 순으로 바뀝니다.
+5. **Vertical axis**의 칸(`Top 10 values of geoip.country_iso_code`)을 다시 눌러 **Rank by**가 `Sum of taxful_total_price`, **Rank direction**이 **Descending**인지 확인합니다. 3단계에서는 금액이 아직 없어 `Alphabetical`로 보이지만, 4단계에서 Sum을 넣으면 금액 순으로 바뀝니다.
 
 ![Vertical axis 설정 — Top values, 국가 필드, 10개, 금액 합계 내림차순](images/lens-bar-top-values.png)
 
@@ -1923,9 +1934,9 @@ GET kibana_sample_data_ecommerce/_search
 
 #### 대시보드로 확인하기
 
-1. 시간 선택기를 기간 A(`Nov 26, 2026 @ 00:00:00.000`부터 `Dec 2, 2026 @ 23:59:59.999`까지)로 바꾸면 주문금액 합계가 75,198.20(화면에는 끝자리 0을 빼고 `$75,198.2`), 기간 B(`Dec 3, 2026 @ 00:00:00.000`부터 `Dec 9, 2026 @ 23:59:59.999`까지)로 바꾸면 78,111.23이어야 합니다.
+1. 시간 선택기를 기간 A(`Nov 26, 2026 @ 00:00:00.000`부터 `Dec 2, 2026 @ 23:59:59.999`까지)로 바꾸면 주문금액 합계가 75,198.20이어야 합니다(화면에는 끝자리 0을 빼고 `$75,198.2`). 기간 B(`Dec 3, 2026 @ 00:00:00.000`부터 `Dec 9, 2026 @ 23:59:59.999`까지)로 바꾸면 78,111.23이어야 합니다.
 2. 공통 분석 기간으로 되돌리고 미국만 거릅니다. 방법은 두 가지이고, 어느 쪽이든 결과는 같습니다.
-   - 위쪽 검색 막대(`Filter your data using KQL syntax`)에 `geoip.country_iso_code : "US"`를 입력하고 `Enter`를 누릅니다.
+   - 위쪽 검색 막대(`Filter your data using KQL syntax`)에 `geoip.country_iso_code : "US"`를 입력하고 `Enter`를 누릅니다. KQL(Kibana Query Language)은 Kibana 검색 막대에 쓰는 짧은 검색 문법으로, 7장에서 자세히 봅니다.
    - 검색 막대 왼쪽의 **+** 버튼(**Add filter**)을 누릅니다. 첫 칸(필드)에 `geoip.country_iso_code`, 둘째 칸(연산자)에 **is**, 셋째 칸(값)에 `US`를 고르고 **Add filter**를 누릅니다. 검색 막대 아래에 `geoip.country_iso_code: US` 필터가 생깁니다.
 
 ![Add filter 창 — 필드, is, US를 고르고 Add filter](images/dashboard-add-filter.png)
@@ -1988,10 +1999,10 @@ Python으로 파일에서 다음 값을 계산하고, Dev Tools에서 같은 조
 
 #### PIT 열기
 
-지금 시점의 데이터를 1분 동안 고정합니다.
+지금 시점의 데이터를 5분 동안 고정합니다. Dev Tools에서는 PIT id와 `sort` 값을 손으로 복사해 넣느라 요청 사이가 길어지므로, Python 코드(1분)보다 넉넉하게 잡습니다. 요청을 보낼 때마다 다시 5분으로 늘어납니다.
 
 ```http Kibana
-POST kibana_sample_data_ecommerce/_pit?keep_alive=1m
+POST kibana_sample_data_ecommerce/_pit?keep_alive=5m
 ```
 
 ```text
@@ -2003,7 +2014,7 @@ POST kibana_sample_data_ecommerce/_pit?keep_alive=1m
 
 #### 첫 페이지
 
-경로에 인덱스 이름을 쓰지 않고, `pit.id`에 위의 `id`를 붙여 넣습니다.
+경로에 인덱스 이름을 쓰지 않고, `pit.id`에 PIT를 열 때 받은 `id`를 붙여 넣습니다.
 
 ```http Kibana
 GET _search
@@ -2011,7 +2022,7 @@ GET _search
   "size": 100,
   "pit": {
     "id": "여기에 PIT id를 붙여 넣기",
-    "keep_alive": "1m"
+    "keep_alive": "5m"
   },
   "query": {
     "bool": {
@@ -2041,7 +2052,7 @@ GET _search
 
 #### 다음 페이지
 
-첫 페이지 요청을 그대로 두고, `"sort"` 아래에 마지막 문서의 `sort` 값을 통째로 넣은 `search_after` 한 줄만 더해 다시 보냅니다.
+첫 페이지 요청을 그대로 두고, `"sort"` 아래에 마지막 문서(응답 맨 아래, 100번째 문서)의 `sort` 값을 통째로 넣은 `search_after` 한 줄만 더해 다시 보냅니다.
 
 ```http Kibana
   "sort": [
@@ -2050,7 +2061,7 @@ GET _search
   "search_after": ["554533", 1392],
 ```
 
-둘째 페이지는 `554556`부터 시작합니다. `sort` 배열의 두 번째 숫자는 PIT가 자동으로 붙인 동점 처리 값입니다(개념 C6). 이 숫자는 컴퓨터마다 다를 수 있으니, 교재의 값이 아니라 **자기 응답의** 마지막 `sort` 값을 복사해 넣습니다. 빈 `hits`가 나올 때까지 반복하면 553건을 모두 가져옵니다. 끝나면 PIT를 닫습니다.
+둘째 페이지는 `554556`부터 시작합니다. `sort` 배열의 두 번째 숫자는 PIT가 자동으로 붙인 동점 처리 값입니다(개념 C6). 이 숫자는 컴퓨터마다 다를 수 있으니, 교재의 값이 아니라 **자기 응답의** 마지막 `sort` 값을 복사해 넣습니다. 응답 맨 위의 `pit_id`가 처음 받은 `id`와 다르면 `pit.id`도 그 값으로 바꿉니다(개념 C6). 빈 `hits`가 나올 때까지 반복하면 553건을 모두 가져옵니다. 끝나면 PIT를 닫습니다.
 
 ```http Kibana
 DELETE _pit
@@ -2397,8 +2408,8 @@ order_id,customer_id,order_date,taxful_total_price,product_id,product_name,quant
 - 주문 553건이 상품 1,220행이 되었습니다. 주문 하나에 상품이 평균 2.2개입니다.
 - 상품 행마다 주문 금액을 그냥 더하면 100,719.98로, 실제(42,328.80)의 **2.38배**입니다. 상품이 2개인 주문의 금액은 두 번, 4개인 주문은 네 번 더해졌기 때문입니다. 주문번호마다 한 번만 더하면 실제와 같습니다.
 - 이번 대상에서는 모든 상품의 수량이 1이라 상품 행 수와 수량 합계가 같습니다. 전체 데이터에는 수량이 2인 상품 행이 4개 있어, 대상에 따라서는 수량 합계가 행 수보다 커집니다. 「상품 몇 줄」과 「상품 몇 개」는 다른 질문입니다.
-- 상품 목록이 빈 주문은 0건입니다. 있었다면 펼친 결과에서 그 주문이 사라지므로(행이 생기지 않음), 스크립트처럼 따로 세어 보고하거나 상품 칸을 비운 행을 하나 남기는 규칙을 정해야 합니다.
-- 금액은 원본 값(`_source`)으로 계산했으므로 표시할 때만 소수 둘째 자리로 반올림했습니다.
+- 상품 목록이 빈 주문은 0건입니다. 그런 주문이 있었다면 펼친 결과에서 그 주문이 사라지므로(행이 생기지 않음), 스크립트처럼 따로 세어 보고하거나 상품 칸을 비운 행을 하나 남기는 규칙을 정해야 합니다.
+- 금액은 원본 값(`_source`)으로 계산하고, 표시할 때만 소수 둘째 자리로 반올림했습니다.
 
 </details>
 
@@ -2420,7 +2431,7 @@ DELETE _index_template/orders-template
 
 - `labs/06_ecommerce_project/output/` 폴더의 파일은 필요 없으면 지웁니다. 스크립트를 다시 실행하면 새로 만들어집니다.
 - 대시보드 `주문 분석`은 남겨 두어도 됩니다. 지우려면 **Dashboards** 목록에서 줄 왼쪽 칸을 체크한 뒤 위에 나타나는 **Delete 1 dashboard**를 누릅니다.
-- `dateFormat:tz`는 원래대로 돌립니다. 7장부터는 Kibana 화면이 날짜를 브라우저 시간대(한국 시각)로 보여 준다고 보고 설명합니다. Advanced Settings의 **Time zone** 아래 **Reset to default**를 누르거나 값을 `Browser`로 바꾼 뒤, **Save changes**와 **Reload page**를 누릅니다.
+- `dateFormat:tz`는 원래대로 돌립니다. 7장부터는 Kibana 화면이 날짜를 브라우저 시간대(한국 시각)로 보여 준다는 전제로 설명합니다. Advanced Settings의 **Time zone** 아래 **Reset to default**를 누르거나 값을 `Browser`로 바꾼 뒤, **Save changes**와 **Reload page**를 누릅니다.
 
 ## 직접 해보기
 
@@ -2564,7 +2575,7 @@ GET orders-001,orders-004/_mapping/field/products._id
 - [ ] 2-1(9건)과 2-2(58건)의 전체 집합을 비교해 공통 9건, 추가 49건을 구했다.
 - [ ] 3-1의 단계별 건수와 CSV 행 수(160)가 맞고, 3-2에서 「4번 = 3번 + 5번 + 6번」을 확인했다.
 - [ ] 국가별 평균 상위 5개와, 건수·금액 순위의 차이(MA와 FR)를 구했다.
-- [ ] 기간 A·B의 일별 표와 증감률, 미국 비중이 오른 날(1건)을 구했다.
+- [ ] 기간 A·B의 일별 표와 증감률, 미국 금액은 줄었는데 비중은 오른 날(1건)을 구했다.
 - [ ] `주문 분석` 대시보드를 만들고 쿼리 결과(2,058건, 153,309.43)와 숫자를 맞췄다.
 - [ ] `orders.jsonl`(553줄)을 만들고, 금액 차이 2.84의 원인을 설명할 수 있다.
 - [ ] `order_products.csv`(1,220행)를 만들고, 상품 행에서 주문 금액을 그냥 더하면 안 되는 이유를 설명할 수 있다.
@@ -2586,15 +2597,19 @@ GET orders-001,orders-004/_mapping/field/products._id
 | 증상 | 확인할 것 |
 | --- | --- |
 | 건수가 교재와 다르다 | Dev Tools 요청의 날짜를 자기 기준일로 바꿨는지, `time_zone`이 `UTC`인지 확인합니다. 샘플 데이터를 다시 넣으면 기준일이 바뀝니다. |
-| `ex1_copy_orders.py`가 `orders-001가 없습니다` | 2절 풀이의 템플릿과 `PUT orders-001`, `PUT orders-002`를 먼저 실행합니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| 실습 코드에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
+| `ex1_copy_orders.py`에서 `orders-001 인덱스가 없습니다` | 2절 풀이의 템플릿과 `PUT orders-001`, `PUT orders-002`를 먼저 실행합니다. |
+| `PUT orders-001`에서 `resource_already_exists_exception` | 이미 만든 인덱스입니다. 1-1을 처음부터 다시 하려면 11절의 `DELETE` 두 요청을 실행한 뒤 템플릿부터 다시 만듭니다. |
+| 다시 넣을 때 `Field [_source] is a metadata field and cannot be added inside a document` | `"_source":`라는 이름까지, 또는 응답 전체를 붙여 넣었습니다. `"_source":` 뒤의 `{`부터 짝인 `}`까지만 본문으로 넣습니다. |
 | `orders-001`의 `taxful_total_price`가 `double`이 아니라 `float` | 템플릿을 등록하기 **전에** 인덱스를 만들어 다이내믹 매핑이 적용되었습니다. 인덱스를 지우고 템플릿 등록 뒤 다시 만듭니다. |
 | 1-2에서 `GET orders-003/_mapping`에 `order_id`, `taxful_total_price` 등 1-1의 필드가 없음 | `PUT _index_template`에 `dynamic_templates`만 보냈습니다. `properties`까지 전체를 다시 보냅니다. |
 | 다시 넣은 직후 `_count`가 9 | 새로 고침 전입니다. 1초 뒤 다시 셉니다. |
 | `request does not support [runtime_mappings]` | `_count`에는 런타임 필드를 쓸 수 없습니다. `_search`에 `"size": 0`, `"track_total_hits": true`를 주고 `hits.total`을 봅니다. |
 | `Result window is too large … 10000` | `from + size`가 10,000을 넘었습니다. PIT와 `search_after`를 씁니다. |
 | `[indices] cannot be used with point in time` | PIT를 쓰는 검색은 `GET _search`처럼 경로에 인덱스 이름을 쓰지 않습니다. |
-| `No search context found for id` | PIT의 `keep_alive`(1분)가 지났습니다. PIT를 다시 엽니다. |
-| Lens 왼쪽 필드 목록에 `taxful_total_price`, `order_date`가 없다 | 왼쪽 위 **Data view**가 다른 것입니다. 눌러서 `Kibana Sample Data eCommerce`를 고릅니다. 시간 선택기가 공통 분석 기간인지도 확인합니다. |
+| `No search context found for id` | 요청 사이에 PIT의 `keep_alive`(Dev Tools 풀이 5분, Python 코드 1분)가 지났습니다. PIT를 다시 열고 첫 페이지부터 다시 가져옵니다. |
+| Lens 왼쪽 필드 목록에 `taxful_total_price`, `order_date`가 없다 | 왼쪽 위 **Data view**가 다른 데이터 뷰로 되어 있습니다. 눌러서 `Kibana Sample Data eCommerce`를 고릅니다. 시간 선택기가 공통 분석 기간인지도 확인합니다. |
 | 차트 종류 목록에 가로 막대(Bar horizontal)가 없다 | 8.19에서는 **Bar**를 고르고 도구 막대의 **Appearance**(붓 모양)에서 **Bar orientation**을 **Horizontal**로 바꿉니다. |
 | 일별 차트의 점이 14개보다 많다 | **Horizontal axis**의 **Minimum interval**이 Auto(예: 12h)입니다. **Day**로 바꿉니다. |
 | 국가별 막대가 알파벳 순서다 | **Vertical axis**의 **Rank by**가 `Alphabetical`입니다. `Sum of taxful_total_price`, **Descending**으로 바꿉니다. |
@@ -2602,4 +2617,5 @@ GET orders-001,orders-004/_mapping/field/products._id
 | 대시보드 건수가 쿼리와 다름 | 시간 선택기의 시작과 끝이 공통 분석 기간과 같은지 확인합니다. 끝은 마지막 날(기준일 + 13일) `23:59:59.999`입니다. 시간대가 `UTC`인지도 확인합니다. |
 | 파일 합계와 `sum` 집계가 다름 | 정상입니다. `half_float` 반올림 때문입니다(9절). 런타임 필드로 원본 값을 더해 비교합니다. |
 | `ex6_flatten_products.py`가 `orders.jsonl이 없습니다` | `ex6_export_orders.py`를 먼저 실행합니다. |
-| CSV를 엑셀에서 열면 한글이 깨짐 | 스크립트가 `utf-8-sig`로 저장했는지 확인합니다. 다른 프로그램으로 저장한 파일이면 엑셀의 데이터 가져오기에서 UTF-8을 고릅니다. |
+| CSV를 엑셀에서 열면 한글이 깨짐 | 스크립트가 `utf-8-sig`로 저장했는지 확인합니다. `utf-8-sig`는 파일 맨 앞에 표시(BOM)를 붙이고, 엑셀은 이 표시를 보고 UTF-8로 읽습니다. 표시 없이 저장된 파일이면 Windows 엑셀의 **데이터** 탭 → **텍스트/CSV에서**로 파일을 고른 뒤 **파일 원본**에서 UTF-8(65001)을 고릅니다. macOS에서는 Finder에서 파일을 고르고 `Space`를 눌러 훑어보기(Quick Look)로 보면, 표시가 없어도 한글이 바르게 보입니다(Finder로 여는 법은 5절의 **Reveal in Finder**). |
+| Windows에서 스크립트가 `PermissionError: [Errno 13] Permission denied`와 CSV 경로를 내고 멈춘다 | 그 CSV를 엑셀에서 열어 둔 채 다시 실행했습니다. Windows의 엑셀은 열고 있는 파일을 다른 프로그램이 덮어쓰지 못하게 잠급니다. 엑셀에서 파일을 닫고 다시 실행합니다. |

@@ -5,7 +5,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | [`index_bge_m3.py`](../../labs/16_vector_search/index_bge_m3.py) | 문단 1,000개를 임베딩해 색인 (`--title`: 제목+본문, `--precomputed`: 미리 계산한 벡터) |
-| [`vector_search.py`](../../labs/16_vector_search/vector_search.py) | 질문을 임베딩해 kNN 검색 |
+| [`vector_search.py`](../../labs/16_vector_search/vector_search.py) | 질문을 임베딩해 kNN 검색 (`--title`: 제목+본문 인덱스에서, `--precomputed`: 미리 계산한 질문 벡터) |
 | [`save_embeddings.py`](../../labs/16_vector_search/save_embeddings.py) | (참고) 미리 계산한 벡터 파일을 만든 코드 |
 
 | 이 장에서 만드는 인덱스 | 벡터를 만든 글 |
@@ -17,7 +17,7 @@
 > [!NOTE]
 > 원본 강의 자료는 학교 서버의 임베딩 API를 썼습니다. 이 교재는 15장에서 내려받은 **bge-m3를 내 컴퓨터에서** 돌리므로 `.env`에는 1장에서 넣은 Elasticsearch 접속 정보만 있으면 됩니다.
 >
-> 15장 1절(`uv sync --all-extras`)과 3절(bge-m3 내려받기)을 마친 상태에서 시작합니다. 모델을 돌릴 수 없는 컴퓨터(torch가 설치되지 않는 Intel 맥·macOS 13 이하, 모델 계산이 매우 느리거나 실패하는 Windows ARM)는 15장 1절대로 `uv sync --extra ui`를 한 뒤, Python 실습에 `--precomputed`를 붙여 미리 계산한 벡터로 따라 합니다(7절 `save_embeddings.py`만 빼고 모두 됩니다). Elasticsearch와 Kibana를 켜 두고, 명령은 교재 저장소 폴더의 터미널에서 실행합니다. 표시 없는 명령 상자는 Windows와 macOS에서 같습니다.
+> 15장 1절(`uv sync --all-extras`)과 3절(bge-m3 내려받기)을 마친 상태에서 시작합니다. 모델을 돌릴 수 없는 컴퓨터(torch가 설치되지 않는 Intel 맥·macOS 13 이하, 모델 계산이 매우 느리거나 실패할 수 있는 Windows ARM)는 15장 1절처럼 `uv sync --extra ui`를 한 뒤, Python 실습에 `--precomputed`를 붙여 미리 계산한 벡터로 따라 합니다(7절 `save_embeddings.py`만 빼고 모두 됩니다). Elasticsearch와 Kibana를 켜 두고, 명령은 교재 저장소 폴더의 터미널에서 실행합니다. 표시 없는 명령 상자는 Windows와 macOS에서 같습니다.
 
 ## 1. Kibana에서 kNN 요청 구조 확인하기
 
@@ -66,7 +66,7 @@ POST /knn-lecture-demo/_search
 }
 ```
 
-`index_options`의 `hnsw`는 벡터를 줄이지 않고 저장하라는 설정입니다. 적지 않으면 Elasticsearch 8.19는 벡터를 1바이트 정수로 줄여(양자화) 저장하고, 점수가 정확한 값과 조금 달라집니다(개념 C1). 마지막 검색 응답의 `hits.hits` 부분입니다.
+`index_options`의 `hnsw`는 벡터를 줄이지 않고 그대로 검색에 쓰라는 설정입니다. 적지 않으면 Elasticsearch 8.19는 벡터를 1바이트 정수로 줄인(양자화) 사본으로 검색하므로, 점수가 정확한 값과 조금 달라집니다(개념 C1). 마지막 검색 응답의 `hits.hits` 부분입니다.
 
 ```text
 "hits" : [
@@ -105,20 +105,12 @@ POST /knn-lecture-demo/_search
 }
 ```
 
-`_index`와 `_source` 줄은 빼고 옮겼습니다.
+`_index`와 `_source`는 빼고, 문서마다 한 줄로 줄여 옮겼습니다.
 
 ```text
 "hits" : [
-  {
-    "_id" : "B",
-    "_score" : 1.0,
-    …
-  },
-  {
-    "_id" : "A",
-    "_score" : 0.5,
-    …
-  }
+  { "_id" : "B", "_score" : 1.0, … },
+  { "_id" : "A", "_score" : 0.5, … }
 ]
 ```
 
@@ -141,16 +133,21 @@ POST /knn-lecture-demo/_search
 | 0 | Elasticsearch 접속 확인 (오래 계산한 뒤 실패하지 않게 먼저) | `connect()` |
 | 1 | 문단 벡터 준비: 모델로 직접 계산하거나 저장소의 파일을 읽음 | `compute_vectors()` / `load_vectors()` |
 | 2 | 인덱스 새로 만들기: Nori 분석기, 분류 필드, `dense_vector` 매핑 | `es.indices.create()` |
-| 3 | 문단 ID를 `_id`로 원문·분류·벡터를 함께 200개씩 색인 | `helpers.bulk()` |
+| 3 | 문단 ID를 `_id`로 삼아 원문·분류·벡터를 함께 200개씩 색인 | `helpers.bulk()` |
 | 4 | 다 넣은 뒤 refresh를 한 번만 해서 세그먼트 하나로 만듦 (개념 C2) | `es.indices.refresh()` |
+
+접속 부분은 11장 2절과 같습니다. 인증서 검증을 끄므로(`verify_certs=False`) `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/16_vector_search/index_bge_m3.py
 """16장 실습: 문단 1,000개를 bge-m3로 임베딩해 Elasticsearch에 색인한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/16_vector_search/index_bge_m3.py                     본문만 임베딩 → rag-miracl-ko-bge-m3
-    uv run labs/16_vector_search/index_bge_m3.py --title             제목+본문 임베딩 → rag-miracl-ko-bge-m3-title-body
-    uv run labs/16_vector_search/index_bge_m3.py --precomputed       모델 대신 미리 계산한 벡터 파일을 쓴다
+    본문만 임베딩해 rag-miracl-ko-bge-m3에 색인:
+        uv run labs/16_vector_search/index_bge_m3.py
+    제목+본문을 임베딩해 rag-miracl-ko-bge-m3-title-body에 색인:
+        uv run labs/16_vector_search/index_bge_m3.py --title
+    모델 대신 미리 계산한 벡터 파일로 색인:
+        uv run labs/16_vector_search/index_bge_m3.py --precomputed
 """
 
 import argparse
@@ -329,7 +326,7 @@ if __name__ == "__main__":
 - `VARIANTS`의 마지막 칸이 **벡터를 만들 때 넣는 글**입니다. 6절에서 `--title`로 바꿔 봅니다.
 - `compute_vectors()` 안에서 모델 패키지를 불러오므로 `--precomputed`로 실행하면 모델을 메모리에 올리지 않습니다.
 
-벡터를 준비하는 방법은 두 가지입니다. **가)** 를 권장하고, 모델을 설치하지 못했거나 컴퓨터가 느리면 **나)** 로 합니다. 결과 인덱스는 같습니다.
+벡터를 준비하는 방법은 두 가지이고, 어느 쪽이든 결과 인덱스는 같습니다. **가)** 를 권장하고, 모델을 설치하지 못했거나 컴퓨터가 느리면 **나)** 로 합니다. 메모리가 8GB인 컴퓨터도 나)가 안전합니다. 가)는 임베딩하는 동안 CPU로 약 3.7GB, Apple Silicon 맥의 GPU로 약 6.5GB까지 쓰기 때문입니다(15장 C5).
 
 ### 가) 모델로 직접 계산하기
 
@@ -346,7 +343,7 @@ Batches: 100%|██████████| 63/63 [01:09<00:00,  1.10s/it]
   rag-miracl-ko-bge-m3의 문서 수: 1,000건
 ```
 
-`Batches`는 문단 1,000개를 16개씩 63묶음으로 나눠 계산하는 진행 막대입니다. 위 출력은 Apple M4 맥의 GPU(`mps:0`)에서 잰 것으로, 시간은 실행할 때마다 달라 1분에서 2분이 걸렸습니다. 같은 맥에서 CPU만 쓰면 2분에서 3분쯤이었고, 오래된 노트북 CPU라면 더 걸릴 수 있습니다. 이미 인덱스가 있으면 `기존 인덱스를 지웠습니다: rag-miracl-ko-bge-m3` 줄이 더 나오고 새로 만듭니다.
+`Batches`는 문단 1,000개를 16개씩 63묶음으로 나눠 계산하는 진행 막대입니다. 위 출력은 Apple M4 맥의 GPU(`mps:0`)에서 잰 것입니다. 시간은 실행할 때마다 달라 1분에서 2분이 걸렸습니다. 같은 맥에서 CPU만 쓰면 2분에서 3분쯤이었고, 오래된 노트북 CPU라면 더 걸릴 수 있습니다. 다른 프로그램이 컴퓨터를 많이 쓰고 있을 때는 같은 맥의 GPU로도 4분 가까이 걸렸습니다. 이미 인덱스가 있으면 `기존 인덱스를 지웠습니다: rag-miracl-ko-bge-m3` 줄이 더 나오고 새로 만듭니다.
 
 ### 나) 미리 계산한 벡터로 색인하기
 
@@ -443,8 +440,10 @@ GET /rag-miracl-ko-bge-m3/_search
 교재 저장소 폴더에서 실행:
     uv run labs/16_vector_search/vector_search.py
     uv run labs/16_vector_search/vector_search.py --question "인간의 몸에는 몇 개의 뼈가 있는가?"
-    uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title-body
-    uv run labs/16_vector_search/vector_search.py --precomputed    질문 벡터를 파일에서 찾는다 (평가 질문 50개만)
+    제목+본문으로 임베딩한 인덱스(rag-miracl-ko-bge-m3-title-body)에서 찾기:
+        uv run labs/16_vector_search/vector_search.py --title
+    질문 벡터를 미리 계산한 파일에서 찾기 (평가 질문 50개만):
+        uv run labs/16_vector_search/vector_search.py --precomputed
 """
 
 import argparse
@@ -460,7 +459,8 @@ from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
-INDEX = "rag-miracl-ko-bge-m3"
+INDEX = "rag-miracl-ko-bge-m3"                    # 본문만 임베딩한 인덱스 (2절)
+TITLE_INDEX = "rag-miracl-ko-bge-m3-title-body"   # 제목+본문으로 임베딩한 인덱스 (6절, --title)
 
 
 def connect():
@@ -504,16 +504,17 @@ def embed_question(question, precomputed):
 def main():
     parser = argparse.ArgumentParser(description="질문 벡터로 kNN 검색을 한다")
     parser.add_argument("--question", default=QUESTION)
-    parser.add_argument("--index", default=INDEX)
+    parser.add_argument("--title", action="store_true", help="제목+본문으로 임베딩한 인덱스에서 찾는다")
     parser.add_argument("--precomputed", action="store_true", help="질문 벡터를 미리 계산한 파일에서 찾는다")
     args = parser.parse_args()
+    index = TITLE_INDEX if args.title else INDEX
 
     es = connect()   # 모델을 불러오기 전에 접속부터 확인한다
     query_vector = embed_question(args.question, args.precomputed)
 
     try:
         response = es.search(
-            index=args.index,
+            index=index,
             knn={
                 "field": "embedding",
                 "query_vector": query_vector,   # 1,024개의 숫자
@@ -524,11 +525,11 @@ def main():
             source=["title", "text"],
         )
     except NotFoundError:
-        sys.exit(f"인덱스 {args.index}가 없습니다. index_bge_m3.py로 먼저 색인하세요.")
+        sys.exit(f"인덱스 {index}가 없습니다. index_bge_m3.py{' --title' if args.title else ''}로 먼저 색인하세요.")
     es.close()
 
     print(f"질문: {args.question}")
-    print(f"인덱스: {args.index}\n")
+    print(f"인덱스: {index}\n")
     for rank, hit in enumerate(response["hits"]["hits"], start=1):
         cosine = 2 * hit["_score"] - 1   # cosine 유사도의 _score는 (1 + 코사인) / 2
         print(f"{rank}위 {hit['_id']} {hit['_source']['title']} · 점수 {hit['_score']:.6f} (코사인 {cosine:.4f})")
@@ -564,6 +565,7 @@ uv run labs/16_vector_search/vector_search.py
 - 다섯 문단 중 네 개가 혼다 미나코 문서의 문단입니다. 3위 `193997#2`는 다른 인물(미나모토노 요리이에)이 「태어났다」는 문단인데, 질문의 「출생」과 뜻이 가까워 올라왔습니다. 낱말이 아니라 뜻으로 찾기 때문에 생기는 결과입니다.
 - 1위 `64649#0`은 인물 소개 문단이라 **출생 병원이 없습니다.** 답이 있는 `64649#3`(나리마스 산원)은 2위입니다. 6절에서 이 순위를 바꿔 봅니다.
 - `점수`는 Elasticsearch의 `_score`이고, 괄호 안은 `2 × 점수 − 1`로 되돌린 코사인 유사도입니다.
+- 이 장의 출력 예시에 옮긴 문단 본문은 한국어 위키백과 글이라 CC BY-SA 3.0을 따릅니다(출처는 12장 C2).
 
 > [!TIP]
 > 모델을 설치하지 못했다면 `--precomputed`를 붙입니다. 저장소의 `bge-m3-queries.npz`에서 같은 질문의 벡터를 찾아 씁니다. 평가 질문 50개(`queries.jsonl`)에만 벡터가 있으므로, 목록에 없는 질문을 넣으면 `미리 계산한 벡터는 queries.jsonl의 질문 50개에만 있습니다.`라고 알려 주고 끝납니다.
@@ -617,12 +619,12 @@ uv run labs/16_vector_search/index_bge_m3.py --title
   rag-miracl-ko-bge-m3-title-body의 문서 수: 1,000건
 ```
 
-같은 세 질문을 `--index`로 새 인덱스를 지정해 다시 검색합니다.
+같은 세 질문을 새 인덱스에서 다시 검색합니다. `vector_search.py`도 `index_bge_m3.py`처럼 `--title`을 붙이면 `rag-miracl-ko-bge-m3-title-body`를 검색합니다. 모델을 설치하지 못했다면 4절처럼 `--precomputed`도 붙입니다.
 
 ```bat
-uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title-body --question "수원지로부터 필요한 수량을 취입하는 과정은 무엇인가요?"
-uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title-body --question "혼다 미나코의 출생 병원은 어디인가요?"
-uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title-body --question "인간의 몸에는 몇 개의 뼈가 있는가?"
+uv run labs/16_vector_search/vector_search.py --title --question "수원지로부터 필요한 수량을 취입하는 과정은 무엇인가요?"
+uv run labs/16_vector_search/vector_search.py --title --question "혼다 미나코의 출생 병원은 어디인가요?"
+uv run labs/16_vector_search/vector_search.py --title --question "인간의 몸에는 몇 개의 뼈가 있는가?"
 ```
 
 혼다 미나코 질문의 결과입니다(본문은 앞부분만 옮김).
@@ -653,7 +655,7 @@ uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title
 - 나머지 두 질문은 1위가 그대로입니다. 수원지 질문은 점수가 조금 내려갔습니다. 본문이 질문과 거의 같은 문장(「수원지로부터 필요한 수량을 취입하는 과정」)이라, 제목 「상수도」를 더하면 벡터가 오히려 그 문장에서 조금 멀어진 것으로 볼 수 있습니다. 점수만 보지 말고 **답이 있는 문단의 순위**를 봅니다.
 
 > [!NOTE]
-> 원본 강의 자료의 표(학교 서버로 실행)와 1위 문단은 모두 같고, 점수는 0.002 안팎으로 다릅니다(예: 0.878864 대 0.880413). 원본 강의 자료의 인덱스는 기본값(양자화, 개념 C1)으로 만들었고, 임베딩을 계산한 서버도 달랐습니다. 원본 강의 자료의 검색 코드는 `k=6`, `size=5`였는데, 이 교재는 표의 설명대로 `k=5`, `size=5`로 맞췄습니다.
+> 원본 강의 자료의 표(학교 서버로 실행)와 비교하면 1위 문단은 모두 같고, 점수는 0.002 안팎으로 다릅니다(예: 0.878864 대 0.880413). 원본 강의 자료의 인덱스는 기본값(양자화, 개념 C1)으로 만들었고, 임베딩을 계산한 서버도 달랐습니다. 원본 강의 자료의 검색 코드는 `k=6`, `size=5`였는데, 이 교재는 표의 설명대로 `k=5`, `size=5`로 맞췄습니다.
 
 ## 7. (참고) 미리 계산한 벡터 파일 만들기
 
@@ -746,7 +748,7 @@ bge-m3-passages-title-text.npz  3.9MB
 bge-m3-queries.npz  0.2MB
 ```
 
-진행 막대(`Batches`) 줄은 생략했습니다. Apple M4 맥에서 잰 시간이며, 컴퓨터가 얼마나 바쁜지에 따라 실행할 때마다 달라집니다(같은 맥에서 문단 한 묶음에 1~2분).
+진행 막대(`Batches`) 줄은 생략했습니다. Apple M4 맥에서 잰 시간이며 실행할 때마다 달라집니다(같은 맥에서 문단 1,000개를 한 번 임베딩하는 데 1~2분, 다른 프로그램이 컴퓨터를 많이 쓸 때는 4분쯤).
 
 - `np.savez()`는 이름 붙인 배열 여러 개를 `.npz` 파일 하나에 저장하고, `np.load()`로 읽으면 `saved["ids"]`, `saved["vectors"]`처럼 이름으로 꺼냅니다.
 - 벡터와 함께 **문단 ID 목록**과 **모델 이름**을 저장해 두어야, 읽는 쪽에서 순서와 모델이 맞는지 확인할 수 있습니다.
@@ -758,7 +760,7 @@ bge-m3-queries.npz  0.2MB
 
 1. 1절의 `knn-lecture-demo`에 `query_vector`를 `[1.0, 1.0, 0.0]`(A와 B의 한가운데)과 `[-1.0, 0.0, 0.0]`(A의 정반대)으로 바꿔 검색해 보세요. 점수를 예상하고 확인해 보세요.
 2. 1절의 검색에서 `"k": 5, "num_candidates": 3`으로 바꾸면 어떻게 되나요?
-3. 평가 질문 「이슬람의 성지는 어디인가요?」를 두 인덱스에서 검색하고, 상위 5개 가운데 정답지(`qrels.jsonl`, 질문 ID `1052`)에서 관련 있다고 표시한 문단이 몇 개인지 세어 보세요. 제목을 붙인 효과가 혼다 미나코 질문만큼 큰가요?
+3. 평가 질문 「이슬람의 성지는 어디인가요?」를 두 인덱스에서 검색하고, 상위 5개 가운데 정답지에서 관련 있다고 표시한 문단이 몇 개인지 세어 보세요. 정답지는 14장 1절처럼 VS Code에서 `data/miracl-ko-small/qrels.jsonl`을 열고 `"1052"`(이 질문의 ID)를 찾아, `relevance`가 1인 줄을 봅니다. 제목을 붙인 효과가 혼다 미나코 질문만큼 큰가요?
 
 <details>
 <summary>1번 풀이</summary>
@@ -768,7 +770,7 @@ bge-m3-queries.npz  0.2MB
 [-1.0, 0.0, 0.0] → B 0.5, A 0.0
 ```
 
-`[1, 1, 0]`은 A·B와 모두 45°를 이루므로 코사인 유사도가 0.7071로 같고, 점수는 (1 + 0.7071) ÷ 2 = 0.8535534로 동점입니다. 코사인은 방향만 보므로 `[1, 1, 0]`의 길이가 1이 아니어도 됩니다. `[-1, 0, 0]`은 A와 정반대(코사인 -1)라 점수 0.0, B와는 수직이라 0.5입니다. 점수가 가장 낮아도 k개를 채우려고 결과에는 나옵니다. 아주 먼 문서를 빼는 방법은 17장에서 봅니다.
+`[1, 1, 0]`은 A·B와 모두 45°를 이루므로 코사인 유사도가 0.7071로 같고, 점수는 (1 + 0.7071) ÷ 2 = 0.8535534로 동점입니다. 코사인은 방향만 보므로 `[1, 1, 0]`의 길이가 1이 아니어도 됩니다. `[-1, 0, 0]`은 A와 정반대(코사인 -1)라 점수 0.0, B와는 수직이라 0.5입니다. 점수가 가장 낮아도 k개를 채워야 하므로 결과에는 나옵니다. 아주 먼 문서를 빼는 방법은 17장에서 봅니다.
 
 </details>
 
@@ -789,7 +791,7 @@ bge-m3-queries.npz  0.2MB
 
 ```bat
 uv run labs/16_vector_search/vector_search.py --question "이슬람의 성지는 어디인가요?"
-uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title-body --question "이슬람의 성지는 어디인가요?"
+uv run labs/16_vector_search/vector_search.py --title --question "이슬람의 성지는 어디인가요?"
 ```
 
 ```text
@@ -836,14 +838,18 @@ uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| `연결 실패: Elasticsearch가 켜져 있는지…` | Elasticsearch를 켜고 다시 실행합니다(1장). 계산을 시작하기 전에 접속부터 확인하므로 시간을 버리지 않습니다. |
+| `PUT /knn-lecture-demo`에서 `resource_already_exists_exception` | 1절을 다시 하면서 인덱스를 또 만들려 했습니다. 이미 있으므로 이 요청은 건너뛰고 다음 요청부터 실행합니다. 처음부터 다시 만들려면 `DELETE /knn-lecture-demo`를 먼저 실행하고, 17장에서도 쓰므로 1절의 네 요청으로 다시 만들어 둡니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 15장 1절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`의 `ES_URL`이 `https://localhost:9200`이고 `ES_PASSWORD`가 맞는지 확인합니다. 실습 코드는 모델로 계산하기 전에 접속부터 확인하므로, 오래 계산한 뒤에 실패하지는 않습니다. |
 | `ModuleNotFoundError: No module named 'sentence_transformers'` | `uv sync --all-extras`를 실행합니다(15장 1절). 모델을 돌릴 수 없는 컴퓨터이거나 당장 진행하려면 `--precomputed`를 붙입니다. |
 | `ModuleNotFoundError: No module named 'numpy'` | 추가 패키지가 하나도 설치되지 않았습니다. `uv sync --all-extras`를, 모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`를 실행합니다(15장 1절). |
-| 임베딩이 몇 분이 지나도 끝나지 않는다 | CPU만 쓰는 컴퓨터는 오래 걸립니다. `Batches` 진행 막대가 움직이면 기다리고, 급하면 `Ctrl+C`로 멈춘 뒤 `--precomputed`로 색인합니다. |
-| `인덱스 rag-miracl-ko-bge-m3가 없습니다.` | 2절 색인을 먼저 합니다. 6절 인덱스는 `--title`로 만듭니다. |
+| 임베딩이 몇 분이 지나도 끝나지 않는다 | CPU만 쓰는 컴퓨터는 오래 걸립니다. 문단 1,000개를 임베딩하는 동안 메모리도 많이 쓰므로(15장 C5) 다른 프로그램을 닫습니다. `Batches` 진행 막대가 움직이면 기다리고, 급하면 `Ctrl`+`C`로 멈춘 뒤 `--precomputed`로 색인합니다. |
+| Apple Silicon 맥에서 `RuntimeError: MPS backend out of memory`로 멈춘다 | GPU(`mps`)가 쓸 수 있는 메모리 한도를 넘었습니다. 문단 1,000개를 GPU로 임베딩하면 약 6.5GB까지 씁니다(15장 C5). 브라우저 등 다른 프로그램을 닫고 다시 실행합니다. 그래도 같으면 `--precomputed`로 색인합니다. 오류 끝의 `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0` 안내는 따르지 않습니다. 메모리 한도를 없애 컴퓨터 전체가 멈출 수 있기 때문입니다. |
+| `인덱스 rag-miracl-ko-bge-m3가 없습니다.` 또는 `인덱스 rag-miracl-ko-bge-m3-title-body가 없습니다.` | 앞의 것은 2절 색인을 먼저 합니다. 뒤의 것(`--title`로 검색할 때)은 6절처럼 `index_bge_m3.py --title`로 색인합니다. |
 | `…의 문단 순서가 corpus.jsonl과 다릅니다.` | 데이터 파일과 벡터 파일이 서로 다른 판입니다. 저장소를 최신으로 받거나, `--precomputed` 없이 직접 계산합니다. |
+| `zsh: no matches found: …?` 또는 `error: unrecognized arguments` | `--question` 뒤의 질문을 큰따옴표로 감싸지 않았습니다. 따옴표가 없으면 띄어쓰기마다 다른 인자로 나뉘고, macOS 터미널(zsh)은 `?`가 든 낱말을 파일 이름 패턴으로 읽습니다. 교재의 명령처럼 질문 전체를 큰따옴표(`"…"`)로 감쌉니다. |
 | `미리 계산한 벡터는 queries.jsonl의 질문 50개에만 있습니다.` | 직접 지은 질문은 모델로 임베딩해야 합니다. `--precomputed`를 빼고 실행합니다. 모델을 돌릴 수 없는 컴퓨터는 평가 질문 50개 안에서 고릅니다. |
 | `has a different number of dimensions` | 매핑의 `dims`와 넣은 벡터의 길이가 다릅니다. bge-m3는 1,024입니다. |
 | `[num_candidates] cannot be less than [k]` | `num_candidates`를 `k` 이상으로 키웁니다. |
-| 점수가 책과 끝자리에서 조금 다르다 | 계산 장치(CPU·GPU)에 따라 생기는 작은 차이입니다. 순위가 같으면 정상입니다. 매핑에서 `index_options`를 빼면 양자화 때문에 소수 넷째 자리부터 달라질 수 있습니다(개념 C1). |
-| 색인 중 `TOO_MANY_REQUESTS`, `disk usage exceeded`, 또는 새 인덱스가 만들어지지 않는다 | 디스크 사용률이 너무 높습니다. 90%를 넘으면 새 인덱스를 놓지 못하고, 95%를 넘으면 읽기 전용이 됩니다(1장 C14). 모델을 받은 뒤 디스크 여유를 확인합니다. |
+| 점수가 교재와 끝자리에서 조금 다르다 | 계산 장치(CPU·GPU)에 따라 생기는 작은 차이입니다. 순위가 같으면 정상입니다. 매핑에서 `index_options`를 빼면 양자화 때문에 소수 넷째 자리부터 달라질 수 있습니다(개념 C1). |
+| 색인 중 `TOO_MANY_REQUESTS`, `disk usage exceeded`, 또는 새 인덱스가 만들어지지 않는다 | 디스크 사용률이 너무 높습니다. 90%를 넘으면 새 인덱스의 샤드를 놓지 못하고, 95%를 넘으면 읽기 전용이 됩니다(1장 C14). 모델을 받은 뒤 디스크 여유를 확인합니다. |

@@ -2,7 +2,8 @@
 
 교재 저장소 폴더에서 실행:
     uv run labs/13_bm25/compare_queries.py
-    uv run labs/13_bm25/compare_queries.py --question "불교는 누가 창건했나요?" --target "426#4" --boost-word 창건
+다른 질문은 위 명령 뒤에 옵션을 한 줄로 이어 붙인다 (13장 실습 8절):
+    --question "불교는 누가 창건했나요?" --target "426#4" --boost-word 창건
 """
 
 import argparse
@@ -78,7 +79,9 @@ for name, query in QUERIES.items():
         response = es.search(index=INDEX, body={"size": TOP_K, "_source": False, "query": query})
     except NotFoundError:
         sys.exit(f"인덱스 {INDEX}가 없습니다. 12장 실습으로 먼저 색인하세요.")
-    except BadRequestError:
+    except BadRequestError as e:
+        if e.error == "index_closed_exception":   # e.error: 응답의 오류 종류(error.type)
+            sys.exit(f"인덱스 {INDEX}가 닫혀 있습니다. Kibana에서 POST /{INDEX}/_open을 실행하세요.")
         sys.exit("검색 분석기 korean_search_synonyms가 없습니다. 13장 실습 4절에서 먼저 추가하세요.")
     hits = response["hits"]["hits"]
     found = [(rank, hit["_score"]) for rank, hit in enumerate(hits, start=1) if hit["_id"] == args.target]

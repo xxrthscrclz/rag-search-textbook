@@ -1,6 +1,6 @@
 # 12장 실습 · 검색용 문서 색인
 
-이번 장에서는 실습 데이터의 문단 1,000개를 11장의 Nori 분석기(`korean_text`)를 쓰는 인덱스 `rag-miracl-ko-bm25`에 넣습니다. 먼저 Kibana에서 문서 한 건으로 색인 방식의 차이를 확인하고, Python 스크립트로 10건, 다시 10건, 그리고 전체를 색인한 뒤 결과를 점검하고, 마지막으로 13장을 위해 깨끗한 인덱스로 다시 만듭니다. 이 인덱스는 13장의 검색과 14장의 평가에서 계속 쓰고, 17장에서는 이 인덱스의 검색 결과를 비교 기준으로 삼습니다.
+이번 장에서는 실습 데이터의 문단 1,000개를 11장의 Nori 분석기(`korean_text`)를 쓰는 인덱스 `rag-miracl-ko-bm25`에 넣습니다. 먼저 Kibana에서 문서 한 건으로 색인 방식의 차이를 확인합니다. 다음으로 Python 스크립트로 10건, 다시 10건, 그리고 전체를 색인하고 결과를 점검합니다. 마지막으로 13장을 위해 인덱스를 깨끗하게 다시 만듭니다. 이 인덱스는 13장의 검색과 14장의 평가에서 계속 쓰고, 17장에서는 이 인덱스의 검색 결과를 비교 기준으로 삼습니다.
 
 > 📘 개념 [C5. 대량 색인 — Bulk API와 helpers.bulk](concept.md#c5-대량-색인--bulk-api와-helpersbulk)
 
@@ -43,13 +43,13 @@ VS Code 탐색기에서 `data/miracl-ko-small/metadata.json`을 엽니다. 실�
 | `passages` | 1,000 | 이 평가셋의 문단 수 (`judged_passages` 711 + `additional_passages` 289) |
 | `judgments` | 716 | 정답지의 판정 수. 그중 관련 있음(1)이 `positive_judgments` 117 |
 
-이번에는 `corpus.jsonl`을 열고 `Ctrl+F`(macOS는 `Cmd+F`)로 `혼다 미나코`를 찾습니다. 검색 창 오른쪽에 찾은 개수(15개)가 나옵니다. 제목 12번에 본문 속 이름 3번이 더해진 수입니다. 같은 제목의 문단이 여러 줄에 걸쳐 있고, 문단 ID가 `64649#0`, `64649#2`, `64649#3`, …처럼 같은 문서 번호(`64649`)에 띄엄띄엄한 문단 번호로 붙어 있는 것을 확인합니다. 한 줄이 청크 하나이고, 이 한 줄이 Elasticsearch 문서 하나가 됩니다.
+이번에는 `corpus.jsonl`을 열고 `Ctrl`+`F`(macOS는 `Cmd`+`F`)로 `혼다 미나코`를 찾습니다. 검색 창 오른쪽에 찾은 개수 15가 나옵니다. 제목 12번에 본문 속 이름 3번을 더한 수입니다. 같은 제목의 문단이 여러 줄에 걸쳐 있는 것을 확인합니다. 문단 ID는 `64649#0`, `64649#2`, `64649#3`, …처럼 문서 번호(`64649`)는 같고 문단 번호는 띄엄띄엄합니다. 한 줄이 청크 하나이고, 이 한 줄이 Elasticsearch 문서 하나가 됩니다.
 
 ## 2. Kibana에서 문서 한 건 색인해 보기
 
 > 📘 개념 [C4. 문서 ID와 다시 색인](concept.md#c4-문서-id와-다시-색인) · [C3. 색인용 매핑 설계](concept.md#c3-색인용-매핑-설계)
 
-연습용 인덱스 `rag-indexing-demo`에 문서 한 건을 넣으며 ID를 정해 넣을 때와 정하지 않을 때를 비교합니다. 인덱스를 미리 만들지 않았으므로 첫 문서를 넣을 때 자동으로 만들어집니다.
+연습용 인덱스 `rag-indexing-demo`에 문서 한 건을 넣으면서, ID를 정해 넣을 때와 정하지 않을 때를 비교합니다. 이 인덱스는 미리 만들지 않아도 첫 문서를 넣을 때 자동으로 만들어집니다.
 
 ### ID를 정해 넣기
 
@@ -74,9 +74,9 @@ PUT /rag-indexing-demo/_doc/course-change-01
 }
 ```
 
-`_id`가 주소에 적은 `course-change-01`이고 `result`는 `created`입니다. `_shards.successful`이 1인 것은 노드가 하나뿐이라 복제본을 둘 곳이 없기 때문이며 정상입니다.
+`_id`가 주소에 적은 `course-change-01`이고 `result`는 `created`입니다. `_shards.successful`이 1인 것은 정상입니다. 노드가 하나뿐이라 복제본을 둘 곳이 없기 때문입니다.
 
-매핑을 정하지 않고 넣었으므로 Elasticsearch가 정한 매핑을 봅니다.
+매핑을 정하지 않고 넣었으므로, Elasticsearch가 어떤 매핑을 정했는지 봅니다.
 
 ```http Kibana
 GET /rag-indexing-demo/_mapping
@@ -166,7 +166,7 @@ GET /rag-indexing-demo/_count
 }
 ```
 
-무작위 `_id`로 **새 문서**가 생겨 문서 수가 2건이 됩니다. `_id`는 실행할 때마다 다릅니다. 두 요청을 한꺼번에 실행해 `count`가 1로 나오면, 방금 넣은 문서가 아직 검색에 반영(refresh)되지 않은 것입니다(개념 C6). 1초쯤 뒤 `_count`만 다시 실행합니다. 같은 문단이 두 건 들어간 것을 `docid`로 찾아 확인합니다.
+무작위 `_id`로 **새 문서**가 생겨 문서 수가 2건이 됩니다. `_id`는 실행할 때마다 다릅니다. 두 요청을 한꺼번에 실행해 `count`가 1로 나오면, 방금 넣은 문서가 아직 검색에 반영(refresh)되지 않은 것입니다(개념 C6). 1초쯤 뒤 `_count`만 다시 실행합니다. 이번에는 `docid`로 검색해 같은 문단이 두 건 들어간 것을 확인합니다.
 
 ```http Kibana
 GET /rag-indexing-demo/_search
@@ -192,7 +192,7 @@ GET /rag-indexing-demo/_search
 }
 ```
 
-두 문서의 `_score`는 같습니다. 값 자체는 덮어쓴 옛 문서가 아직 통계에 남아 있는지(개념 C4)에 따라 다릅니다. 위 값은 옛 문서까지 3건으로 센 것이고, 몇 분 뒤 옛 문서가 정리되면 2건으로 세어 0.18232156이 나옵니다. `"docid.keyword"`를 `"docid"`로 바꿔 다시 실행하면 0건입니다. `docid`는 standard 분석기로 `course`, `change`, `01`로 나뉘어 저장됐기 때문에, 값 전체(`course-change-01`)와 같은 토큰이 없습니다.
+두 문서의 `_score`는 같습니다. 값 자체는 덮어쓴 옛 문서가 아직 통계에 남아 있는지(개념 C4)에 따라 다릅니다. 응답의 0.13353139는 옛 문서까지 문서 3건으로 계산한 값입니다. 몇 분 뒤 옛 문서가 정리되면 2건으로 계산해 0.18232156이 나옵니다. `"docid.keyword"`를 `"docid"`로 바꿔 다시 실행하면 0건입니다. `docid`는 standard 분석기로 `course`, `change`, `01`로 나뉘어 저장됐기 때문에, 값 전체(`course-change-01`)와 같은 토큰이 없습니다.
 
 색인 스크립트를 다시 실행할 일이 많은 RAG에서는 ID를 정해 넣어야 중복이 생기지 않습니다. 확인이 끝났으면 연습용 인덱스를 지웁니다.
 
@@ -204,15 +204,18 @@ DELETE /rag-indexing-demo
 
 > 📘 개념 [C3. 색인용 매핑 설계](concept.md#c3-색인용-매핑-설계) · [C5. 대량 색인 — Bulk API와 helpers.bulk](concept.md#c5-대량-색인--bulk-api와-helpersbulk)
 
-[`labs/12_indexing/index_corpus.py`](../../labs/12_indexing/index_corpus.py)는 `corpus.jsonl`의 문단을 `rag-miracl-ko-bm25` 인덱스에 넣습니다. 인덱스가 없으면 11장과 같은 Nori 분석기와 이 장의 매핑으로 먼저 만듭니다.
+[`labs/12_indexing/index_corpus.py`](../../labs/12_indexing/index_corpus.py)는 `corpus.jsonl`의 문단을 `rag-miracl-ko-bm25` 인덱스에 넣습니다. 인덱스가 없으면 11장과 같은 Nori 분석기와 이 장의 매핑으로 먼저 만듭니다. 접속 부분은 11장 2절과 같습니다. 인증서 검증을 끄므로(`verify_certs=False`) `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/12_indexing/index_corpus.py
 """12장 실습: MIRACL 한국어 문단을 Nori 분석기를 쓰는 인덱스에 색인한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/12_indexing/index_corpus.py --limit 10               처음 10건
-    uv run labs/12_indexing/index_corpus.py --offset 10 --limit 10   11~20번째
-    uv run labs/12_indexing/index_corpus.py                          전체 1,000건
+    처음 10건만 색인:
+        uv run labs/12_indexing/index_corpus.py --limit 10
+    11~20번째 문단 색인:
+        uv run labs/12_indexing/index_corpus.py --offset 10 --limit 10
+    전체 1,000건 색인:
+        uv run labs/12_indexing/index_corpus.py
 """
 
 import argparse
@@ -231,7 +234,7 @@ INDEX = "rag-miracl-ko-bm25"
 CORPUS = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small" / "corpus.jsonl"
 SOURCE = "MIRACL Korean / Wikipedia"
 
-# 인덱스 설정과 매핑 — Kibana의 PUT /rag-miracl-ko-bm25 본문과 같다
+# 인덱스 설정과 매핑 — 분석기는 11장 4절과 같고, 필드에 chunk_index와 source를 더했다
 BODY = {
     "settings": {
         "analysis": {
@@ -239,7 +242,7 @@ BODY = {
                 "korean_tokenizer": {"type": "nori_tokenizer", "decompound_mode": "discard"},
             },
             "filter": {
-                "noun_pos": {   # 명사·숫자·외국어만 남기고 나머지 품사는 버린다 (11장)
+                "noun_pos": {   # 명사·숫자·외국어·한자만 남기고 나머지 품사는 버린다 (11장)
                     "type": "nori_part_of_speech",
                     "stoptags": [
                         "E", "IC", "J", "MAG", "MAJ", "MM", "NP",
@@ -404,7 +407,7 @@ uv run labs/12_indexing/index_corpus.py
   rag-miracl-ko-bm25의 문서 수: 1000건
 ```
 
-`helpers.bulk`는 액션을 500개씩 묶으므로 `_bulk` 요청 두 번으로 끝납니다. 몇 초면 끝납니다.
+`helpers.bulk`는 액션을 500개씩 묶으므로 `_bulk` 요청 두 번이면 됩니다. 시간은 몇 초 걸립니다.
 
 4절과 5절에서 두 번 넣은 첫 문단 `44#0`의 버전을 봅니다. 주소에서는 `#`을 `%23`으로 씁니다.
 
@@ -423,7 +426,7 @@ GET /rag-miracl-ko-bm25/_doc/44%230?_source=false
 }
 ```
 
-`_version`이 2이면 덮어쓰기가 한 번 일어난 것입니다. 4절에서 같은 명령을 더 여러 번 실행했다면 버전 숫자가 그만큼 큽니다. `_seq_no`는 실행 순서에 따라 다를 수 있습니다.
+`_version`이 2이면 덮어쓰기가 한 번 일어난 것입니다. 4절의 첫 명령(`--limit 10`)을 여러 번 실행했다면 버전 숫자가 그만큼 큽니다. `_seq_no`는 실행 순서에 따라 다를 수 있습니다.
 
 ## 6. 색인 결과 점검하기
 
@@ -534,10 +537,15 @@ GET /rag-miracl-ko-bm25/_search
 
 ### 저장된 토큰
 
-문단 `64649#3`의 `text` 필드가 실제로 어떤 토큰으로 저장됐는지 봅니다. `positions=false&offsets=false`는 토큰의 위치 정보를 빼서 응답을 짧게 합니다.
+문단 `64649#3`의 `text` 필드가 실제로 어떤 토큰으로 저장됐는지 봅니다. 본문의 `"positions": false`, `"offsets": false`는 토큰의 위치와 글자 범위를 빼서 응답을 짧게 합니다.
 
 ```http Kibana
-GET /rag-miracl-ko-bm25/_termvectors/64649%233?fields=text&positions=false&offsets=false
+GET /rag-miracl-ko-bm25/_termvectors/64649%233
+{
+  "fields": ["text"],
+  "positions": false,
+  "offsets": false
+}
 ```
 
 ```text
@@ -575,7 +583,7 @@ GET /rag-miracl-ko-bm25/_termvectors/64649%233?fields=text&positions=false&offse
 - `나리마스`는 `나리`와 `마스`로 나뉘어 각각 두 번 저장됐습니다. 사전에 없는 고유 명사는 이렇게 엉뚱하게 나뉠 수 있습니다.
 - `field_statistics`는 문단 하나가 아니라 인덱스 전체에 대한 통계입니다. `doc_count`는 `text` 필드가 있는 문서 수, `sum_ttf`는 모든 문서의 토큰 수 합계입니다. 13장의 BM25 점수가 이 값을 씁니다.
 
-그런데 `_count`는 1,000건인데 `doc_count`는 1,030입니다. 다음 절에서 그 이유를 확인합니다. 5절을 마친 뒤 색인 없이 5분쯤 지났다면 Elasticsearch가 이미 정리해 1,000으로 보일 수도 있습니다.
+`_count`는 1,000건인데 `doc_count`는 1,030입니다. 다음 절에서 그 이유를 확인합니다. 5절을 마친 뒤 색인 없이 5분쯤 지났다면 Elasticsearch가 이미 정리해 1,000으로 보일 수도 있습니다.
 
 ## 7. 덮어쓴 문서 정리하고 다시 색인하기
 
@@ -601,7 +609,7 @@ GET /rag-miracl-ko-bm25/_stats/docs
     …
 ```
 
-`deleted`가 30입니다(`total_size_in_bytes`는 실행할 때마다 조금씩 다릅니다). 4절에서 `--offset 10 --limit 10`을 다시 실행할 때 10건, 5절에서 전체를 넣을 때 앞의 20건을 덮어써 모두 30건의 옛 문서에 삭제 표시가 남았습니다. 이 문서들은 검색 결과에는 나오지 않지만 BM25 통계에는 잠시 남아 있어서, 13장의 점수가 교재와 조금 달라집니다. 예를 들어 13장 2절의 첫 검색에서 문단 `64649#3`의 점수가 교재의 9.2761이 아니라 9.3088로 나옵니다.
+`deleted`가 30입니다(`total_size_in_bytes`는 실행할 때마다 조금씩 다릅니다). 4절에서 `--offset 10 --limit 10`을 다시 실행할 때 10건, 5절에서 전체를 넣을 때 앞의 20건을 덮어썼습니다. 그래서 옛 문서 30건에 삭제 표시가 남았습니다. 이 문서들은 검색 결과에는 나오지 않지만 BM25 통계에는 잠시 남아 있어서, 13장의 점수가 교재와 조금 달라집니다. 예를 들어 13장 2절의 첫 검색에서 문단 `64649#3`의 점수가 교재의 9.2761이 아니라 9.3088로 나옵니다.
 
 13장부터 교재와 같은 점수로 실습하도록, 인덱스를 지우고 전체를 한 번에 다시 색인합니다. 1,000건을 넣는 데 몇 초면 됩니다. 시간이 지나 `deleted`가 이미 0이어도, 다시 색인해 두면 13장을 언제 시작하든 같은 상태가 됩니다.
 
@@ -674,7 +682,7 @@ uv run labs/12_indexing/index_corpus.py --offset 995
   rag-miracl-ko-bm25의 문서 수: 1000건
 ```
 
-마지막 5건을 덮어쓰므로 문서 수는 1,000건 그대로이고, 7절에서 다시 만든 인덱스라면 `_stats/docs`의 `deleted`는 0에서 5가 됩니다(7절 전의 인덱스라면 원래 있던 삭제 표시에 5가 더해집니다). `--offset 1000`이면 읽을 문단이 없어 `지정한 범위에 색인할 문단이 없습니다. 전체 문단은 1,000건입니다.`를 출력하고 끝납니다. 확인했으면 13장 점수가 교재와 같도록 7절의 두 명령으로 인덱스를 다시 만듭니다.
+마지막 5건을 덮어쓰므로 문서 수는 1,000건 그대로입니다. 7절에서 다시 만든 인덱스라면 `_stats/docs`의 `deleted`는 0에서 5가 됩니다(7절 전의 인덱스라면 원래 있던 삭제 표시에 5가 더해집니다). `--offset 1000`이면 읽을 문단이 없어 `지정한 범위에 색인할 문단이 없습니다. 전체 문단은 1,000건입니다.`를 출력하고 끝납니다. 확인했으면 13장 점수가 교재와 같도록 7절의 두 명령으로 인덱스를 다시 만듭니다.
 
 </details>
 
@@ -727,11 +735,14 @@ GET /rag-miracl-ko-bm25/_count
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 스크립트가 `BadRequestError`로 끝나고 `Unknown tokenizer type [nori_tokenizer]`가 보인다 | Nori 플러그인이 없습니다. 1장 8절대로 설치하고 Elasticsearch를 다시 켭니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
+| 스크립트가 `BadRequestError`로 끝나고 `Unknown tokenizer type [nori_tokenizer]`가 보인다 | Nori 플러그인이 설치되지 않았습니다. Kibana에서 `GET /_cat/plugins?v`를 실행해 `analysis-nori`가 있는지 봅니다. 없으면 Elasticsearch를 `Ctrl`+`C`로 끄고, 1장 8절의 Nori 설치 명령을 실행한 뒤 다시 켭니다. |
+| 4절의 첫 실행에서 `인덱스를 새로 만들었습니다` 줄이 없고 문서 수가 10건보다 많다 | 전에 만든 `rag-miracl-ko-bm25`가 남아 있습니다. 4절부터 교재와 같은 결과로 따라 하려면 Kibana에서 `DELETE /rag-miracl-ko-bm25`로 지우고 다시 실행합니다. 13장 4절의 동의어 분석기를 더했던 인덱스라면 7절을 마친 뒤 13장 4절도 다시 합니다. |
 | 문서 수가 1,000보다 많다 | `_id` 없이 넣은 문서가 섞였습니다. Kibana에서 `DELETE /rag-miracl-ko-bm25`로 지우고 5절의 명령으로 다시 색인합니다. |
-| `_mapping`에 `.keyword` 하위 필드가 있거나 `analyzer`가 없다 | 스크립트보다 먼저 같은 이름으로 문서를 넣어 다이내믹 매핑으로 만들어졌습니다. 인덱스를 지우고 다시 색인합니다. |
+| `_mapping`에 `.keyword` 하위 필드가 있거나 `analyzer`가 없다 | 스크립트보다 먼저 같은 이름의 인덱스에 문서를 넣어서, 인덱스가 다이내믹 매핑으로 만들어졌습니다. 인덱스를 지우고 다시 색인합니다. |
 | `_doc/64649#3`이 `"found": false`, `_id`가 `64649` | 주소의 `#` 뒤가 잘렸습니다. `64649%233`으로 적습니다. |
 | `BulkIndexError: … document(s) failed to index` | 오류 목록의 `reason`을 봅니다. 매핑과 다른 값(예: `chunk_index`에 글자)이 들어갔거나, 디스크가 가득 차 인덱스가 읽기 전용이 된 경우가 많습니다. |
 | `FileNotFoundError: … corpus.jsonl` | 교재 저장소를 최신으로 받았는지(`git pull`), `data/miracl-ko-small/corpus.jsonl`이 있는지 확인합니다. |
-| 13장에서 점수가 교재와 소수점 둘째 자리부터 다르다 (예: 9.2761이 아니라 9.3088) | `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`가 0이 아닙니다. 7절대로 인덱스를 지우고 다시 색인합니다. |
+| 13장에서 점수가 교재와 조금 다르다 (예: 9.2761이 아니라 9.3088) | `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`가 0이 아닙니다. 7절대로 인덱스를 지우고 다시 색인합니다. |
 | 색인 직후 `_count`가 1,000보다 조금 적다 | `refresh="wait_for"`를 뺀 코드라면 1초쯤 뒤에 다시 셉니다. |

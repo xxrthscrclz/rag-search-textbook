@@ -33,7 +33,7 @@ class SiemAlert(BaseModel):
     rule_id: str = Field(min_length=1, description="규칙 ID — {{context.rule.id}}")
     rule_name: str = Field(min_length=1, description="규칙 이름 — {{context.rule.name}}")
     severity: Literal["low", "medium", "high", "critical"] = Field(description="심각도 — {{context.rule.severity}}")
-    action_time: str = Field(min_length=1, description="Kibana가 보낸 시각 — {{date}}")
+    action_time: str = Field(min_length=1, description="규칙이 액션을 보내기로 정한 시각 — {{date}}")
     source_ip: str | None = Field(default=None, description="출발지 IP")
     user_name: str | None = Field(default=None, description="막을 계정 이름")
 

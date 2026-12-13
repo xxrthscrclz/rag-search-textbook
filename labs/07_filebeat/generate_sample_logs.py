@@ -1,12 +1,14 @@
 """7장 실습: Filebeat·SIEM 실습에 쓸 샘플 로그를 만든다 (실제 요청은 보내지 않는다).
 
 같은 요청을 두 가지 형식으로 함께 기록한다.
-    logs/nginx.log   Nginx 접근 로그 — 한 줄에 텍스트 한 줄
+    logs/nginx.log   Nginx 접근 로그 — 정해진 순서의 텍스트
     logs/spring.log  Spring Boot 앱 로그 — 한 줄에 JSON 하나 (ECS 필드 이름)
 
 교재 저장소 폴더에서 실행:
-    uv run labs/07_filebeat/generate_sample_logs.py                        # 최근 60분 로그를 새로 만든다
-    uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append   # 최근 1분 로그를 뒤에 덧붙인다
+    최근 60분 로그를 새로 만들기:
+        uv run labs/07_filebeat/generate_sample_logs.py
+    최근 1분 로그를 뒤에 덧붙이기:
+        uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append
 """
 
 from __future__ import annotations

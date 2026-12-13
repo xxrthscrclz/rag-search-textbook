@@ -1,6 +1,6 @@
 # 11장 실습 · RAG 검색 개론과 Python·Nori
 
-3부에서는 한국어 위키백과 문단 1,000개를 Elasticsearch에 넣고, 질문에 답할 근거 문단을 찾아 순위를 매기고, 그 순위를 정답지로 채점합니다. 이번 장은 그 준비 운동입니다. Kibana에서 시험한 요청을 Python으로 옮기는 방법, 한국어를 낱말로 나누는 Nori 분석기 설정, 그리고 실습 데이터 파일을 읽는 방법을 익힙니다.
+3부에서는 한국어 위키백과 문단 1,000개를 Elasticsearch에 넣고, 질문에 답할 근거 문단을 찾아 순위를 매깁니다. 그리고 그 순위를 정답지로 채점합니다. 이번 장은 그 준비 운동입니다. Kibana에서 시험한 요청을 Python으로 옮기는 방법, 한국어를 낱말로 나누는 Nori 분석기 설정, 그리고 실습 데이터 파일을 읽는 방법을 익힙니다.
 
 > 📘 개념 [C1. RAG 흐름에서 검색의 자리](concept.md#c1-rag-흐름에서-검색의-자리)
 
@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> 1장에서 준비한 환경을 그대로 씁니다. Elasticsearch와 Kibana를 켜 두고, 교재 저장소 폴더(`rag-search-textbook`)를 VS Code로 열어 그 터미널에서 명령을 실행합니다. 1장에서 받아 둔 저장소라면 교재 저장소 폴더에서 `git pull`을 실행해 최신 실습 코드와 데이터를 받아 둡니다. `uv run …`처럼 `Windows`·`macOS` 표시가 없는 명령 상자는 두 운영체제에서 똑같이 실행합니다.
+> 1장에서 준비한 환경을 그대로 씁니다. Elasticsearch와 Kibana를 켜 두고(1장 8·9절의 실행 명령), 교재 저장소 폴더(`rag-search-textbook`)를 VS Code로 열어 그 터미널에서 명령을 실행합니다. 1장에서 받아 둔 저장소라면 교재 저장소 폴더에서 `git pull`을 실행해 최신 실습 코드와 데이터를 받아 둡니다. `uv run …`처럼 `Windows`·`macOS` 표시가 없는 명령 상자는 두 운영체제에서 똑같이 실행합니다.
 
 ## 1. 샘플 주문 데이터를 Kibana에서 검색하기
 
@@ -39,7 +39,7 @@ GET /kibana_sample_data_ecommerce/_count
 3. **Other sample data sets**를 펼치고 **Sample eCommerce orders** 카드의 **Add data**를 누릅니다.
 4. 버튼이 **View data**로 바뀌면 끝난 것입니다. 위 `_count` 요청을 다시 실행합니다.
 
-이제 `category`에 `Clothing`이 들어 있는 주문을 3건만, 주문 번호와 분류만 골라 받아 봅니다.
+이제 `category`에 `Clothing`이 들어 있는 주문 3건을, 주문 번호와 분류 필드만 골라 받아 봅니다.
 
 ```http Kibana
 GET /kibana_sample_data_ecommerce/_search
@@ -87,7 +87,7 @@ GET /kibana_sample_data_ecommerce/_search
 
 > 📘 개념 [C3. Dev Tools 요청을 Python으로 — 클라이언트 메서드](concept.md#c3-dev-tools-요청을-python으로--클라이언트-메서드)
 
-[`labs/11_python_nori/es_basics.py`](../../labs/11_python_nori/es_basics.py)는 1절의 두 요청을 Python으로 보내고, 검색 결과 첫 문서를 `_id`로 다시 읽습니다. 접속 부분은 1장의 `check_es.py`와 같습니다.
+[`labs/11_python_nori/es_basics.py`](../../labs/11_python_nori/es_basics.py)는 1절의 두 요청을 Python으로 보내고, 검색 결과 첫 문서를 `_id`로 다시 읽습니다. 접속 부분은 1장의 `check_es.py`와 같습니다. 비밀번호는 코드에 적지 않고 `.env`에서 읽습니다. 내 컴퓨터의 자체 서명 인증서라 인증서 검증을 끄므로(`verify_certs=False`), `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13). 3부에서 Elasticsearch에 접속하는 다른 실습 코드도 모두 같은 방법을 씁니다.
 
 ```python file=labs/11_python_nori/es_basics.py
 """11장 실습: Kibana Dev Tools에서 보낸 검색 요청을 Python으로 똑같이 보낸다.
@@ -219,7 +219,7 @@ POST /_analyze
 }
 ```
 
-`mixed`의 응답입니다. `국민대` 토큰이 `국민`과 같은 자리(`position: 0`)에서 두 자리를 차지(`positionLength: 2`)합니다.
+`mixed`의 응답입니다. `국민대` 토큰은 `국민`과 같은 자리(`position: 0`)에서 시작해 두 자리를 차지합니다(`positionLength: 2`).
 
 ```text
 {
@@ -358,7 +358,7 @@ PUT /rag-nori-nouns-kibana
 
 ### 인덱스의 분석기로 분석해 보기
 
-인덱스를 만들고 나면 `/인덱스/_analyze`에서 그 인덱스에 정의한 부품과 필드 이름을 쓸 수 있습니다. 세 요청을 하나씩 실행합니다.
+인덱스를 만들고 나면 `/인덱스/_analyze`에서 그 인덱스에 정의한 부품과 필드 이름을 쓸 수 있습니다. `_analyze`는 3절처럼 `POST`로 보내도, 여기처럼 `GET`으로 보내도 결과가 같습니다. 세 요청을 하나씩 실행합니다.
 
 ```http Kibana
 GET /rag-nori-nouns-kibana/_analyze
@@ -386,7 +386,7 @@ GET /rag-nori-nouns-kibana/_analyze
 | 두 번째 | 기본 분석기 `standard` | `산원에서` `산원은` |
 | 세 번째 | `text` 필드의 분석기 `korean_text` | `산원` `산원` |
 
-standard는 조사가 붙은 낱말을 통째로 남기고, `korean_text`는 두 표현을 모두 `산원`으로 만듭니다. 그래서 `text` 필드에 `산원에서`라고 적힌 문서를 `산원은`으로 검색해도 찾을 수 있습니다. 응답에서 두 번째 문자열 토큰의 `position`이 101(standard)이나 102(`korean_text`)로 건너뛰는 것은 목록의 값 사이를 띄우는 것이라 신경 쓰지 않아도 됩니다.
+standard는 조사가 붙은 낱말을 통째로 남기고, `korean_text`는 두 표현을 모두 `산원`으로 만듭니다. 그래서 `text` 필드에 `산원에서`라고 적힌 문서를 `산원은`으로 검색해도 찾을 수 있습니다. 응답에서 두 번째 문자열의 토큰은 `position`이 101(standard)이나 102(`korean_text`)로 건너뜁니다. 목록의 값 사이를 띄운 것이므로 신경 쓰지 않아도 됩니다.
 
 ## 5. Python으로 같은 인덱스 만들기
 
@@ -537,7 +537,7 @@ GET /rag-mapping-standard/_mapping
 }
 ```
 
-`text`와 `title`에 `analyzer`가 없으므로 standard를 씁니다. 같은 낱말을 두 인덱스의 `text` 필드로 분석해 비교합니다.
+`text`와 `title`에 `analyzer`가 없으므로 두 필드는 standard 분석기를 씁니다. 같은 낱말을 두 인덱스의 `text` 필드로 분석해 비교합니다.
 
 ```http Kibana
 GET /rag-mapping-standard/_analyze
@@ -574,7 +574,7 @@ GET /rag-mapping-standard/_analyze
 
 ### 연습 인덱스 정리 (선택)
 
-4~6절의 세 인덱스는 이후 장에서 쓰지 않습니다. 지우려면 다음 요청을 실행합니다. 지우지 않아도 실습에는 지장이 없습니다.
+4~6절의 세 인덱스는 이후 장에서 쓰지 않습니다. 다만 이 장의 직접 해보기 2번에서 `rag-nori-nouns-kibana`를 쓰므로, 지우려면 직접 해보기까지 마친 뒤 다음 요청을 실행합니다. 지우지 않아도 실습에는 지장이 없습니다.
 
 ```http Kibana
 DELETE /rag-nori-nouns-kibana,rag-nori-nouns-python,rag-mapping-standard
@@ -674,12 +674,12 @@ uv run labs/11_python_nori/read_corpus.py
 
 1. `es_basics.py`의 검색어를 `Clothing`에서 `Shoes`로 바꿔 실행하고, 검색된 문서 수를 확인해 보세요.
 2. 「국민대학교에서 수강신청을 했다」를 `rag-nori-nouns-kibana`의 `text` 필드와 `standard` 분석기로 각각 분석해 토큰을 비교해 보세요.
-3. `read_corpus.py`의 `DOCID`를 `426#4`로 바꿔 실행해 보세요. 이 문단은 어떤 질문에서 몇으로 판정됐나요? 본문을 읽고 그 판정이 맞는지 생각해 보세요.
+3. `read_corpus.py`의 `DOCID`를 `426#4`로 바꿔 실행해 보세요. 이 문단은 어떤 질문에서 관련도 몇으로 판정됐나요? 본문을 읽고 그 판정이 맞는지 생각해 보세요.
 
 <details>
 <summary>1번 풀이</summary>
 
-`body`의 `"match": {"category": "Clothing"}`을 `"match": {"category": "Shoes"}`로 바꿉니다. `검색된 문서 수: 2080`이 나오고, `Women's Shoes`나 `Men's Shoes` 분류의 주문이 출력됩니다.
+`body`의 `"match": {"category": "Clothing"}`을 `"match": {"category": "Shoes"}`로 바꿉니다. `검색된 문서 수: 2080`이 나오고, `Women's Shoes`나 `Men's Shoes` 분류의 주문이 출력됩니다. 확인했으면 `Clothing`으로 되돌려 둡니다.
 
 </details>
 
@@ -707,7 +707,7 @@ GET /rag-nori-nouns-kibana/_analyze
 <details>
 <summary>3번 풀이</summary>
 
-`DOCID = "426#4"`로 바꾸면 제목 `불교`, 문서 ID `426`, 문단 번호 `4`가 나오고, 마지막 줄은 `질문 1330 | 불교의 시작은 어디인가? | 관련도 0`입니다. 본문에는 불교가 「현 네팔과 인도 북동부 지방에 있던 마가다(Magadha) 왕국을 중심으로 성립되었다」고 적혀 있어 질문에 답하는 내용이 있는데도 관련 없음(0)으로 판정돼 있습니다. 정답지도 사람이 만든 것이라 틀릴 수 있습니다. 정답지를 검토하고 고치는 방법은 14장에서 다룹니다.
+`DOCID = "426#4"`로 바꾸면 제목 `불교`, 문서 ID `426`, 문단 번호 `4`가 나오고, 마지막 줄은 `질문 1330 | 불교의 시작은 어디인가? | 관련도 0`입니다. 본문에는 불교가 「현 네팔과 인도 북동부 지방에 있던 마가다(Magadha) 왕국을 중심으로 성립되었다」고 적혀 있습니다. 질문에 답하는 내용인데도 관련 없음(0)으로 판정돼 있습니다. 정답지도 사람이 만든 것이라 틀릴 수 있습니다. 정답지를 검토하고 고치는 방법은 14장에서 다룹니다. 확인했으면 `DOCID`를 `64649#3`으로 되돌려 둡니다.
 
 </details>
 
@@ -734,10 +734,13 @@ GET /rag-nori-nouns-kibana/_analyze
 
 | 증상 | 확인할 것 |
 | --- | --- |
+| `git pull`이 `Your local changes to the following files would be overwritten by merge`로 멈춘다 | 실습하며 고친 파일을 새 버전으로 바꿀 수 없어 멈춘 것입니다. 고친 내용이 필요 없으면 오류에 나온 파일마다 `git restore 파일경로`(예: `git restore labs/11_python_nori/es_basics.py`)로 되돌리고 `git pull`을 다시 실행합니다. `.env`는 Git이 관리하지 않으므로 그대로 남습니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
 | `es_basics.py`가 `인덱스가 없습니다`로 끝난다, 또는 Kibana에서 `index_not_found_exception` | 샘플 데이터를 넣지 않았습니다. 1절의 순서로 **Sample eCommerce orders**를 추가합니다. |
-| `_analyze`에서 `failed to find global tokenizer under [nori_tokenizer]`, 또는 인덱스를 만들 때 `Unknown tokenizer type [nori_tokenizer]` | Nori 플러그인이 없습니다. `GET /_cat/plugins?v`로 확인하고, 없으면 1장 8절의 설치 명령을 실행한 뒤 Elasticsearch를 다시 켭니다. |
+| `_analyze`에서 `failed to find global tokenizer under [nori_tokenizer]`, 또는 인덱스를 만들 때 `Unknown tokenizer type [nori_tokenizer]` | Nori 플러그인이 설치되지 않았습니다. Kibana에서 `GET /_cat/plugins?v`를 실행해 `analysis-nori`가 있는지 봅니다. 없으면 Elasticsearch를 `Ctrl`+`C`로 끄고, 1장 8절의 Nori 설치 명령을 실행한 뒤 다시 켭니다. |
 | `PUT /rag-nori-nouns-kibana`에서 `resource_already_exists_exception` | 같은 이름의 인덱스가 이미 있습니다. 설정을 고쳐 다시 만들려면 `DELETE /rag-nori-nouns-kibana`를 먼저 실행합니다. 인덱스의 분석기 설정은 만든 뒤에 그대로 바꿀 수 없습니다. |
 | Kibana에서 `parsing_exception` 또는 `json_parse_exception` | 본문 JSON의 쉼표·괄호·따옴표를 확인합니다. 요청 줄(`PUT /…`)과 본문 `{` 사이에 빈 줄이 있으면 본문이 빠진 채 보내집니다. |
 | `nori_index.py`를 고쳐 다시 실행했는데 매핑이 그대로다 | 인덱스가 이미 있으면 새로 만들지 않습니다. Kibana에서 `DELETE /rag-nori-nouns-python`을 실행한 뒤 다시 실행합니다. |
 | `read_corpus.py`에서 `FileNotFoundError` | 교재 저장소 폴더에서 실행했는지, `data/miracl-ko-small/corpus.jsonl`이 있는지 확인합니다. 없으면 `git pull`로 최신 저장소를 받습니다. |
-| `ModuleNotFoundError: No module named 'elasticsearch'` | `python`이 아니라 `uv run`으로 실행합니다. 그래도 나오면 저장소 폴더에서 `uv sync`를 실행합니다. 15장에서 모델 패키지를 설치한 뒤라면 `uv sync --all-extras`로 실행해야 모델 패키지가 지워지지 않습니다. |
+| `ModuleNotFoundError: No module named 'dotenv'`(또는 `'elasticsearch'`), macOS에서 `zsh: command not found: python` | `python`(macOS는 `python3`)으로 바로 실행하면 저장소의 `.venv`에 설치한 패키지를 쓰지 못합니다. `uv run …`으로 실행합니다. 그래도 나오면 저장소 폴더에서 `uv sync`를 실행합니다. 15장 1절에서 추가 패키지를 설치했다면 `uv sync` 대신 그때와 같은 `uv sync --all-extras`(모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`)를 실행합니다. 그래야 추가 패키지가 지워지지 않습니다. |

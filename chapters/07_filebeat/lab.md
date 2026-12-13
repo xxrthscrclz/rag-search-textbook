@@ -17,7 +17,7 @@ flowchart LR
 
 ## 1. 샘플 로그 만들기
 
-> 📘 개념 [C4. 두 가지 로그 형식 — 접근 로그와 JSON 로그](concept.md#c4-두-가지-로그-형식--접근-로그와-json-로그)
+> 📘 개념 [C2. 프록시 — 요청을 대신 전달하는 서버](concept.md#c2-프록시--요청을-대신-전달하는-서버) · [C4. 두 가지 로그 형식 — 접근 로그와 JSON 로그](concept.md#c4-두-가지-로그-형식--접근-로그와-json-로그)
 
 [`labs/07_filebeat/generate_sample_logs.py`](../../labs/07_filebeat/generate_sample_logs.py)는 요청 하나를 Nginx 접근 로그 한 줄과 Spring JSON 로그 한 줄로 함께 기록합니다. 실제로 네트워크 요청을 보내지는 않고 파일만 씁니다.
 
@@ -25,12 +25,14 @@ flowchart LR
 """7장 실습: Filebeat·SIEM 실습에 쓸 샘플 로그를 만든다 (실제 요청은 보내지 않는다).
 
 같은 요청을 두 가지 형식으로 함께 기록한다.
-    logs/nginx.log   Nginx 접근 로그 — 한 줄에 텍스트 한 줄
+    logs/nginx.log   Nginx 접근 로그 — 정해진 순서의 텍스트
     logs/spring.log  Spring Boot 앱 로그 — 한 줄에 JSON 하나 (ECS 필드 이름)
 
 교재 저장소 폴더에서 실행:
-    uv run labs/07_filebeat/generate_sample_logs.py                        # 최근 60분 로그를 새로 만든다
-    uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append   # 최근 1분 로그를 뒤에 덧붙인다
+    최근 60분 로그를 새로 만들기:
+        uv run labs/07_filebeat/generate_sample_logs.py
+    최근 1분 로그를 뒤에 덧붙이기:
+        uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append
 """
 
 from __future__ import annotations
@@ -350,7 +352,7 @@ Spring: logs/spring.log (새로 만듦 1000줄, 500 오류 38건)
   └ 그중 로그인 실패 (198.51.100.23 / admin): 59건
 ```
 
-시간 범위는 실행한 시각을 끝으로 한 최근 60분입니다. 저장소 폴더에 `logs` 폴더가 생기고 두 파일이 만들어집니다. VS Code에서 두 파일을 열어 첫 줄을 비교해 보세요. 같은 요청이 형식만 달리해 기록되어 있습니다.
+시간 범위는 실행한 시각을 끝으로 한 최근 60분입니다. 저장소 폴더에 `logs` 폴더가 생기고 두 파일이 만들어집니다. Windows에서는 출력의 경로가 `logs\nginx.log`처럼 `\`로 나옵니다. VS Code에서 두 파일을 열어 첫 줄을 비교해 보세요. 같은 요청이 형식만 달리해 기록되어 있습니다.
 
 ```text
 10.20.0.11 - - [11/Dec/2026:11:36:26 +0900] "GET /api/customers HTTP/1.1" 200 1328 "https://portal.example.com/" "Mozilla/5.0 (Windows NT 10.0; …) … Edg/128.0.0.0"
@@ -370,7 +372,7 @@ Spring: logs/spring.log (새로 만듦 1000줄, 500 오류 38건)
 | `--output-dir` | 저장소의 `logs` | 출력 폴더 |
 
 > [!NOTE]
-> `logs/` 폴더는 실습할 때마다 새로 만드는 파일이라 Git에 기록하지 않습니다(저장소의 `.gitignore`에 들어 있습니다). 생성기가 제대로 동작하는지 확인하는 테스트도 있습니다. 「직접 해보기」 4번을 보세요.
+> `logs/` 폴더는 실습할 때마다 새로 만드는 파일이라 Git에 기록하지 않습니다(저장소의 `.gitignore`에 들어 있습니다). 생성기가 제대로 동작하는지 확인하는 자동 시험도 있습니다. 「직접 해보기」 4번을 보세요.
 
 ## 2. Filebeat 내려받기
 
@@ -399,12 +401,12 @@ cd filebeat-8.19.21-darwin-aarch64
 filebeat version 8.19.21 (arm64), libbeat 8.19.21 [8471e944… built 2026-08-26 15:33:57 +0000 UTC] (FIPS-distribution: false)
 ```
 
-버전이 `8.19.21`이면 맞습니다. 괄호 안은 Windows에서 `amd64`로 나옵니다.
+버전이 `8.19.21`이면 맞습니다. 괄호 안은 Windows와 Intel 맥에서 `amd64`로 나옵니다. macOS 명령의 넷째 줄(`xattr …`)은 1장 8절처럼 「인터넷에서 받은 파일」 표시를 지우는 명령으로, 아무것도 출력하지 않습니다. 터미널(`curl`)로 받은 파일에는 보통 이 표시가 붙지 않지만, 혹시 붙어 있을 때를 대비해 실행합니다.
 
-- **Intel Mac**은 macOS 명령 네 곳의 `aarch64`를 `x86_64`로 바꿉니다. 이후 명령의 폴더 이름도 `filebeat-8.19.21-darwin-x86_64`로 바꿔 읽습니다.
-- 브라우저로 받으려면 [Filebeat 8.19.21 내려받기](https://www.elastic.co/downloads/past-releases/filebeat-8-19-21) 페이지에서 같은 파일을 고릅니다. 1장처럼 압축을 `C:\elk`(macOS는 `~/elk`)에 풀어야 이후 경로와 맞습니다.
+- **Intel 맥**(1장 8절의 `uname -m`이 `x86_64`)은 macOS 명령 네 곳의 `aarch64`를 `x86_64`로 바꿉니다. 이후 명령의 폴더 이름도 `filebeat-8.19.21-darwin-x86_64`로 바꿔 읽습니다.
+- Windows에서 브라우저로 받으려면 [Filebeat 8.19.21 내려받기](https://www.elastic.co/downloads/past-releases/filebeat-8-19-21) 페이지에서 같은 파일을 고릅니다. 1장처럼 압축을 `C:\elk`에 풀어야 이후 경로와 맞습니다. macOS는 1장처럼 터미널로 받습니다. Safari는 받은 압축 파일을 자동으로 풀어 버리기 때문입니다.
 
-이번 장에서 Filebeat 명령은 모두 **Filebeat 폴더**(`C:\elk\filebeat-8.19.21-windows-x86_64`, macOS는 `~/elk/filebeat-8.19.21-darwin-aarch64`)에서 실행합니다. 로그 생성기 같은 `uv run` 명령은 **교재 저장소 폴더**에서 실행합니다. 터미널 두 개를 열어 각각 두 폴더에 두면 편합니다.
+이번 장에서 Filebeat 명령은 모두 **Filebeat 폴더**(`C:\elk\filebeat-8.19.21-windows-x86_64`, macOS는 `~/elk/filebeat-8.19.21-darwin-aarch64`)에서 실행합니다. 다른 폴더에서 실행하면 Windows는 `'.\filebeat.exe'은(는) 내부 또는 외부 명령…이 아닙니다`, macOS는 `no such file or directory: ./filebeat`가 나옵니다. 로그 생성기 같은 `uv run` 명령은 **교재 저장소 폴더**에서 실행합니다. 터미널 두 개를 열어 하나는 Filebeat 폴더에, 하나는 교재 저장소 폴더에 두면 편합니다.
 
 ## 3. filebeat.yml 바꾸기
 
@@ -501,7 +503,7 @@ cp labs/07_filebeat/macos/filebeat.yml ~/elk/filebeat-8.19.21-darwin-aarch64/fil
 ```
 
 > [!IMPORTANT]
-> 교재 저장소를 1장과 다른 곳에 내려받았다면, 복사한 `filebeat.yml`의 `paths` 줄을 **자기 `logs/spring.log`의 실제 경로**로 고칩니다. VS Code 탐색기에서 `logs/spring.log`를 오른쪽 클릭 → **Copy Path**로 경로를 얻을 수 있습니다. Windows 경로는 `\`를 `/`로 바꿔 적습니다. YAML은 들여쓰기로 구조를 나타내므로, 고칠 때 줄 앞의 공백 수를 바꾸지 않습니다.
+> 교재 저장소를 1장과 다른 곳에 내려받았다면, 복사한 `filebeat.yml`의 `paths` 줄을 **자기 `logs/spring.log`의 실제 경로**로 고칩니다. VS Code 탐색기에서 `logs/spring.log`를 오른쪽 클릭 → **Copy Path**로 경로를 얻을 수 있습니다. Windows 경로는 `\`를 모두 `/`로 바꿔 적습니다. 큰따옴표 안에 `\`를 쓰면 YAML이 특수 문자로 읽어 `found unknown escape character`나 `did not find expected hexdecimal number` 오류가 납니다. 1장의 `%USERPROFILE%` 같은 명령 프롬프트 표기도 Filebeat가 바꿔 주지 않으므로 `C:/Users/…`처럼 실제 경로를 적습니다. YAML은 들여쓰기로 구조를 나타내므로, 고칠 때 줄 앞의 공백 수를 바꾸지 않습니다.
 
 `filebeat.yml`은 네 부분입니다.
 
@@ -534,7 +536,7 @@ Enter value for ES_PWD:
 Successfully updated the keystore
 ```
 
-`Enter value for ES_PWD:`가 나오면 1장 10절에서 정한 `elastic` 비밀번호를 입력하고 `Enter`를 누릅니다. 입력하는 동안 화면에 아무것도 보이지 않는 것이 정상입니다. 잘 들어갔는지는 이름만 보여 주는 `keystore list`로 확인합니다(값은 보여 주지 않습니다).
+`Enter value for ES_PWD:`가 나오면 1장 10절에서 정한 `elastic` 비밀번호를 입력하고 `Enter`를 누릅니다. 입력하는 동안 화면에 아무것도 보이지 않는 것이 정상입니다. 비밀번호를 명령 뒤에 붙여 적지 않고 이렇게 따로 입력하면 터미널의 명령 기록에도 남지 않습니다. 잘 들어갔는지는 이름만 보여 주는 `keystore list`로 확인합니다(값은 보여 주지 않습니다).
 
 ```bat Windows
 .\filebeat.exe keystore list
@@ -577,7 +579,7 @@ apache
 …
 ```
 
-`Enabled:` 아래에 `nginx`가 보이면 켜진 것입니다. 이제 켜진 `modules.d/nginx.yml`을 교재의 파일로 바꿔, 읽을 로그 위치를 알려 줍니다. 이번 샘플은 접근 로그뿐이라 `access`만 켭니다.
+`Enabled:` 아래에 `nginx`가 보이면 켜진 것입니다. 이미 켠 모듈을 다시 켜면 첫 줄이 `Module nginx is already enabled`로 나오며, 이것도 정상입니다. 이제 켜진 `modules.d/nginx.yml`을 교재의 파일로 바꿔, 읽을 로그 위치를 알려 줍니다. 이번 샘플은 접근 로그뿐이라 `access`만 켭니다.
 
 ```yaml Windows file=labs/07_filebeat/windows/nginx.yml
 # 7장 Nginx 모듈 설정 (Windows) — Filebeat 폴더의 modules.d/nginx.yml 을 이 내용으로 바꿉니다.
@@ -656,7 +658,7 @@ elasticsearch: https://localhost:9200...
   version: 8.19.21
 ```
 
-`test config`는 설정 파일의 문법을, `test output`은 Elasticsearch에 실제로 접속해 인증서(`handshake`)와 로그인(`talk to server`)을 확인합니다. 모두 `OK`이면 다음으로 갑니다. 문법 검사는 로그 파일이 실제로 있는지까지는 보지 않습니다. 그것은 8절에서 확인합니다.
+`test config`는 설정 파일의 문법을, `test output`은 Elasticsearch에 실제로 접속해 인증서(`handshake`)와 로그인(`talk to server`)을 확인합니다. 모두 `OK`이면 다음으로 갑니다. 문법 검사는 로그 파일이 실제로 있는지까지는 보지 않으므로 8절에서 따로 확인합니다.
 
 | 마지막 줄의 오류 | 확인할 것 |
 | --- | --- |
@@ -666,7 +668,7 @@ elasticsearch: https://localhost:9200...
 | `initial CA load failed … file is not a certificate` | `http.p12`·`transport.p12`처럼 CA 인증서가 아닌 파일을 지정했습니다. `http_ca.crt`로 바꿉니다 |
 | `x509: certificate signed by unknown authority` | 다른 Elasticsearch(예: 예전에 설치한 것)의 `http_ca.crt`를 지정했습니다 |
 | `dial up... ERROR … connection refused` | Elasticsearch가 꺼져 있거나 주소(포트)가 틀렸습니다 |
-| `yaml: line N: …` | `filebeat.yml`의 N번째 줄 근처 들여쓰기·따옴표를 확인합니다 |
+| `yaml: line N: …` | `filebeat.yml`의 N번째 줄 근처 들여쓰기·따옴표를 확인합니다. `found unknown escape character`나 `did not find expected hexdecimal number`이면 Windows 경로를 `\`로 적은 것이므로 `/`로 바꿉니다(3절) |
 
 ## 7. 템플릿·파이프라인·대시보드 설치
 
@@ -692,7 +694,7 @@ Loaded dashboards
 Loaded Ingest pipelines
 ```
 
-첫 줄은 「같은 이름의 ILM 정책이 이미 있으면 덮어쓰지 않는다」는 설정 안내입니다. 처음 실행할 때도 나오며, 정책은 없으면 새로 만들어지므로 신경 쓰지 않아도 됩니다. `setup`은 **수집을 시작하지 않습니다.** 처음 한 번만 실행하면 됩니다.
+첫 줄은 「같은 이름의 ILM 정책이 이미 있으면 덮어쓰지 않는다」는 설정 안내입니다. 처음 실행할 때도 나오지만, 정책이 없으면 새로 만들므로 신경 쓰지 않아도 됩니다. `setup`은 **수집을 시작하지 않습니다.** 처음 한 번만 실행하면 됩니다.
 
 ## 8. 수집 시작과 저장 확인
 
@@ -724,14 +726,14 @@ Loaded Ingest pipelines
 | `Harvester started for paths: […nginx.log]` | Nginx 모듈이 파일을 찾아 읽기 시작함 |
 | `Connection to backoff(elasticsearch(…)) established` | Elasticsearch에 접속해 보내는 중 |
 
-그 뒤에는 30초마다 `Non-zero metrics in the last 30s` 같은 통계가 나옵니다. 화면이 계속 움직이지 않아도 정상입니다. `ERROR`나 `WARN`이 계속 반복되는지만 살펴봅니다.
+그 뒤에는 30초마다 `Non-zero metrics in the last 30s` 같은 통계가 나옵니다. 새 줄이 계속 올라오지 않아도 정상입니다. `ERROR`나 `WARN`이 계속 반복되는지만 살펴봅니다.
 
 > [!WARNING]
 > Filebeat를 실행한 터미널을 닫으면 수집도 멈춥니다. 8~10장 실습 중에도 **이 터미널은 켜 둡니다.** 끌 때는 그 터미널에서 `Ctrl`+`C`를 누릅니다.
 
 ### 두 로그가 모두 들어왔는지 확인
 
-Kibana **Dev Tools**에서 로그 종류별 문서 수를 셉니다. 요청을 하나씩 실행합니다.
+Kibana **Dev Tools**(메뉴 `☰` → **Management → Dev Tools**)에서 로그 종류별 문서 수를 셉니다. 요청 위에 커서를 두고 `Ctrl`+`Enter`(macOS는 `Cmd`+`Enter`)로 하나씩 실행합니다.
 
 ```http Kibana
 GET filebeat-*/_count
@@ -754,7 +756,7 @@ GET filebeat-*/_count
 }
 ```
 
-두 요청 모두 `count`가 `1000`이면 두 로그가 모두 저장된 것입니다. 수집 직후에는 숫자가 덜 찼을 수 있으니 몇 초 뒤 다시 실행합니다. 한쪽만 `0`이면 그쪽의 경로(Spring은 `filebeat.yml`의 `paths`, Nginx는 `modules.d/nginx.yml`의 `var.paths`)를 확인합니다. `filebeat-*` 자체가 없다는 오류(`index_not_found_exception`)가 나오면 Filebeat 터미널의 오류부터 봅니다.
+두 요청 모두 `count`가 `1000`이면 두 로그가 모두 저장된 것입니다. 수집 직후에는 숫자가 덜 찼을 수 있으니 몇 초 뒤 다시 실행합니다. 한쪽만 `0`이면 그쪽의 경로(Spring은 `filebeat.yml`의 `paths`, Nginx는 `modules.d/nginx.yml`의 `var.paths`)를 확인합니다. 두 요청이 모두 `0`이면 아직 아무것도 저장되지 않은 것입니다. `filebeat-*`에 맞는 데이터가 하나도 없어도 오류 없이 `0`이 나오므로, Filebeat 터미널에 `ERROR`가 있는지, 앞 표의 `Harvester started`·`Connection … established`가 나왔는지부터 봅니다.
 
 해석이 실패한 문서가 없는지도 확인합니다. `error.message`는 JSON이나 Nginx 형식을 읽지 못한 줄에 붙는 필드입니다.
 
@@ -834,7 +836,7 @@ GET filebeat-*/_search
 ]
 ```
 
-`_count`는 `2000`(두 로그 × 1000줄)입니다. 위 두 문서는 **같은 요청**을 Spring과 Nginx가 각각 기록한 것입니다. `@timestamp`가 `Z`(UTC, 세계 표준시)로 저장되어 한국 시각보다 9시간 빠르게 보입니다. Kibana 화면에서는 브라우저의 시간대로 바꿔 보여 줍니다. Nginx 쪽은 초 단위까지만 기록하는 형식이라 `.000`으로 끝납니다.
+`_count`는 `2000`(두 로그 × 1000줄)입니다. 위 두 문서는 **같은 요청**을 Spring과 Nginx가 각각 기록한 것입니다. `@timestamp`가 `Z`(UTC, 세계 표준시)로 저장되어 한국 시각보다 9시간 이른 시각으로 보입니다. Kibana 화면에서는 브라우저의 시간대로 바꿔 보여 줍니다. Nginx 쪽은 초 단위까지만 기록하는 형식이라 `.000`으로 끝납니다.
 
 ## 9. Discover에서 로그 보기
 
@@ -878,7 +880,7 @@ Spring 로그는 `log.level`, `url.path`, `user.name`, `message` 같은 앱만 �
 - **Data Volume**: 보낸 바이트 합계입니다. 끝부분에 25MB 가까이 솟은 점이 「고객 데이터 내려받기」입니다.
 - **Operating systems / Browsers breakdown**: Nginx 모듈이 User-Agent를 풀어 만든 필드로 그렸습니다.
 - 위쪽 **Access Map**과 **Errors over time**은 비어 있습니다. 지도는 IP의 위치 정보로 그리는데 샘플 IP는 내부·문서용 주소라 위치가 없고, 오류 차트는 이번에 켜지 않은 error 로그(fileset)를 쓰기 때문입니다.
-- **Top pages** 표의 숫자가 모두 `0`으로 보일 수 있습니다. 이 표(TSVB 패널)는 기본으로 시간 범위 전체가 아니라 **마지막 구간의 값**만 보여 주는데, 로그를 넣은 뒤 시간이 지나 마지막 구간에 요청이 없기 때문입니다.
+- **Top pages** 표의 숫자가 모두 `0`으로 보일 수 있습니다. 이 표(TSVB라는 시계열 차트 패널)는 기본으로 시간 범위 전체가 아니라 **마지막 구간의 값**만 보여 줍니다. 로그를 넣은 뒤 시간이 지나 마지막 구간에 요청이 없으면 `0`이 됩니다.
 
 이 대시보드는 Nginx 모듈이 만든 필드를 씁니다. 그래서 Spring 로그는 여기에 나타나지 않습니다. Spring 로그는 다음 절에서 직접 차트를 만들어 봅니다.
 
@@ -1011,14 +1013,14 @@ mv data/registry data/registry-backup
 1. Discover에서 경로 스캔 IP(`203.0.113.45`)의 Nginx 로그만 찾는 KQL을 쓰고, 몇 건이며 응답 코드가 무엇인지 확인해 보세요.
 2. 「고객 데이터 내려받기」 요청을 Spring 로그에서 찾아, 누가(`user.name`) 얼마나(`http.response.body.bytes`) 받아 갔는지 확인해 보세요. 경로는 `/api/customers/export`입니다.
 3. 「샘플 로그 모니터링」 대시보드에 네 번째 차트를 더해 보세요. Nginx 로그 중 404 응답만 골라, **IP별로 서로 다른 URL을 몇 개 찔렀는지**를 막대로 그립니다.
-4. 로그 생성기의 테스트를 실행해 보세요. 교재 저장소 폴더에서 `uv run python -m unittest discover -s labs/07_filebeat -v`를 실행하면 [`test_generate_sample_logs.py`](../../labs/07_filebeat/test_generate_sample_logs.py)의 검사 7개가 돌아갑니다.
+4. 로그 생성기의 자동 시험을 실행해 보세요. 교재 저장소 폴더에서 `uv run python -m unittest discover -s labs/07_filebeat -v`를 실행하면 [`test_generate_sample_logs.py`](../../labs/07_filebeat/test_generate_sample_logs.py)의 검사 7개가 돌아가고, 모두 통과하면 마지막 줄에 `OK`가 나옵니다.
 
 <details>
 <summary>1~3번 풀이</summary>
 
-1. `source.ip: 203.0.113.45 and event.dataset: "nginx.access"` → 50건이고, 모두 `http.response.status_code`가 `404`입니다. `url.original` 열을 보면 `/.env`, `/.git/config` 같은 숨은 경로 10가지를 돌아가며 찔렀습니다.
-2. `url.path: "/api/customers/export" and event.dataset: "spring.application"` → 1건. `user.name`은 `admin`, `http.response.body.bytes`는 `25000000`(약 25MB)입니다. 바로 앞에 같은 IP가 `admin`으로 로그인 실패를 59번 하다 성공했으므로, 계정을 뚫고 데이터를 가져간 흐름으로 읽을 수 있습니다.
-3. **Create visualization** → KQL `event.dataset: "nginx.access" and http.response.status_code: 404` → **Bar** → `source.ip`를 **Horizontal axis**에(Top values) → **Vertical axis**의 함수로 **Unique Count**를 고르고 필드는 `url.original`. `203.0.113.45` 막대 하나가 높이 10으로 나옵니다. Lens의 Unique count는 Elasticsearch의 `cardinality` 집계입니다. Dev Tools로는 다음과 같습니다.
+1. `source.ip: 203.0.113.45 and event.dataset: "nginx.access"` → 50건(12절에서 덧붙인 로그까지 시간 범위에 들어 있으면 두 배인 100건)이고, 모두 `http.response.status_code`가 `404`입니다. `url.original` 열을 보면 `/.env`, `/.git/config` 같은 숨은 경로 10가지를 돌아가며 찔렀습니다.
+2. `url.path: "/api/customers/export" and event.dataset: "spring.application"` → 1건(덧붙인 로그까지 들어 있으면 2건). `user.name`은 `admin`, `http.response.body.bytes`는 `25000000`(약 25MB)입니다. 바로 앞에 같은 IP가 `admin`으로 로그인 실패를 59번 하다 성공했으므로, 계정을 뚫고 데이터를 가져간 흐름으로 읽을 수 있습니다.
+3. **Create visualization** → KQL `event.dataset: "nginx.access" and http.response.status_code: 404` → **Bar** → `source.ip`를 **Horizontal axis**에(Top values) → **Vertical axis**의 함수로 **Unique Count**를 고르고 필드는 `url.original`. `203.0.113.45` 막대 하나가 높이 10으로 나옵니다. Lens의 Unique Count는 Elasticsearch의 `cardinality` 집계입니다. Dev Tools로는 다음과 같습니다.
 
 ```http Kibana
 GET filebeat-*/_search
@@ -1040,6 +1042,8 @@ GET filebeat-*/_search
 ```text
 "buckets": [ { "key": "203.0.113.45", "doc_count": 50, "paths": { "value": 10 } } ]
 ```
+
+이 요청에는 시간 조건이 없으므로 `doc_count`는 로그를 넣은 횟수만큼 50씩 늘어납니다(12절까지 마쳤다면 100). 서로 다른 경로 수 `paths`는 몇 번 넣어도 10입니다.
 
 </details>
 
@@ -1071,16 +1075,21 @@ GET filebeat-*/_search
 
 | 증상 | 확인할 것 |
 | --- | --- |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖(예: Filebeat 폴더)에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | `curl`이 `'curl'은(는) 내부 또는 외부 명령…이 아닙니다` | 오래된 Windows입니다. 브라우저로 [내려받기 페이지](https://www.elastic.co/downloads/past-releases/filebeat-8-19-21)에서 받아 `C:\elk`에 옮긴 뒤 `tar` 명령부터 실행합니다. |
-| macOS에서 「'filebeat'을(를) 열 수 없습니다」 창 | 2절의 `xattr` 명령을 실행했는지 확인합니다. 창에서는 **휴지통으로 이동**이 아니라 **완료**를 누릅니다. |
-| `filebeat.yml`이 `can only be writable by the owner` 오류 (macOS) | 설정 파일을 다른 사용자도 고칠 수 있게 되어 있습니다. Filebeat 폴더에서 `chmod go-w filebeat.yml modules.d/nginx.yml`을 실행합니다. |
-| `test config`가 `yaml: line N` 오류 | 복사한 뒤 고친 줄의 들여쓰기(공백 수)와 따옴표 짝을 확인합니다. 탭 문자는 쓸 수 없습니다. |
+| macOS에서 「'filebeat'을(를) 열지 않음」 같은 창 | **휴지통으로 이동**이 아니라 **완료**(또는 **취소**)를 누르고, 2절의 `xattr` 명령을 실행합니다. |
+| `'.\filebeat.exe'은(는) 내부 또는 외부 명령…이 아닙니다`(Windows), `no such file or directory: ./filebeat`(macOS) | Filebeat 폴더가 아닌 곳에서 실행했습니다. 2절의 `cd` 명령으로 Filebeat 폴더로 옮긴 뒤 다시 실행합니다. |
+| `can only be writable by the owner`나 `must be owned by` 오류 (macOS) | Filebeat 폴더에서 `chmod go-w filebeat.yml modules.d/nginx.yml`을 실행합니다. `modules.d/nginx.yml`의 오류는 `./filebeat -e`로 켤 때만 나옵니다. `must be owned by …`이면 `sudo` 없이 실행합니다. |
+| `keystore create`가 `A keystore already exists, Overwrite?`를 물음 | 키스토어가 이미 있습니다. `N`을 입력하면 그대로 두고 끝나므로 `keystore list`로 `ES_PWD`가 있는지만 확인합니다. `y`를 입력하면 키스토어를 새로 만들므로 `keystore add ES_PWD`를 다시 합니다. |
+| `test config`가 `yaml: line N` 오류 | 복사한 뒤 고친 줄의 들여쓰기(공백 수)와 따옴표 짝을 확인합니다. 탭 문자는 쓸 수 없습니다. Windows 경로를 `\`로 적었다면 `/`로 바꿉니다(3절). |
 | `test output` 오류 | 6절 끝의 오류 표를 봅니다. |
 | `setup`이 `Kibana must be running`에서 실패 | Kibana가 켜져 있고 `http://localhost:5601`이 열리는지 확인합니다. |
+| `_count`가 두 요청 모두 `0` | 아직 아무것도 저장되지 않았습니다(데이터가 없어도 오류 없이 `0`이 나옵니다). Filebeat 터미널이 켜져 있는지, `ERROR`가 반복되는지, 8절 표의 실행 기록 메시지가 나왔는지 확인합니다. |
 | `_count`에서 Spring 쪽만 `0` | `filebeat.yml`의 `paths`가 `logs/spring.log`의 실제 위치인지 확인하고, 고쳤다면 Filebeat를 껐다 켭니다. |
 | `_count`에서 Nginx 쪽만 `0` | `modules list`에 `nginx`가 켜져 있는지, `modules.d/nginx.yml`의 `var.paths`가 맞는지 확인합니다. 실행 기록에 `Enabled modules/filesets: nginx (access)`가 있어야 합니다. |
 | `_count`가 늘지 않음 | Filebeat 터미널이 켜져 있는지 봅니다. 데이터를 지운 뒤라면 12절처럼 registry도 함께 초기화해야 다시 보냅니다. |
 | Discover에 아무것도 없음 | 데이터 뷰가 `filebeat-*`인지, 시간 범위가 로그를 만든 시각을 포함하는지(Last 24 hours로 넓혀 보기) 확인합니다. |
 | 대시보드 차트가 비어 있음 | 시간 범위를 넓히고, 차트의 KQL 조건이 맞는지 확인합니다. Nginx 대시보드의 지도와 오류 차트는 원래 비어 있습니다(10절). |
 | 파이 차트에 `Other` 조각이 생김 | **Slice by**를 **Top values**로 바꾸고 **Number of values**를 늘립니다. |
+| 자동 시험이 `NO TESTS RAN`이나 `Start directory is not importable`로 끝남 | 앞의 것은 `-s labs/07_filebeat`를 빠뜨린 것이고, 뒤의 것은 교재 저장소 폴더 밖에서 실행한 것입니다. 교재 저장소 폴더에서 직접 해보기 4번 명령을 그대로 실행합니다. |
 | 프록시·Ingress 개념이 헷갈림 | 개념 정리 C2·C3을 봅니다. 이번 실습은 그 앞단(Nginx)과 뒤쪽(Spring 앱)이 남겼을 로그를 흉내 낸 것입니다. |

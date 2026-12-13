@@ -3,8 +3,10 @@
 교재 저장소 폴더에서 실행:
     uv run labs/16_vector_search/vector_search.py
     uv run labs/16_vector_search/vector_search.py --question "인간의 몸에는 몇 개의 뼈가 있는가?"
-    uv run labs/16_vector_search/vector_search.py --index rag-miracl-ko-bge-m3-title-body
-    uv run labs/16_vector_search/vector_search.py --precomputed    질문 벡터를 파일에서 찾는다 (평가 질문 50개만)
+    제목+본문으로 임베딩한 인덱스(rag-miracl-ko-bge-m3-title-body)에서 찾기:
+        uv run labs/16_vector_search/vector_search.py --title
+    질문 벡터를 미리 계산한 파일에서 찾기 (평가 질문 50개만):
+        uv run labs/16_vector_search/vector_search.py --precomputed
 """
 
 import argparse
@@ -20,7 +22,8 @@ from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
-INDEX = "rag-miracl-ko-bge-m3"
+INDEX = "rag-miracl-ko-bge-m3"                    # 본문만 임베딩한 인덱스 (2절)
+TITLE_INDEX = "rag-miracl-ko-bge-m3-title-body"   # 제목+본문으로 임베딩한 인덱스 (6절, --title)
 
 
 def connect():
@@ -64,16 +67,17 @@ def embed_question(question, precomputed):
 def main():
     parser = argparse.ArgumentParser(description="질문 벡터로 kNN 검색을 한다")
     parser.add_argument("--question", default=QUESTION)
-    parser.add_argument("--index", default=INDEX)
+    parser.add_argument("--title", action="store_true", help="제목+본문으로 임베딩한 인덱스에서 찾는다")
     parser.add_argument("--precomputed", action="store_true", help="질문 벡터를 미리 계산한 파일에서 찾는다")
     args = parser.parse_args()
+    index = TITLE_INDEX if args.title else INDEX
 
     es = connect()   # 모델을 불러오기 전에 접속부터 확인한다
     query_vector = embed_question(args.question, args.precomputed)
 
     try:
         response = es.search(
-            index=args.index,
+            index=index,
             knn={
                 "field": "embedding",
                 "query_vector": query_vector,   # 1,024개의 숫자
@@ -84,11 +88,11 @@ def main():
             source=["title", "text"],
         )
     except NotFoundError:
-        sys.exit(f"인덱스 {args.index}가 없습니다. index_bge_m3.py로 먼저 색인하세요.")
+        sys.exit(f"인덱스 {index}가 없습니다. index_bge_m3.py{' --title' if args.title else ''}로 먼저 색인하세요.")
     es.close()
 
     print(f"질문: {args.question}")
-    print(f"인덱스: {args.index}\n")
+    print(f"인덱스: {index}\n")
     for rank, hit in enumerate(response["hits"]["hits"], start=1):
         cosine = 2 * hit["_score"] - 1   # cosine 유사도의 _score는 (1 + 코사인) / 2
         print(f"{rank}위 {hit['_id']} {hit['_source']['title']} · 점수 {hit['_score']:.6f} (코사인 {cosine:.4f})")

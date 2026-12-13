@@ -225,6 +225,9 @@ def main():
         st.error(str(error))
         return
     except ApiError as error:
+        if error.status_code == 401:   # .env를 고친 뒤에는 화면을 껐다 켜야 새 값을 읽는다
+            st.error("인증 실패: .env의 ES_USERNAME, ES_PASSWORD를 고친 뒤 Ctrl+C로 끄고 다시 실행하세요.")
+            return
         st.error(f"Elasticsearch 요청 실패 · HTTP {error.status_code} · 16장에서 {INDEX}를 색인했는지 확인하세요.")
         return
     except TransportError:

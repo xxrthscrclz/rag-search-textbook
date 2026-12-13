@@ -11,9 +11,9 @@
 | [`knn_topic_filter.http`](../../labs/17_rrf_rerank/knn_topic_filter.http) | Kibana에 붙여 넣는 kNN 필터 요청 (질문 벡터 포함) |
 
 > [!NOTE]
-> 원본 강의 자료는 학교 서버의 임베딩·리랭킹 API를 썼습니다. 이 교재는 두 모델을 내 컴퓨터에서 돌립니다. 리랭커 `BAAI/bge-reranker-v2-m3`는 **처음 실행할 때 약 2.3GB**를 내려받습니다(15장 1절의 디스크 확인). `rrf.py`와 `es_rrf.py`는 `--precomputed`를 붙이면 질문 벡터를 미리 계산한 파일에서 읽어 bge-m3를 띄우지 않습니다(`compare_methods.py`는 처음부터 파일을 씁니다). 메모리가 8GB인 컴퓨터는 `--rerank`와 함께 `--precomputed`를 붙이세요.
+> 원본 강의 자료는 학교 서버의 임베딩·리랭킹 API를 썼습니다. 이 교재는 두 모델을 내 컴퓨터에서 돌립니다. 리랭커 `BAAI/bge-reranker-v2-m3`는 **처음 실행할 때 약 2.3GB**를 내려받습니다(15장 1절의 디스크 확인). `rrf.py`와 `es_rrf.py`는 `--precomputed`를 붙이면 질문 벡터를 미리 계산한 파일에서 읽어 bge-m3를 띄우지 않습니다(`compare_methods.py`는 처음부터 파일을 씁니다). 메모리가 8GB인 컴퓨터는 `--rerank`와 함께 `--precomputed`를 붙입니다.
 >
-> 모델을 돌릴 수 없는 컴퓨터(torch가 설치되지 않는 Intel 맥·macOS 13 이하, 모델 계산이 매우 느리거나 실패하는 Windows ARM)는 `--precomputed`로 BM25·kNN·RRF 실습을 모두 할 수 있지만, 리랭커를 쓰는 10·11절과 12절의 RRF+리랭킹 줄은 실행할 수 없습니다. 출력 예시로 읽고, 12절은 `compare_methods.py --no-rerank`로 세 방식만 비교합니다(15장 1절의 표).
+> 모델을 돌릴 수 없는 컴퓨터(torch가 설치되지 않는 Intel 맥·macOS 13 이하, 모델 계산이 매우 느리거나 실패할 수 있는 Windows ARM)는 `--precomputed`로 BM25·kNN·RRF 실습을 모두 할 수 있지만, 리랭커를 쓰는 10·11절과 12절의 RRF+리랭킹 줄은 실행할 수 없습니다. 출력 예시로 읽고, 12절은 `compare_methods.py --no-rerank`로 세 방식만 비교합니다(15장 1절의 표).
 >
 > 16장 1절의 `knn-lecture-demo`와 6절의 `rag-miracl-ko-bge-m3-title-body` 인덱스가 있어야 합니다. Elasticsearch와 Kibana를 켜 두고, 명령은 교재 저장소 폴더의 터미널에서 실행합니다. 표시 없는 명령 상자는 Windows와 macOS에서 같습니다.
 
@@ -73,6 +73,7 @@ POST /knn-lecture-demo/_search
     "value" : 1,
     "relation" : "eq"
   },
+  "max_score" : 1.0,
   "hits" : [
     {
       "_index" : "knn-lecture-demo",
@@ -86,7 +87,7 @@ POST /knn-lecture-demo/_search
 
 > 📘 개념 [C3. RRF — 순위로 합치기](concept.md#c3-rrf--순위로-합치기)
 
-[`labs/17_rrf_rerank/rrf.py`](../../labs/17_rrf_rerank/rrf.py)는 BM25와 kNN으로 상위 10개씩 검색하고, `reciprocal_rank_fusion()`에서 두 순위를 합칩니다. 리랭킹(`--rerank`)과 필터·가중치 옵션도 이 파일 하나에 있습니다.
+[`labs/17_rrf_rerank/rrf.py`](../../labs/17_rrf_rerank/rrf.py)는 BM25와 kNN으로 상위 10개씩 검색하고, `reciprocal_rank_fusion()`에서 두 순위를 합칩니다. 리랭킹(`--rerank`)과 필터·가중치 옵션도 이 파일 하나에 있습니다. 접속 부분은 11장 2절과 같습니다. 인증서 검증을 끄므로(`verify_certs=False`) `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/17_rrf_rerank/rrf.py
 """17장 실습: BM25와 kNN으로 따로 검색하고, 두 순위를 RRF로 합친다. 리랭커로 다시 정렬할 수도 있다.
@@ -94,11 +95,15 @@ POST /knn-lecture-demo/_search
 교재 저장소 폴더에서 실행:
     uv run labs/17_rrf_rerank/rrf.py
     uv run labs/17_rrf_rerank/rrf.py --question "세상에서 가장 많은 희생자가 발생된 전쟁은 무엇인가?"
-    uv run labs/17_rrf_rerank/rrf.py --knn-similarity 0.5          kNN에 최소 코사인 유사도를 둔다
-    uv run labs/17_rrf_rerank/rrf.py --topic "문화·스포츠"          분류로 검색 대상을 좁힌다
     uv run labs/17_rrf_rerank/rrf.py --bm25-weight 0.2 --knn-weight 0.8
-    uv run labs/17_rrf_rerank/rrf.py --rerank                      RRF 상위 10개를 리랭커로 다시 정렬한다
-    uv run labs/17_rrf_rerank/rrf.py --precomputed                 질문 벡터를 파일에서 찾는다 (평가 질문 50개만)
+    kNN에 최소 코사인 유사도를 둔다:
+        uv run labs/17_rrf_rerank/rrf.py --knn-similarity 0.5
+    분류로 검색 대상을 좁힌다:
+        uv run labs/17_rrf_rerank/rrf.py --topic "문화·스포츠"
+    RRF 상위 10개를 리랭커로 다시 정렬한다:
+        uv run labs/17_rrf_rerank/rrf.py --rerank
+    질문 벡터를 미리 계산한 파일에서 찾기 (평가 질문 50개만):
+        uv run labs/17_rrf_rerank/rrf.py --precomputed
 """
 
 import argparse
@@ -384,7 +389,7 @@ kNN (5개)
 
 ### Kibana에서 kNN 필터
 
-kNN 요청에는 질문 벡터(숫자 1,024개)가 필요합니다. [`labs/17_rrf_rerank/knn_topic_filter.http`](../../labs/17_rrf_rerank/knn_topic_filter.http)에 혼다 미나코 질문의 벡터를 미리 넣어 두었습니다. 파일 **전체**를 Kibana Dev Tools에 붙여 넣고 실행합니다. 앞부분과 끝부분은 다음과 같습니다.
+kNN 요청에는 질문 벡터(숫자 1,024개)가 필요합니다. [`labs/17_rrf_rerank/knn_topic_filter.http`](../../labs/17_rrf_rerank/knn_topic_filter.http)에 혼다 미나코 질문의 벡터를 미리 넣어 두었습니다. VS Code 탐색기에서 이 파일을 열고 `Ctrl`+`A`, `Ctrl`+`C`(macOS는 `Cmd`+`A`, `Cmd`+`C`)로 **전체**를 복사해 Kibana Dev Tools에 붙여 넣은 뒤, `POST` 줄에 커서를 두고 실행합니다. 앞부분과 끝부분은 다음과 같습니다.
 
 ```http Kibana
 POST /rag-miracl-ko-bge-m3-title-body/_search
@@ -413,7 +418,7 @@ POST /rag-miracl-ko-bge-m3-title-body/_search
 uv run labs/17_rrf_rerank/rrf.py --topic "문화·스포츠"
 ```
 
-BM25 부분은 3절과 같으므로 빼고 옮깁니다.
+분류 값은 색인된 값과 글자 하나까지 같아야 합니다. 가운뎃점(`·`)을 비슷한 다른 글자로 치면 오류 없이 BM25와 kNN이 모두 `(0개)`가 되므로, 값은 교재에서 복사해 붙여 넣습니다. BM25 부분은 3절과 같으므로 빼고 옮깁니다.
 
 ```text
 질문: 혼다 미나코의 출생 병원은 어디인가요?
@@ -454,7 +459,7 @@ RRF (BM25 가중치 1.0 · kNN 가중치 1.0)
 
 > 📘 개념 [C1. BM25와 kNN — 서로 다른 것을 잘 찾는다](concept.md#c1-bm25와-knn--서로-다른-것을-잘-찾는다) · [C3. RRF — 순위로 합치기](concept.md#c3-rrf--순위로-합치기)
 
-`--question`으로 질문을 바꿔 가며 비교 문단이 각 목록에서 몇 위인지 기록합니다. 앞 세 질문은 BM25에서 근거 문단 순위가 낮은 질문, 뒤 세 질문은 BM25가 높은 질문입니다. 혼다 미나코 질문은 3절 결과를 그대로 씁니다.
+`--question`으로 질문을 바꿔 가며 비교 문단이 각 목록에서 몇 위인지 기록합니다. 앞 세 질문은 BM25에서 근거 문단 순위가 낮은 질문, 뒤 세 질문은 BM25 순위가 높은 질문입니다. 혼다 미나코 질문은 3절 결과를 그대로 씁니다.
 
 ```bat
 uv run labs/17_rrf_rerank/rrf.py --question "최고차항의 차수가 2인 다항 방정식은 어떤 방정식인가요?"
@@ -464,6 +469,8 @@ uv run labs/17_rrf_rerank/rrf.py --question "프랑스어는 로망스어군에 
 uv run labs/17_rrf_rerank/rrf.py --question "스칸디나비아에서는 동성결혼이 합법적인가?"
 ```
 
+결과를 모은 아래 표를 보면 RRF 순위는 대개 두 순위 사이에 놓입니다. 한쪽에서 놓친 문단을 다른 쪽이 건져 올리지만(전쟁 질문: BM25 10위 밖 → RRF 6위), 한쪽 1위라고 늘 1위로 남지는 않습니다(왈롱어: BM25 1위 → RRF 3위). 반대로 두 목록 모두에서 꽤 높으면 두 순위보다 높은 1위가 되기도 합니다(일본의 성: 2위 · 4위 → 1위). 순위는 원본 강의 자료의 표와 모두 같습니다.
+
 | 질문 | 비교 문단 | BM25 | kNN | RRF |
 | --- | --- | ---: | ---: | ---: |
 | 최고차항의 차수가 2인 다항 방정식은 어떤 방정식인가요? | `48345#0` 이차 방정식 | 7위 | 1위 | 3위 |
@@ -472,8 +479,6 @@ uv run labs/17_rrf_rerank/rrf.py --question "스칸디나비아에서는 동성�
 | 일본에는 총 몇개의 성이 있나요? | `125635#8` 일본 이름 | 2위 | 4위 | 1위 |
 | 프랑스어는 로망스어군에 속하는 언어인가요? | `54375#0` 왈롱어 | 1위 | 9위 | 3위 |
 | 스칸디나비아에서는 동성결혼이 합법적인가? | `1481594#0` 노르웨이의 동성결혼 | 1위 | 5위 | 1위 |
-
-RRF 순위는 대개 두 순위 사이에 놓입니다. 한쪽에서 놓친 문단을 다른 쪽이 건져 올리지만(전쟁 질문: BM25 10위 밖 → RRF 6위), 한쪽 1위라고 늘 1위로 남지는 않습니다(왈롱어: BM25 1위 → RRF 3위). 반대로 두 목록 모두에서 꽤 높으면 두 순위보다 높은 1위가 되기도 합니다(일본의 성: 2위 · 4위 → 1위). 원본 강의 자료의 표와 순위가 모두 같습니다.
 
 ## 8. 가중 RRF로 비중 바꾸기
 
@@ -516,7 +521,8 @@ kNN 가중치를 0.8로 올리면 근거 문단이 1위가 되지만, 0.75로 �
 
 교재 저장소 폴더에서 실행:
     uv run labs/17_rrf_rerank/es_rrf.py
-    uv run labs/17_rrf_rerank/es_rrf.py --precomputed    질문 벡터를 파일에서 찾는다 (평가 질문 50개만)
+    질문 벡터를 미리 계산한 파일에서 찾기 (평가 질문 50개만):
+        uv run labs/17_rrf_rerank/es_rrf.py --precomputed
 
 retriever.rrf는 기본(basic) 라이선스에서는 막혀 있고, 체험판(trial) 라이선스가 켜져 있을 때만 된다.
 """
@@ -625,6 +631,8 @@ Basic 라이선스일 때:
 retriever.rrf는 체험판(trial) 라이선스에서만 됩니다. rrf.py로 Python에서 계산하세요.
 ```
 
+Basic이면 이 오류를 확인한 것으로 이 절을 마치고 10절로 넘어갑니다. 내장 RRF가 돌려줄 순위와 점수는 3절에서 `rrf.py`로 이미 계산했으므로 빠지는 내용은 없습니다.
+
 체험판 라이선스일 때:
 
 ```text
@@ -712,7 +720,7 @@ uv run labs/17_rrf_rerank/rerank.py
    원점수 -11.0166 · sigmoid 0.000016
 ```
 
-원점수는 8.57에서 -11.02까지 넓게 퍼지지만, sigmoid로 바꾸면 0과 1 사이로 모입니다. 순서는 같습니다. 「파리는 프랑스의 수도이다」는 「수도」가 겹쳐도 대한민국과 관계없다는 것을 리랭커가 알아봅니다.
+원점수는 8.57에서 -11.02까지 넓게 퍼지지만, sigmoid로 바꾸면 0과 1 사이로 모입니다. 순서는 같습니다. 「파리는 프랑스의 수도이다」는 질문과 「수도」가 겹치지만, 리랭커는 이 문장이 대한민국과 관계없다는 것을 알아봅니다.
 
 ## 11. RRF 결과 리랭킹하기
 
@@ -766,9 +774,12 @@ RRF 2위였던 근거 문단이 리랭킹 1위로 올라왔습니다. 7절의 �
 """17장 실습: BM25 · kNN · RRF · RRF+리랭킹을 같은 정답지로 채점해 비교한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/17_rrf_rerank/compare_methods.py                 질문 50개 전체의 평균
-    uv run labs/17_rrf_rerank/compare_methods.py --question "혼다 미나코의 출생 병원은 어디인가요?"
-    uv run labs/17_rrf_rerank/compare_methods.py --no-rerank     리랭커 없이 세 방식만
+    질문 50개 전체의 평균:
+        uv run labs/17_rrf_rerank/compare_methods.py
+    질문 하나만 자세히:
+        uv run labs/17_rrf_rerank/compare_methods.py --question "혼다 미나코의 출생 병원은 어디인가요?"
+    리랭커 없이 세 방식만:
+        uv run labs/17_rrf_rerank/compare_methods.py --no-rerank
 
 질문 벡터는 미리 계산한 파일(bge-m3-queries.npz)을 쓴다. 임베딩 모델을 띄우지 않아
 리랭커 모델 하나만 메모리에 올라간다.
@@ -922,7 +933,7 @@ if __name__ == "__main__":
 uv run labs/17_rrf_rerank/compare_methods.py
 ```
 
-Apple M4 맥에서 1분에서 2분쯤 걸렸습니다(실행마다 다름). CPU만 쓰는 컴퓨터는 리랭킹 때문에 몇 분 걸릴 수 있습니다.
+Apple M4 맥에서 1분에서 2분쯤 걸렸습니다(실행마다 다름). 다른 프로그램이 컴퓨터를 많이 쓰고 있을 때는 3분 40초쯤 걸렸습니다. CPU만 쓰는 컴퓨터는 리랭킹 때문에 더 오래 걸릴 수 있습니다.
 
 ```text
 질문 50개 · 정답지 qrels.jsonl · 상위 10건 · 질문별 값의 평균
@@ -1025,12 +1036,16 @@ kNN 가중치를 키우면 RRF 순위가 kNN 순위에 가까워져 지표도 kN
 
 | 증상 | 확인할 것 |
 | --- | --- |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 15장 1절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`의 `ES_URL`이 `https://localhost:9200`이고 `ES_PASSWORD`가 맞는지 확인합니다. |
 | `인덱스 rag-miracl-ko-bge-m3-title-body가 없습니다.` | 16장 `index_bge_m3.py --title`(또는 `--title --precomputed`)로 먼저 색인합니다. |
-| `current license is non-compliant for [Reciprocal Rank Fusion (RRF)]` | Basic 라이선스입니다. 정상입니다. `rrf.py`로 Python에서 계산합니다. |
+| `current license is non-compliant for [Reciprocal Rank Fusion (RRF)]` | Basic 라이선스에서는 정상인 오류입니다. `rrf.py`로 Python에서 계산합니다. |
 | `unknown field [retriever]` | 9.2 이상의 가중 RRF 문법을 8.19에 보냈습니다. 가중 RRF는 `rrf.py --bm25-weight … --knn-weight …`로 계산합니다. |
 | `가중치는 0 이상의 수여야 하고…` | 두 가중치를 모두 0으로 주었거나 음수를 주었습니다. |
-| `--rerank`나 `compare_methods.py`에서 메모리 부족, 매우 느림 | `rrf.py --rerank`는 두 모델을 함께 올려 5GB쯤 씁니다. `--precomputed`를 붙여 bge-m3를 띄우지 않고, 다른 프로그램을 닫습니다. `compare_methods.py`는 처음부터 리랭커 하나만 올립니다. |
+| `zsh: no matches found: …?` 또는 `error: unrecognized arguments` | `--question` 뒤의 질문을 큰따옴표로 감싸지 않았습니다. 교재의 명령처럼 질문 전체를 큰따옴표(`"…"`)로 감쌉니다(16장 「문제가 생겼을 때」). |
+| `--topic`을 주었더니 `BM25 (0개)`, `kNN (0개)` | 분류 값이 색인된 값과 다릅니다. 가운뎃점 `·`을 `ㆍ`(한글 자모)나 `.`으로 치지 않았는지 봅니다. 교재에서 복사해 붙여 넣고, 쓸 수 있는 값은 16장 3절의 집계로 확인합니다. |
+| `--rerank`나 `compare_methods.py`에서 메모리 부족(Apple Silicon 맥은 `MPS backend out of memory`), 매우 느림 | `rrf.py --rerank`는 bge-m3로 질문 벡터를 만든 뒤 리랭커를 불러오며, 이 교재를 검증한 맥에서 GPU로 최대 약 4.5GB, CPU로 약 2.6GB를 썼습니다. `--precomputed`를 붙이면 bge-m3를 띄우지 않아 메모리와 시간이 조금 줄어듭니다. `compare_methods.py`는 처음부터 리랭커 하나만 올립니다. 어느 쪽이든 다른 프로그램을 닫고 다시 실행합니다. |
 | 리랭커를 처음 실행할 때 `model.safetensors`(약 2.3GB)를 내려받는다 | 정상입니다. 이 리랭커는 처음부터 safetensors 형식으로 올라와 있어 이 파일이 모델 본체입니다. 처음 한 번만 받습니다. `DISABLE_SAFETENSORS_CONVERSION` 줄은 `.bin`만 있는 bge-m3 때문에 둡니다(15장 C5). |
 | `ModuleNotFoundError: No module named 'torch'` 또는 `'sentence_transformers'` (`--rerank`, `rerank.py`, `compare_methods.py`) | 모델 패키지가 없습니다. `uv sync --all-extras`를 실행합니다. 모델을 돌릴 수 없는 컴퓨터는 리랭킹 실습을 출력 예시로 읽고, `compare_methods.py --no-rerank`로 세 방식만 비교합니다(15장 1절). |
 | Kibana에서 `knn_topic_filter.http`가 `failed to parse` | 파일 일부만 붙여 넣었습니다. 파일 **전체**(숫자 1,024개 포함)를 붙여 넣습니다. |
-| 원점수가 책과 소수 셋째 자리에서 조금 다르다 | 계산 장치에 따른 작은 차이입니다. 순서가 같으면 정상입니다. |
+| 원점수가 교재와 소수 셋째 자리에서 조금 다르다 | 계산 장치에 따른 작은 차이입니다. 순서가 같으면 정상입니다. |

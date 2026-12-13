@@ -41,6 +41,9 @@ export const KINDS = {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stripTags = (s) => s.replace(/<[^>]+>/g, '');
+// 코드 글꼴(D2Coding)에서 한 줄이 차지하는 칸 수: 한글·한자·전각·그림 문자는 2칸, 나머지는 1칸 (크롬에서 잰 값)
+const WIDE = /[ᄀ-ᅟ①-⓿☀-➿⺀-〾぀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{1F000}-\u{1FAFF}]/u;
+const cols = (s) => [...s].reduce((n, c) => n + (WIDE.test(c) ? 2 : 1), 0);
 const fail = (msg) => { throw new Error(msg); };
 
 // GitHub이 제목에 붙이는 앵커 규칙 (github-slugger 와 같음)
@@ -177,7 +180,20 @@ function makeMarked(ctx) {
         const head = file ? `<div class="file"><span>파일</span>${esc(file)}</div>` : '';
         const kind = l === 'text' || !l ? 'out' : 'src';
         const long = text.split('\n').length > 24 ? ' long' : '';   // 긴 상자는 쪽을 넘겨 이어지게 (앞 쪽에 큰 빈칸이 남지 않게)
-        return `<div class="code ${kind}${file ? ' has-file' : ''}${long}">${head}${tag}<pre><code>${body}</code></pre></div>\n`;
+        // 학생이 PDF에서 복사해 붙이는 상자(file= 없는 명령·요청·코드 조각)는 한 줄이 접히면 복사했을 때 깨진다.
+        // 가장 긴 줄의 칸 수를 --cols로 넘기면 CSS가 상자 너비에 맞춰 글자를 줄인다.
+        // Dev Tools 요청은 JSON 본문이 띄어쓰기 자리에서 접혀도 그대로 동작하므로, 요청 줄(GET·PUT …)과
+        // 띄어쓰기가 든 문자열 값이 있는 줄(문자열 안에서 접히면 요청이 깨짐)만 센다.
+        // 첫 줄은 오른쪽 위 꼬리표(Windows·macOS·Kibana)에 가리지 않도록 꼬리표 자리만큼 더 센다.
+        let fit = 0;
+        if (!file && kind === 'src') {
+          const lines = text.split('\n');
+          const risky = (s) => /^(GET|POST|PUT|DELETE|HEAD|PATCH) /.test(s) || /"[^"\n]* [^"\n]*"/.test(s);
+          const tagCols = label ? Math.ceil(cols(label) * 1.1) + 5 : 0;
+          fit = Math.max(0, ...lines.map((s, i) => (['http', 'json'].includes(l) && !risky(s) ? 0 : cols(s)) + (i === 0 ? tagCols : 0)));
+        }
+        const style = fit > 60 ? ` style="--cols:${fit}"` : '';
+        return `<div class="code ${kind}${file ? ' has-file' : ''}${long}"${style}>${head}${tag}<pre><code>${body}</code></pre></div>\n`;
       },
       blockquote({ tokens }) {
         const inner = this.parser.parse(tokens);

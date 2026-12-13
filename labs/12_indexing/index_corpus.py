@@ -1,9 +1,12 @@
 """12장 실습: MIRACL 한국어 문단을 Nori 분석기를 쓰는 인덱스에 색인한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/12_indexing/index_corpus.py --limit 10               처음 10건
-    uv run labs/12_indexing/index_corpus.py --offset 10 --limit 10   11~20번째
-    uv run labs/12_indexing/index_corpus.py                          전체 1,000건
+    처음 10건만 색인:
+        uv run labs/12_indexing/index_corpus.py --limit 10
+    11~20번째 문단 색인:
+        uv run labs/12_indexing/index_corpus.py --offset 10 --limit 10
+    전체 1,000건 색인:
+        uv run labs/12_indexing/index_corpus.py
 """
 
 import argparse
@@ -22,7 +25,7 @@ INDEX = "rag-miracl-ko-bm25"
 CORPUS = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small" / "corpus.jsonl"
 SOURCE = "MIRACL Korean / Wikipedia"
 
-# 인덱스 설정과 매핑 — Kibana의 PUT /rag-miracl-ko-bm25 본문과 같다
+# 인덱스 설정과 매핑 — 분석기는 11장 4절과 같고, 필드에 chunk_index와 source를 더했다
 BODY = {
     "settings": {
         "analysis": {
@@ -30,7 +33,7 @@ BODY = {
                 "korean_tokenizer": {"type": "nori_tokenizer", "decompound_mode": "discard"},
             },
             "filter": {
-                "noun_pos": {   # 명사·숫자·외국어만 남기고 나머지 품사는 버린다 (11장)
+                "noun_pos": {   # 명사·숫자·외국어·한자만 남기고 나머지 품사는 버린다 (11장)
                     "type": "nori_part_of_speech",
                     "stoptags": [
                         "E", "IC", "J", "MAG", "MAJ", "MM", "NP",

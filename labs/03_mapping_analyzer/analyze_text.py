@@ -54,7 +54,7 @@ for name, body in setups:
     except BadRequestError as e:
         # Nori 플러그인이 없으면 여기로 온다 (예: failed to find global analyzer [nori])
         reason = e.body["error"]["reason"] if isinstance(e.body, dict) else e.message
-        print(f"[{name}] 실패: {reason} — Nori가 설치됐는지 1장 8절을 확인하세요.")
+        print(f"[{name}] 실패: {reason}. Nori가 설치됐는지 1장 8절을 확인하세요.")
         continue
     tokens = [t["token"] for t in resp["tokens"]]
     print(f"[{name}]")

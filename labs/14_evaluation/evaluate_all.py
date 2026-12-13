@@ -71,7 +71,9 @@ def search(es, question, match_type, analyzer):
         response = es.search(index=INDEX, body=body)
     except NotFoundError:
         sys.exit(f"인덱스 {INDEX}가 없습니다. 12장 실습으로 먼저 색인하세요.")
-    except BadRequestError:
+    except BadRequestError as e:
+        if e.error == "index_closed_exception":   # e.error: 응답의 오류 종류(error.type)
+            sys.exit(f"인덱스 {INDEX}가 닫혀 있습니다. Kibana에서 POST /{INDEX}/_open을 실행하세요.")
         sys.exit(f"분석기 {analyzer}를 찾지 못했습니다. 동의어 분석기는 13장 실습 4절에서 추가합니다.")
     return [hit["_id"] for hit in response["hits"]["hits"]]
 

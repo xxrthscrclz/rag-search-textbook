@@ -62,7 +62,7 @@ GET /rag-miracl-ko-bge-m3-title-body/_mget?_source=title,text
 }
 ```
 
-`docs[0]`은 인물 소개(`혼다 미나코.(, 본명: 구도 미나코(), 1967년 7월 31일 ~ …`), `docs[1]`은 출생 병원 문단(`1967년 7월 31일 오전 11시 17분 … 나리마스 산원에서 체중 2.76kg로 태어났다.`)입니다.
+응답의 `docs` 목록에서 첫 번째 문서(`64649#0`)는 인물 소개(`혼다 미나코.(, 본명: 구도 미나코(), 1967년 7월 31일 ~ …`), 두 번째 문서(`64649#3`)는 출생 병원 문단(`1967년 7월 31일 오전 11시 17분 … 나리마스 산원에서 체중 2.76kg로 태어났다.`)입니다.
 
 ## 2. 검색 화면 실행하기
 
@@ -74,7 +74,7 @@ Streamlit은 15장 1절에서 `uv sync --all-extras`(모델을 돌릴 수 없는
 uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address localhost
 ```
 
-처음 실행하면 `Welcome to Streamlit!` 안내와 함께 이메일 주소(`Email:`)를 묻습니다. 비워 두고 Enter를 누릅니다. 이어서 다음이 나오고 브라우저가 열립니다(열리지 않으면 주소를 직접 엽니다).
+처음 실행하면 `Welcome to Streamlit!` 안내와 함께 이메일 주소(`Email:`)를 묻습니다. Streamlit의 소식·홍보 메일을 받을 주소라 실습에는 필요 없으므로 비워 두고 `Enter`를 누릅니다. 사용 통계를 모은다는 안내(`Summary:`, 끄는 방법은 개념 C5)가 지나간 뒤 다음 내용이 나오고 브라우저가 열립니다. 브라우저가 열리지 않으면 `URL` 줄의 주소를 직접 엽니다.
 
 ```text
 2026-12-11 14:10:11.200 Uvicorn server started on localhost:8501
@@ -84,18 +84,18 @@ uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address loca
   URL: http://localhost:8501
 ```
 
-첫 줄은 Streamlit 안의 웹 서버가 켜졌다는 기록으로, 날짜와 시각은 실행할 때마다 다릅니다. `URL` 줄이 `localhost` 하나만 나오면 내 컴퓨터에서만 접속받는 상태입니다.
+첫 줄은 Streamlit 안의 웹 서버가 켜졌다는 기록이고, 날짜와 시각은 실행할 때마다 다릅니다. `URL` 줄이 `localhost` 하나만 나오면 내 컴퓨터에서만 접속받는 상태입니다. 이 터미널은 화면을 쓰는 동안 켜 둡니다. 다른 명령이 필요하면 VS Code 터미널 창의 `+`로 새 터미널을 열어 실행합니다.
 
-macOS에서는 `For better performance, install the Watchdog module` 안내가 함께 나올 수 있습니다. 코드를 고칠 때 화면을 더 빨리 다시 그리게 해 주는 선택 패키지이므로 무시해도 됩니다.
+`URL` 줄 아래에는 `Help agents write better Streamlit apps?`로 시작하는 두 줄이 나옵니다. AI 코딩 도구가 쓸 Streamlit 설명 자료(skills)를 설치해 보라는 선택 사항이므로 무시해도 됩니다. macOS에서는 이어서 `For better performance, install the Watchdog module` 안내와 `$ xcode-select --install`, `$ pip install watchdog` 두 줄도 나옵니다. Watchdog은 코드 파일이 바뀐 것을 더 빨리 알아채게 해 주는 선택 패키지이고, macOS에서는 Streamlit과 함께 설치되지 않습니다. 없어도 Streamlit이 파일을 주기적으로 확인하므로, 안내된 두 명령은 실행하지 않아도 됩니다.
 
 > [!WARNING]
-> `--server.address localhost`를 빼면 같은 네트워크의 다른 컴퓨터도 이 화면에 접속할 수 있고, 터미널에 내 컴퓨터의 네트워크 주소가 표시됩니다. 실습할 때는 항상 붙입니다. 끌 때는 터미널에서 `Ctrl+C`를 누릅니다.
+> `--server.address localhost`를 빼면 같은 네트워크의 다른 컴퓨터도 이 화면에 접속할 수 있고, 터미널에 내 컴퓨터의 네트워크 주소가 표시됩니다. Windows에서는 이때 **Windows 보안 경고** 창도 뜰 수 있습니다. 실습할 때는 항상 붙입니다. 끌 때는 터미널에서 `Ctrl`+`C`를 누릅니다(macOS도 `Cmd`가 아니라 `Ctrl`입니다). `Stopping...`이 나오고 명령을 입력하는 줄로 돌아오면 꺼진 것입니다.
 
 ## 3. 코드 읽기
 
 > 📘 개념 [C4. Streamlit — Python만으로 만드는 화면](concept.md#c4-streamlit--python만으로-만드는-화면)
 
-[`labs/18_review_search_ui/search_ui.py`](../../labs/18_review_search_ui/search_ui.py) 전체입니다. 검색 계산은 17장 `rrf.py`·`compare_methods.py`와 같고, 화면 부분만 더해졌습니다.
+[`labs/18_review_search_ui/search_ui.py`](../../labs/18_review_search_ui/search_ui.py) 전체입니다. 검색 계산은 17장 `rrf.py`·`compare_methods.py`와 같고, 화면 부분만 더해졌습니다. 접속 부분은 11장 2절과 같습니다. 인증서 검증을 끄므로(`verify_certs=False`) `ES_URL`이 `localhost`가 아니면 접속하지 않고 화면에 오류만 보여 줍니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/18_review_search_ui/search_ui.py
 """18장 실습: 검색 검증 화면 — 청크 둘러보기 · 질문과 정답지 · 검색 방식 비교.
@@ -325,6 +325,9 @@ def main():
         st.error(str(error))
         return
     except ApiError as error:
+        if error.status_code == 401:   # .env를 고친 뒤에는 화면을 껐다 켜야 새 값을 읽는다
+            st.error("인증 실패: .env의 ES_USERNAME, ES_PASSWORD를 고친 뒤 Ctrl+C로 끄고 다시 실행하세요.")
+            return
         st.error(f"Elasticsearch 요청 실패 · HTTP {error.status_code} · 16장에서 {INDEX}를 색인했는지 확인하세요.")
         return
     except TransportError:
@@ -368,10 +371,10 @@ if __name__ == "__main__":
 
 사이드바의 질문은 처음에 「혼다 미나코의 출생 병원은 어디인가요?」로 골라져 있습니다.
 
-1. **청크 둘러보기** 탭의 키워드 칸에 `나리마스 산원`을 넣습니다. 청크 2개가 나오고, `64649#3`을 고르면 아래에 본문이 나옵니다.
+1. **청크 둘러보기** 탭의 **제목+본문으로 찾기** 칸에 `나리마스 산원`을 입력하고 `Enter`를 누릅니다. 청크 2개가 나오고, `64649#3`을 고르면 아래에 본문이 나옵니다.
 2. **질문과 정답지** 탭에서 질문 `1192`의 정답지를 봅니다. `64649#3`이 관련도 1, `64649#0`이 관련도 0입니다.
 3. **검색 비교** 탭에서 기본 설정(가중치 1 · 1, 최소 유사도 끔, 주제 필터 없음, 리랭킹 끔)으로 순위 표를 봅니다. 근거 문단 `64649#3`(✅ 표시)이 BM25 5위, kNN 1위, RRF 2위입니다.
-4. **리랭킹** 체크박스를 켭니다. 처음에는 리랭커를 불러오느라 몇 초 걸립니다. 리랭킹 열에서 `64649#3`이 1위가 됩니다. `uv sync --extra ui`로 설치한 컴퓨터에서는 `No module named 'sentence_transformers'` 오류가 화면에 나오므로, 체크를 끄고 이 단계는 출력 예시로 읽습니다.
+4. **리랭킹** 체크박스를 켭니다. 처음에는 리랭커를 불러오느라 시간이 걸립니다(이 교재를 검증한 맥에서 길게는 30초쯤). 리랭킹 열에서 `64649#3`이 1위가 됩니다. `uv sync --extra ui`로 설치한 컴퓨터에서는 `No module named 'sentence_transformers'` 오류가 화면에 나오므로, 체크를 끄고 이 단계는 출력 예시로 읽습니다.
 5. 지표 표가 17장 `compare_methods.py --question` 결과와 같은지 확인합니다. 화면의 `RR@10`은 터미널의 `MRR@10` 칸과 같은 값이고(질문이 하나라 평균이 곧 RR), 화면의 `리랭킹`은 터미널의 `RRF+리랭킹`입니다.
 
 ```text
@@ -397,8 +400,8 @@ Recall@10  MRR@10  nDCG@10  놓친 질문  검색 방식
 > 📘 개념 [C4. Streamlit — Python만으로 만드는 화면](concept.md#c4-streamlit--python만으로-만드는-화면) · [C3. 검색을 개선하는 순서](concept.md#c3-검색을-개선하는-순서)
 
 1. 검색 비교 탭에서 「세상에서 가장 많은 희생자가 발생된 전쟁은 무엇인가?」를 고르고, BM25 가중치를 0으로 바꿔 보세요. RRF 열이 어느 열과 같아지나요?
-2. 검색 비교 탭에서 「일본에는 총 몇개의 성이 있나요?」를 고르고 리랭킹을 켜 보세요. 리랭킹 1위 청크를 청크 둘러보기 탭에서 찾아 읽고, 정답지 판정이 맞는지 의견을 적어 보세요.
-3. 화면에 기능 하나를 더해 보세요. 예: 검색 비교 탭에 「상위 몇 개를 비교할지」(Top K) 숫자 입력을 추가하기. AI 도구에 `search_ui.py`와 원하는 기능을 알려 주고 코드를 받아도 됩니다. 바꾼 뒤 기본값(10)에서 숫자가 4절과 같은지 확인합니다.
+2. 검색 비교 탭에서 「일본에는 총 몇개의 성이 있나요?」를 고르고 리랭킹을 켜 보세요. 리랭킹 1위 청크를 청크 둘러보기 탭에서 찾아 읽고(**문서 번호** 칸에 청크 ID의 `#` 앞 숫자를 넣으면 그 문서의 청크만 남습니다), 정답지 판정이 맞는지 의견을 적어 보세요.
+3. 화면에 기능 하나를 더해 보세요. 예: 검색 비교 탭에 「상위 몇 개를 비교할지」(Top K) 숫자 입력을 추가하기. AI 도구에 `search_ui.py`와 원하는 기능을 알려 주고 코드를 받아도 됩니다. 바꾼 뒤 기본값(10)에서 숫자가 4절과 같은지 확인합니다. 파일을 저장하면 화면 오른쪽 위에 `File change.` 안내와 **Rerun** 버튼이 나오고, 누르면 고친 코드로 화면을 다시 그립니다. 확인했으면 파일을 원래대로 되돌립니다.
 
 <details>
 <summary>1번 풀이</summary>
@@ -410,7 +413,7 @@ kNN 열과 같아집니다. BM25 몫이 0이 되어 RRF 점수가 kNN 순위로�
 <details>
 <summary>2번 풀이</summary>
 
-리랭킹 1위는 `209710#16`(일본의 성)으로, 현존 천수가 남은 성곽 12곳을 설명하는 문단입니다. 정답지는 성씨를 설명한 `125635#8`(일본 이름)을 관련 있다고 보고 `209710#16`은 0으로 판정했습니다. 질문의 「성」이 성씨와 성곽 두 뜻으로 읽히므로, 질문을 만든 사람의 뜻이 성씨였다면 정답지가 맞고 리랭커가 틀렸습니다. 질문이 애매하면 정답지에 그 이유를 기록해 두는 것이 좋습니다(14장 C2).
+리랭킹 1위는 `209710#16`(일본의 성)으로, 천수(天守)가 지금까지 남아 있는 성곽 12곳을 설명하는 문단입니다. 정답지는 성씨를 설명한 `125635#8`(일본 이름)을 관련 있다고 보고 `209710#16`은 0으로 판정했습니다. 질문의 「성」이 성씨와 성곽 두 뜻으로 읽히므로, 질문을 만든 사람의 뜻이 성씨였다면 정답지가 맞고 리랭커가 틀렸습니다. 질문이 애매하면 정답지에 그 이유를 기록해 두는 것이 좋습니다(14장 C2).
 
 </details>
 
@@ -427,7 +430,7 @@ kNN 열과 같아집니다. BM25 몫이 0이 되어 RRF 점수가 kNN 순위로�
 - [ ] `--server.address localhost`로 검색 화면을 띄워 `http://localhost:8501`이 열렸다.
 - [ ] 청크 둘러보기 탭에서 `나리마스 산원`으로 `64649#3`을 찾아 본문을 읽었다.
 - [ ] 검색 비교 탭의 순위와 지표가 17장 터미널 결과와 같았다.
-- [ ] 화면을 `Ctrl+C`로 껐다.
+- [ ] 화면을 `Ctrl`+`C`로 껐다.
 
 ## 정리
 
@@ -442,11 +445,12 @@ kNN 열과 같아집니다. BM25 몫이 0이 되어 RRF 점수가 kNN 순위로�
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| `No such command 'streamlit'`, `ModuleNotFoundError: No module named 'streamlit'` | `uv sync --all-extras`를, 모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`를 실행합니다(15장 1절). |
+| `Failed to spawn: streamlit` | 교재 저장소 폴더 밖에서 실행했거나, streamlit이 설치되지 않았습니다. 먼저 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 그 폴더로 옮겨 다시 실행합니다. 그 폴더에서도 같으면 `uv sync --all-extras`를, 모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`를 실행합니다(15장 1절). |
+| `missing ScriptRunContext` 경고와 `to view this Streamlit app on a browser`가 든 안내가 나오고 화면이 열리지 않은 채 끝난다 | `uv run labs/18_review_search_ui/search_ui.py`처럼 `streamlit run` 없이 실행했습니다. 2절의 `uv run streamlit run … --server.address localhost` 명령으로 실행합니다. |
 | 리랭킹을 켜면 화면에 `No module named 'sentence_transformers'`가 나온다 | 모델 패키지가 없습니다. `uv sync --all-extras`를 실행합니다. 모델을 돌릴 수 없는 컴퓨터는 리랭킹을 끄고 나머지 기능만 씁니다. |
-| 화면에 Elasticsearch 접속 오류가 나온다 | Elasticsearch가 켜져 있는지, `.env`가 교재 저장소 폴더에 있는지 확인합니다. 교재 저장소 폴더에서 실행해야 `.env`를 찾습니다. |
-| 화면에 인덱스가 없다는 오류가 나온다 | 16장 6절의 `index_bge_m3.py --title`(모델을 돌릴 수 없는 컴퓨터는 `--title --precomputed`)로 색인합니다. |
-| 주소가 `http://localhost:8502`로 나온다, 또는 `Port 8501 is not available` | 이미 띄운 화면이 8501 포트를 쓰고 있습니다. 그 터미널에서 `Ctrl+C`로 끄고 다시 실행합니다. 포트를 따로 정하지 않았다면 Streamlit이 다음 포트(8502)로 띄우므로 그 주소를 열어도 됩니다. `--server.port`로 정한 포트가 쓰이고 있으면 `Port … is not available`이 나오고 멈춥니다. |
+| 화면에 `Elasticsearch에 연결할 수 없습니다.`, `인증 실패`, `내 컴퓨터(localhost)에만 접속합니다`, 또는 `.env 파일이 없거나 ES_PASSWORD가 비어 있습니다.`가 나온다 | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, 교재 저장소 폴더의 `.env`에 `ES_PASSWORD`가 맞게 들어 있는지 확인합니다. 화면은 처음 읽은 `.env` 값을 계속 쓰므로, `.env`를 고쳤다면 `Ctrl`+`C`로 끄고 다시 실행합니다. |
+| 화면에 `Elasticsearch 요청 실패 · HTTP 404`가 나온다 | 인덱스가 없습니다. 16장 6절의 `index_bge_m3.py --title`(모델을 돌릴 수 없는 컴퓨터는 `--title --precomputed`)로 색인합니다. |
+| 주소가 `http://localhost:8502`로 나온다, 또는 `Port 8501 is not available` | 이미 띄운 화면이 8501 포트를 쓰고 있습니다. 그 터미널에서 `Ctrl`+`C`로 끄고 다시 실행합니다. 포트를 따로 정하지 않았다면 Streamlit이 다음 포트(8502)로 띄우므로 그 주소를 열어도 됩니다. `--server.port`로 정한 포트가 쓰이고 있으면 `Port … is not available`이 나오고 멈춥니다. |
 | 리랭킹을 켜면 오래 멈춘다 | 처음 한 번은 리랭커를 불러옵니다. 모델을 받은 적이 없다면 2.3GB를 내려받습니다(17장). |
-| 설정 파일(`config.toml`)을 바꿨는데 반영되지 않는다 | `.streamlit/` 폴더 안(홈 폴더, 명령을 실행한 폴더, 실행할 파일이 있는 폴더 중 하나)에 있어야 읽힙니다. 고친 뒤에는 `Ctrl+C`로 끄고 다시 실행합니다(개념 C5). |
-| 터미널에 `Network URL`, `External URL`이 나온다 | `--server.address localhost`가 빠졌습니다. 끄고 붙여서 다시 실행합니다. |
+| 설정 파일(`config.toml`)을 바꿨는데 반영되지 않는다 | `.streamlit/` 폴더 안(홈 폴더, 명령을 실행한 폴더, 실행할 파일이 있는 폴더 중 하나)에 있어야 읽힙니다. 고친 뒤에는 `Ctrl`+`C`로 끄고 다시 실행합니다(개념 C5). |
+| 터미널에 `Network URL`, `External URL`이 나온다, 또는 Windows에서 **Windows 보안 경고** 창이 뜬다 | `--server.address localhost`가 빠졌습니다. Windows 보안 경고 창은 **취소**를 눌러 닫습니다. 화면을 끄고 옵션을 붙여 다시 실행합니다. |

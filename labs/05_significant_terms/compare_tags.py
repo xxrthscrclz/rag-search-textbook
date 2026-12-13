@@ -1,9 +1,12 @@
 """5장 실습: 한 그룹의 태그를 terms와 significant_terms로 비교하고, JLH 점수를 손으로 다시 계산한다.
 
 교재 저장소 폴더에서 실행 (먼저 load_idol_data.py로 데이터를 넣는다):
-    uv run labs/05_significant_terms/compare_tags.py                  # 전경 CORTIS, 배경 전체
-    uv run labs/05_significant_terms/compare_tags.py BTS              # 전경 BTS, 배경 전체
-    uv run labs/05_significant_terms/compare_tags.py CORTIS CORTIS BTS  # 배경을 두 그룹으로
+    전경 CORTIS, 배경 전체:
+        uv run labs/05_significant_terms/compare_tags.py
+    전경 BTS, 배경 전체:
+        uv run labs/05_significant_terms/compare_tags.py BTS
+    전경 CORTIS, 배경을 CORTIS·BTS 두 그룹으로:
+        uv run labs/05_significant_terms/compare_tags.py CORTIS CORTIS BTS
 
 첫 번째 값은 전경(관심 대상) 그룹, 그 뒤의 값들은 배경으로 쓸 그룹입니다.
 배경 그룹을 주지 않으면 인덱스 전체가 배경입니다.
@@ -56,7 +59,7 @@ def rpad(text, width):
 
 
 def jlh(fg_pct, bg_pct):
-    """Elasticsearch의 JLH 점수: (전경 비율 - 배경 비율) x (전경 비율 / 배경 비율). 줄었으면 0."""
+    """Elasticsearch의 JLH 점수: (전경 비율 - 배경 비율) x (전경 비율 / 배경 비율). 늘지 않았으면 0."""
     if fg_pct == 0 or bg_pct == 0 or fg_pct <= bg_pct:
         return 0.0
     return (fg_pct - bg_pct) * (fg_pct / bg_pct)

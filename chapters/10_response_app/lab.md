@@ -3,7 +3,7 @@
 9장의 수신 앱 자리에 **대응 앱**을 두고, 그 뒤에 계정을 관리하는 **인증 앱**을 붙입니다. 먼저 손으로 경보를 보내 차단·복구를 시험하고, 마지막에 9장의 규칙이 만든 진짜 경보로 `admin` 계정이 막히는 것을 확인합니다.
 
 > [!IMPORTANT]
-> 9장의 규칙 `반복 로그인 실패 탐지`, 커넥터 `siem-local-webhook`, Trial 라이선스가 그대로 있어야 합니다. 7장에서 켠 **Filebeat**도 실행 중이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. 9장의 수신 앱이 켜져 있다면 `Ctrl`+`C`로 끕니다. 대응 앱이 같은 8081 포트를 씁니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
+> 9장의 규칙 `반복 로그인 실패 탐지`, 커넥터 `siem-local-webhook`, Trial 라이선스가 그대로 있어야 합니다. Elasticsearch·Kibana(1장 8·9절)와 7장에서 켠 **Filebeat**도 실행 중이어야 합니다. Filebeat를 꺼 두었다면 Filebeat 폴더(7장 2절)에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. 9장의 수신 앱이 켜져 있다면 `Ctrl`+`C`로 끕니다. 대응 앱이 같은 8081 포트를 씁니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
 
 > [!NOTE]
 > **Trial(30일, 한 번뿐)이 끝난 뒤 복습한다면** Webhook 액션이 실행되지 않으므로 6절(실제 SIEM 경보로 차단하기)만 할 수 없습니다. 1~5절, 7절, 8절은 Kibana 없이 두 앱만으로 되므로 그대로 따라 합니다. 6절은 9장 5절의 Dev Tools 요청으로 경보의 `source.ip`·`user.name`을 확인한 뒤, 4절처럼 대응 앱 `/docs`의 **POST /webhook/siem**에 그 값을 넣은 Body를 직접 보내 같은 흐름(경보 → 대응 → 조치)을 확인합니다.
@@ -159,7 +159,7 @@ class SiemAlert(BaseModel):
     rule_id: str = Field(min_length=1, description="규칙 ID — {{context.rule.id}}")
     rule_name: str = Field(min_length=1, description="규칙 이름 — {{context.rule.name}}")
     severity: Literal["low", "medium", "high", "critical"] = Field(description="심각도 — {{context.rule.severity}}")
-    action_time: str = Field(min_length=1, description="Kibana가 보낸 시각 — {{date}}")
+    action_time: str = Field(min_length=1, description="규칙이 액션을 보내기로 정한 시각 — {{date}}")
     source_ip: str | None = Field(default=None, description="출발지 IP")
     user_name: str | None = Field(default=None, description="막을 계정 이름")
 
@@ -210,7 +210,7 @@ if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=args.port)
 ```
 
-**또 하나의 새 터미널**에서 실행합니다. `--login-url`로 인증 앱 주소를 알려 줍니다.
+**또 하나의 새 터미널**을 열어 교재 저장소 폴더에서 실행합니다. `--login-url`로 인증 앱 주소를 알려 줍니다.
 
 ```bat
 uv run labs/10_response_app/soar_app.py --login-url http://127.0.0.1:8082
@@ -222,11 +222,14 @@ INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
 
 Elasticsearch·Kibana 터미널을 빼면 이제 터미널이 셋(인증 앱, 대응 앱, 명령용)이고, Filebeat 터미널까지 넷입니다.
 
+> [!NOTE]
+> 두 앱은 `127.0.0.1`(내 컴퓨터)에서만 요청을 받아 다른 컴퓨터에서는 접속할 수 없습니다. 실습을 단순하게 하려고 경보·차단·복구 API에 인증을 두지 않았으므로, 코드의 `host="127.0.0.1"`을 바꿔 밖으로 열지 않습니다. 실제 서비스에서 더 필요한 것은 개념 정리 C4에 정리했습니다.
+
 ## 4. 손으로 경보를 보내 차단 확인하기
 
 > 📘 개념 [C1. 대응과 조치 — 판단하는 곳과 실행하는 곳](concept.md#c1-대응과-조치--판단하는-곳과-실행하는-곳) · [C2. 자동 조치의 조건](concept.md#c2-자동-조치의-조건)
 
-`http://127.0.0.1:8081/docs`의 **POST /webhook/siem**에서 다음 Body로 **Execute**를 누릅니다.
+브라우저에서 대응 앱의 `http://127.0.0.1:8081/docs`를 엽니다. 2절처럼 **POST /webhook/siem**을 펼치고 **Try it out**을 누른 뒤, **Request body**를 다음 JSON으로 바꾸고 **Execute**를 누릅니다.
 
 ```json
 {
@@ -280,7 +283,7 @@ INFO:     계정 차단 완료: {'username': 'admin', 'blocked': True}
 INFO:     127.0.0.1:55257 - "POST /webhook/siem HTTP/1.1" 200 OK
 ```
 
-로그인을 시험하면 403입니다. 로그 한 줄에서 시작한 사건이 **기록 → 수집 → 정규화 → 저장 → 탐지 → 경보 → 대응 → 조치**의 여덟 단계를 모두 지났습니다.
+인증 앱 `/docs`에서 2절의 로그인을 다시 하면 403입니다. 5절처럼 `/unblock`으로 풀면 다시 200이 됩니다. 로그 한 줄에서 시작한 사건이 **기록 → 수집 → 정규화 → 저장 → 탐지 → 경보 → 대응 → 조치**의 여덟 단계를 모두 지났습니다.
 
 | 확인 순서 | 결과 |
 | --- | --- |
@@ -308,7 +311,7 @@ ERROR:    계정 차단 실패: [Errno 61] Connection refused
 INFO:     127.0.0.1:61539 - "POST /webhook/siem HTTP/1.1" 503 Service Unavailable
 ```
 
-Kibana가 보낸 경보였다면 Connectors → Logs에 Failed가 남고(Kibana 터미널에는 `error calling webhook, retry later: [503] Service Unavailable`), Kibana가 잠시 뒤 다시 보냅니다(9장 11절). 그사이 인증 앱을 다시 켜 두면 다시 보낸 경보로 계정이 막힙니다. 확인했으면 1절 명령으로 인증 앱을 다시 켭니다.
+Kibana가 보낸 경보였다면 Connectors → Logs에 Failed가 남고(Kibana 터미널에는 `error calling webhook, retry later: [503] Service Unavailable`), Kibana가 약 30초 뒤와 그 뒤 5분 안에 한 번씩 더 보냅니다(9장 개념 정리 C9, 9장 11절). 그사이 인증 앱을 켜 두면 Kibana가 다시 보낸 경보로 계정이 막힙니다. 확인했으면 1절 명령으로 인증 앱을 다시 켭니다.
 
 ## 8. 자동 시험 실행하기
 
@@ -335,14 +338,14 @@ Ran 7 tests in 0.041s
 OK
 ```
 
-시험 코드는 `labs/10_response_app/test_soar_app.py`에 있습니다. `BLOCK_SEVERITIES`에서 `"high"`를 지우고 다시 실행하면 차단 시험이 실패하는 것을 볼 수 있습니다. 확인했으면 원래대로 되돌립니다.
+시험 코드는 `labs/10_response_app/test_soar_app.py`에 있습니다. VS Code에서 `labs/10_response_app/soar_app.py`의 `BLOCK_SEVERITIES = {"high", "critical"}` 줄에서 `"high", `를 지우고 저장한 뒤 다시 실행하면 차단 시험이 실패하는 것을 볼 수 있습니다. 확인했으면 원래대로 되돌리고 저장합니다.
 
 ## 직접 해보기
 
 > 📘 개념 [C2. 자동 조치의 조건](concept.md#c2-자동-조치의-조건) · [C3. 복구 — 사람이 되돌리는 길](concept.md#c3-복구--사람이-되돌리는-길)
 
 1. **critical만 막기.** 대응 앱이 `critical` 경보에서만 계정을 막도록 바꾸면 9장 규칙의 경보는 어떻게 처리되나요? 바꾼 뒤 자동 시험 결과는 어떻게 되나요?
-2. **차단 IP 기록하기.** 경보의 `source_ip`도 인증 앱에 넘겨, `/block` 응답에 어느 IP 때문에 막혔는지 함께 남기려면 두 앱의 어디를 고쳐야 할까요?
+2. **차단 IP 기록하기.** `/block` 응답에 경보의 `source_ip`도 남기려면 두 앱의 어디를 고쳐야 할까요?
 
 <details>
 <summary>직접 해보기 풀이</summary>
@@ -373,10 +376,13 @@ OK
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 대응 앱이 `address already in use`로 안 켜짐 | 9장 수신 앱이 8081을 쓰고 있습니다. 그 터미널에서 `Ctrl`+`C`로 끕니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| 대응 앱이 `error while attempting to bind on address`로 안 켜짐 (macOS는 끝에 `address already in use`, Windows는 `10048`) | 9장 수신 앱이 8081을 쓰고 있습니다. 그 터미널에서 `Ctrl`+`C`로 끕니다. 꺼지지 않으면 그 터미널을 닫습니다. |
+| 브라우저에서 `127.0.0.1:8082/docs`나 `127.0.0.1:8081/docs`가 열리지 않음 | 그 앱의 터미널이 켜져 있고 `Uvicorn running on …` 줄이 나왔는지 확인합니다. 주소의 포트(인증 앱 8082, 대응 앱 8081)도 확인합니다. |
+| `/docs`에서 Request body를 고칠 수 없음 | 먼저 **Try it out**을 누릅니다(2절). |
 | 경보를 보냈는데 응답에 `action`이 없음 | `severity`가 `high`·`critical`인지, 대응 앱을 `--login-url`과 함께 켰는지 확인합니다. |
 | `"action": "user_name이 없어 차단하지 않았습니다."` | Body에 `user_name`이 없습니다. 9장 9절의 Body에 `user_name` 줄이 있는지 확인합니다. |
 | 503 `인증 앱의 차단 API 호출에 실패했습니다.` | 인증 앱이 꺼져 있거나 `--login-url` 주소·포트가 틀렸습니다. |
 | 실제 경보가 대응 앱에 오지 않음 | 9장 실습 「문제가 생겼을 때」와 9장 11절 표의 순서로 끊긴 곳을 찾습니다. 규칙이 켜져 있는지도 봅니다. |
 | 막혔던 계정이 저절로 풀림 | 인증 앱을 다시 켰습니다. 상태를 메모리에만 두므로 정상입니다. |
-| 자동 시험에서 `ModuleNotFoundError: No module named 'soar_app'` | `-s labs/10_response_app`를 빠뜨렸거나 교재 저장소 폴더가 아닌 곳에서 실행했습니다. |
+| 자동 시험이 `NO TESTS RAN`이나 `Start directory is not importable`로 끝남 | 앞의 것은 `-s labs/10_response_app`를 빠뜨린 것이고, 뒤의 것은 교재 저장소 폴더 밖에서 실행한 것입니다. 교재 저장소 폴더에서 8절 명령을 그대로 실행합니다. |

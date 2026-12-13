@@ -14,7 +14,7 @@
 | 결과는 어디에 | 화면에 한 번 보이고 끝 | 경보 문서로 저장, Alerts 화면에서 관리 |
 | 다음 단계 | 사람이 보고 판단 | 액션으로 다른 시스템에 알림(C8) |
 
-규칙은 크게 네 부분으로 정합니다. 화면의 네 단계가 이 순서입니다.
+규칙은 네 부분으로 나눠 정합니다. 규칙 만들기 화면의 네 단계도 이 순서입니다.
 
 | 단계 | 정하는 것 | 이번 실습 값 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Threshold 경보 하나는 이벤트 하나가 아니라 **묶음 하나**입니
 Group by 아래의 **Count** 항목은 「묶음 안에서 서로 다른 값이 몇 개인지」를 기준으로 삼을 때 씁니다. 예를 들어 Group by `source.ip`, Count `user.name` 5개 이상이면 「한 IP가 계정 다섯 개 이상에 로그인을 시도」(여러 계정에 비밀번호 대입)를 찾습니다.
 
 > [!TIP]
-> 같은 IP·계정이 같은 조건에 계속 걸려도 경보가 쏟아지지 않도록, Threshold 규칙은 **이미 경보를 만든 이벤트를 다음 실행에서 다시 세지 않습니다.** 실습에서도 규칙이 1분마다 실행되지만, 경보는 로그를 새로 넣을 때마다 하나씩만 생깁니다. 더 긴 시간 동안 같은 묶음의 경보를 하나로 합치려면 **Suppress alerts** 설정을 씁니다.
+> 같은 IP·계정이 같은 조건에 계속 걸려도 경보가 쏟아지지 않도록, Threshold 규칙은 **이미 경보를 만든 이벤트를 다음 실행에서 다시 세지 않습니다.** 실습에서도 규칙이 1분마다 실행되지만, 경보는 로그를 새로 넣을 때마다 하나씩만 생깁니다. 더 긴 시간 동안 같은 묶음의 경보를 하나로 합치려면 **Suppress alerts** 설정을 씁니다. 다만 이 설정은 Platinum 이상 기능이라 Basic에서는 쓸 수 없습니다(C6).
 
 ## C4. 실행 주기와 추가 조회 시간
 
@@ -113,7 +113,7 @@ Elastic Stack은 기능마다 필요한 **구독 등급**(라이선스)이 다�
 | 수집·검색·Discover·Lens·대시보드 | ✅ | ✅ |
 | Security 탐지 규칙·Alerts 화면 | ✅ | ✅ |
 | Server log·Index 커넥터 | ✅ | ✅ |
-| **Webhook 커넥터** (Gold 이상 기능) | ❌ | ✅ |
+| **Webhook 커넥터** (유료 등급 Gold 이상 기능) | ❌ | ✅ |
 | Elasticsearch 내장 RRF `retriever.rrf` (17장 C6) | ❌ | ✅ |
 
 Basic에서 Webhook 커넥터를 만들려고 하면 `Action type .webhook is disabled because your basic license does not support it.` 오류로 거절됩니다. 그래서 이번 장은 **Trial** 라이선스를 켭니다. Trial은 유료 기능을 모두 써 볼 수 있는 체험 라이선스입니다([Trial 시작 API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/start-trial.html)).
@@ -130,7 +130,7 @@ Basic에서 Webhook 커넥터를 만들려고 하면 `Action type .webhook is di
 
 규칙과 커넥터에는 비밀이 들어갈 수 있습니다. 커넥터의 비밀번호·API 키, 규칙이 실행할 때 쓰는 접속 열쇠 같은 것입니다. Kibana는 이런 값을 **암호화해서** 저장하고, 그 암호화에 쓰는 키가 `kibana.yml`의 `xpack.encryptedSavedObjects.encryptionKey`입니다([저장된 객체의 암호화](https://www.elastic.co/guide/en/kibana/8.19/xpack-security-secure-saved-objects.html)).
 
-이 키를 정해 두지 않으면 Kibana는 **켤 때마다 임시 키를 새로 만듭니다.** 그러면 Kibana를 다시 켠 뒤에는 전에 암호화한 내용을 풀 수 없습니다. 그래서 규칙·커넥터 기능은 `kibana.yml`에 **고정된 키**가 있어야 제대로 동작합니다([탐지 기능 준비 조건](https://www.elastic.co/guide/en/security/8.19/detections-permissions-section.html)).
+이 키가 없으면 Kibana는 비밀을 암호화할 수 없으므로 **규칙·커넥터 기능을 막습니다.** 켜질 때 실행 기록에 `Saved objects encryption key is not set.` 경고를 남기고, 규칙·커넥터 API 요청을 `missing encryption key` 오류로 거절합니다. 또 키가 바뀌면 전에 암호화한 내용을 풀 수 없습니다. 그래서 규칙·커넥터 기능은 `kibana.yml`에 **고정된 키**가 있어야 제대로 동작합니다([탐지 기능 준비 조건](https://www.elastic.co/guide/en/security/8.19/detections-permissions-section.html)).
 
 | 설정 | 무엇을 암호화하나 |
 | --- | --- |
@@ -141,7 +141,7 @@ Basic에서 Webhook 커넥터를 만들려고 하면 `Action type .webhook is di
 키는 Kibana 폴더의 `kibana-encryption-keys generate` 명령으로 만듭니다([키 만들기 명령](https://www.elastic.co/guide/en/kibana/8.19/kibana-encryption-keys.html)). 이 명령은 키를 **화면에 보여 주기만** 하므로, 사람이 `kibana.yml`에 붙여 넣고 Kibana를 다시 켜야 적용됩니다.
 
 > [!WARNING]
-> 암호화 키는 비밀번호와 같습니다. 교재·Git·채팅에 올리지 않습니다. 또 한번 정한 키를 바꾸거나 잃어버리면 그 키로 암호화한 커넥터 비밀번호를 읽을 수 없게 되므로, `kibana.yml`을 백업할 때 함께 보관합니다.
+> 암호화 키는 비밀번호와 같습니다. 교재 저장소·Git·채팅에 올리지 않고, 키가 보이는 화면을 캡처해 올리지도 않습니다. 또 한번 정한 키를 바꾸거나 잃어버리면 그 키로 암호화한 커넥터 비밀번호를 읽을 수 없게 되므로, `kibana.yml`을 백업할 때 함께 보관합니다.
 
 ## C8. 커넥터와 액션 — 어디로, 무엇을, 언제
 
@@ -174,11 +174,13 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 | 받는 쪽의 반응 | Kibana가 보는 결과 |
 | --- | --- |
 | `200` 같은 2xx 응답 | 성공 (Test 화면: `Test was successful`) |
-| `422` 같은 4xx 응답 | 실패: `error calling webhook, invalid response`. 보낸 내용이 틀렸다고 보고 다시 보내지 않음 |
-| `503` 같은 5xx 응답 | 실패: `error calling webhook, retry later`. 받는 쪽이 잠시 탈이 났다고 보고 잠시 뒤 다시 보냄 |
-| 앱이 꺼져 있어 접속 자체가 안 됨 | 실패: `error calling webhook, request failed: [ECONNREFUSED] …`. 잠시 뒤 다시 보냄 |
+| `422` 같은 4xx 응답 | 실패: `error calling webhook, invalid response`. 보낸 내용이 틀렸다는 뜻 |
+| `503` 같은 5xx 응답 | 실패: `error calling webhook, retry later`. 받는 쪽이 잠시 탈이 났다는 뜻 |
+| 앱이 꺼져 있어 접속 자체가 안 됨 | 실패: `error calling webhook, request failed: [ECONNREFUSED] …` |
 
-`127.0.0.1`은 **자기 자신의 컴퓨터**를 가리키는 주소입니다. 이 주소로 보내는 것은 Kibana와 수신 앱이 같은 컴퓨터에 있기 때문입니다. Kibana가 다른 서버나 Docker 안에 있다면 그쪽에서 수신 앱에 닿을 수 있는 주소를 써야 합니다. 이번 실습은 같은 컴퓨터 안에서만 오가므로 인증을 **None**으로 두었지만, 실제 운영에서는 인증(Basic authentication, 비밀 헤더 등)과 HTTPS를 씁니다.
+규칙의 액션 전송이 실패하면 Kibana는 실패의 종류와 관계없이 **시간 간격을 두고 다시 보냅니다.** 기본으로 처음 보낸 것까지 모두 세 번 보내며, 두 번째는 약 30초 뒤, 세 번째는 그 뒤 5분 안에 보냅니다. 그래서 수신 앱이 잠깐 꺼졌던 정도라면 경보가 늦게라도 도착합니다. 하지만 4xx처럼 내용이 틀린 경우는 같은 Body를 다시 보내도 또 거절되므로 Body나 수신 앱을 고쳐야 합니다. 커넥터 **Test** 탭은 다시 보내지 않고 한 번만 보냅니다.
+
+`127.0.0.1`은 **자기 자신의 컴퓨터**를 가리키는 주소입니다. 이 주소로 보내는 것은 Kibana와 수신 앱이 같은 컴퓨터에 있기 때문입니다. Kibana가 다른 서버나 Docker 안에 있다면 그쪽에서 수신 앱에 닿을 수 있는 주소를 써야 합니다. 수신 앱도 `127.0.0.1`에서만 요청을 받으므로 다른 컴퓨터는 이 앱에 접속할 수 없습니다. 이렇게 같은 컴퓨터 안에서만 오가므로 인증을 **None**으로 두었지만, 실제 운영에서는 인증(Basic authentication, 비밀 헤더 등)과 HTTPS를 씁니다.
 
 ## C10. Mustache 변수와 알림 빈도
 
@@ -190,7 +192,7 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 | `{{context.rule.id}}` | `8e61f17e-bfcd-…` (규칙 ID) |
 | `{{context.rule.name}}` | `반복 로그인 실패 탐지` |
 | `{{context.rule.severity}}` | `high` |
-| `{{date}}` | `2026-12-11T05:15:46.659Z` (액션을 보낸 시각, UTC) |
+| `{{date}}` | `2026-12-11T05:15:46.659Z` (규칙이 액션을 보내기로 정한 시각, UTC) |
 | `{{#context.alerts}}{{source.ip}}{{/context.alerts}}` | `198.51.100.23` |
 | `{{#context.alerts}}{{user.name}}{{/context.alerts}}` | `admin` |
 
@@ -201,9 +203,9 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 | 빈도 | 보내는 방식 | `{{alert.id}}` | `context.alerts` |
 | --- | --- | --- | --- |
 | **For each alert** | 경보 하나마다 한 번 | 그 경보의 ID | 그 경보 하나 |
-| Summary of alerts | 규칙 실행 한 번에 한 번 묶어서 | **비어 있음** | 이번 실행의 경보 여러 개 |
+| Summary of alerts | 규칙 실행 한 번에 한 번 묶어서 | **규칙 ID** (경보 ID가 아님) | 이번 실행의 경보 여러 개 |
 
-이번 실습은 경보마다 ID와 IP·계정이 하나씩 들어가야 하므로 **For each alert**를 씁니다. Summary of alerts로 두면 `alert_id`가 빈 문자열로 가고, 여러 경보의 IP가 한 줄에 이어 붙습니다.
+이번 실습은 경보마다 ID와 IP·계정이 하나씩 들어가야 하므로 **For each alert**를 씁니다. Summary of alerts로 두면 `alert_id`에 경보 ID 대신 규칙 ID가 들어가 `rule_id`와 같은 값이 되고, 여러 경보의 IP가 한 줄에 이어 붙습니다.
 
 ## C11. 경보의 약속(계약)과 검증
 
@@ -282,9 +284,9 @@ block-beta
 <summary>확인 질문 풀이</summary>
 
 1. 한 번에 최근 5분만 봅니다. 수집 지연으로 늦게 도착한 이벤트는 이미 지나간 구간에 들어가 검사되지 않으므로, 실패가 10건을 넘었는데도 두 구간에 나뉘어 경보가 안 날 수 있습니다(C4).
-2. `source.ip` 하나면 그 IP의 모든 계정 실패를 합쳐 셉니다. 이번 데이터에서는 경보가 생기지만 어느 계정을 노렸는지가 경보에서 빠집니다. `user.name` 하나면 계정별로 세므로, 공격자가 여러 IP를 돌아가며 써도 잡을 수 있지만, 한 IP가 계정마다 9번씩 시도하는 공격(여러 계정에 비밀번호 대입)은 놓칩니다. 이런 공격은 Group by `source.ip`, Count `user.name`으로 찾습니다(C3).
+2. `source.ip` 하나면 그 IP의 모든 계정 실패를 합쳐 셉니다. 이번 데이터에서는 경보가 생기지만 어느 계정을 노렸는지가 경보에서 빠집니다. `user.name` 하나면 계정별로 셉니다. 공격자가 여러 IP를 돌아가며 써도 잡을 수 있지만, 한 IP가 계정마다 9번씩 시도하는 공격(여러 계정에 비밀번호 대입)은 놓칩니다. 이런 공격은 Group by `source.ip`, Count `user.name`으로 찾습니다(C3).
 3. Test 성공은 「Kibana → 수신 앱」 연결이 정상이라는 뜻입니다. Alerts에 새 경보가 생겼는지, 규칙의 Actions 탭에 Webhook 액션이 붙어 저장됐는지, 빈도가 For each alert인지 확인합니다(C12).
-4. 수신 앱이 요청을 받긴 했지만 Pydantic 검사에서 거절했습니다(422는 함수 실행 전에 돌려보내므로 「SIEM 경보 수신」이 찍히지 않습니다). Body의 필드 이름 오타, `severity` 값, 빈 `alert_id`(Summary of alerts 빈도) 등을 봅니다. 수신 앱 터미널의 `POST /webhook/siem … 422` 줄로도 확인할 수 있습니다(C11).
+4. 수신 앱이 요청을 받긴 했지만 Pydantic 검사에서 거절했습니다(422는 함수 실행 전에 돌려보내므로 「SIEM 경보 수신」이 찍히지 않습니다). Body 끝의 `}` 중복, 필드 이름 오타, `severity` 값 등을 봅니다. 수신 앱 터미널의 `POST /webhook/siem … 422` 줄로도 확인할 수 있습니다(C11).
 5. 탐지 규칙과 Alerts는 Basic에서도 되므로 그대로 확인할 수 있습니다. Webhook 커넥터는 쓸 수 없으므로, 수신 앱의 `/docs` 화면이나 명령줄에서 같은 JSON을 직접 보내 시험합니다. Kibana 안에서 경보를 밖으로 내보내는 연습은 Basic에서도 되는 Index·Server log 커넥터로 할 수 있습니다(C6).
 
 </details>

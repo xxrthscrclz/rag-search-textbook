@@ -6,10 +6,10 @@ Kibana에 들어 있는 샘플 주문 데이터(주문 4,675건)를 넣고, 주�
 
 | 이 장에서 쓰는 것 | 이름 |
 | --- | --- |
-| 인덱스 | `kibana_sample_data_ecommerce` (Kibana 샘플 데이터, 6장에서도 씀) |
+| 인덱스 | `kibana_sample_data_ecommerce` (Kibana 샘플 데이터) |
 | 실습 코드 | `labs/04_aggregations/weekday_report.py` |
 
-이 장의 요청은 모두 읽기만 하므로 지울 인덱스가 없습니다. 샘플 데이터는 6장에서 다시 쓰니 지우지 않습니다.
+이 장의 요청은 모두 읽기만 하므로 지울 인덱스가 없습니다. 샘플 데이터는 5·6·11장에서 다시 쓰니 지우지 않습니다.
 
 > [!NOTE]
 > Elasticsearch와 Kibana를 켜고(1장 8·9절) **☰ → Management → Dev Tools**를 엽니다(1장 10절). 요청은 코드 상자 하나를 통째로 붙여 넣고 `Ctrl`+`Enter`(macOS는 `Cmd`+`Enter`)로 실행합니다.
@@ -22,7 +22,7 @@ Kibana에서 넣는 방법과 명령으로 넣는 방법 중 하나를 고릅니
 
 ### Kibana 화면에서 넣기
 
-1. 브라우저 주소 창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 엽니다. 메뉴로 가려면 **☰ → Home**을 누르고, 가운데의 **Try sample data**를 누릅니다.
+1. 브라우저 주소 창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 입력해 엽니다. 메뉴로 가려면 **☰ → Home**을 누르고, 가운데의 **Try sample data**를 누릅니다.
 2. **More ways to add data** 화면의 **Sample data** 탭이 열립니다. 카드 목록은 처음에 접혀 있으므로, **Explore our live demo environment** 상자 아래의 **Other sample data sets**를 눌러 펼칩니다.
 3. 맨 왼쪽 **Sample eCommerce orders** 카드의 **Add data**를 누릅니다. 옆의 flight·web logs 카드는 이 교재에서 쓰지 않습니다.
 4. 몇 초 뒤 카드 위에 **INSTALLED** 표시가 붙고, 버튼이 **View data**로 바뀌면(왼쪽에 **Remove**가 생깁니다) 끝입니다.
@@ -33,7 +33,7 @@ Kibana에서 넣는 방법과 명령으로 넣는 방법 중 하나를 고릅니
 
 ### 명령으로 넣기
 
-터미널에서 Kibana API를 부릅니다. Windows 10 이후에는 `curl`이 들어 있습니다. 명령은 Windows와 macOS에서 같습니다.
+Elasticsearch·Kibana를 켜 둔 두 터미널은 그대로 두고, 새 터미널(VS Code의 **Terminal → New Terminal** 등)을 열어 Kibana API를 부릅니다. Windows 10 이후와 macOS에는 `curl`이 처음부터 들어 있습니다. 명령은 Windows와 macOS에서 같습니다.
 
 ```bat
 curl -u elastic -X POST -H "kbn-xsrf: true" http://localhost:5601/api/sample_data/ecommerce
@@ -44,9 +44,11 @@ Enter host password for user 'elastic':
 {"elasticsearchIndicesCreated":{"kibana_sample_data_ecommerce":4675},"kibanaSavedObjectsLoaded":8}
 ```
 
-`Enter host password for user 'elastic':`가 나오면 1장 10절에서 정한 `elastic` 비밀번호를 입력하고 `Enter`를 누릅니다. 입력하는 동안 화면에 아무것도 보이지 않는 것이 정상입니다. 비밀번호를 명령에 직접 적으면 macOS 터미널이 `*`·`!` 같은 기호를 다르게 해석해 실패할 수 있어 이렇게 따로 입력합니다.
+`Enter host password for user 'elastic':`가 나오면 1장 10절에서 정한 `elastic` 비밀번호를 입력하고 `Enter`를 누릅니다. 입력하는 동안 화면에 아무것도 표시되지 않는 것이 정상입니다. 비밀번호를 명령에 직접 적지 않고 이렇게 따로 입력하는 이유는 두 가지입니다. 명령에 적은 비밀번호는 화면과 명령 기록(macOS는 `~/.zsh_history` 파일)에 그대로 남습니다. 또 터미널이 비밀번호 속 기호(Windows의 `&`·`^`·`%`, macOS의 `*`·`!` 등)를 명령의 일부로 해석해 실패할 수 있습니다.
 
-`kbn-xsrf` 머리글은 Kibana API에 「브라우저 밖의 프로그램이 의도적으로 보낸 요청」임을 알리는 표시로, 빠지면 400 오류가 납니다. 주소가 9200(Elasticsearch)이 아니라 **5601(Kibana)**인 점에 주의합니다.
+응답에 `"kibana_sample_data_ecommerce":4675`가 보이면 성공입니다. macOS에서는 응답 맨 끝에 색이 반전된 `%`가 붙을 수 있습니다. 응답 끝에 줄바꿈이 없다는 표시일 뿐 오류가 아닙니다.
+
+`kbn-xsrf` 머리글은 Kibana API에 「브라우저 밖의 프로그램이 의도적으로 보낸 요청」임을 알리는 표시입니다. 빠지면 400 오류가 납니다. 주소가 9200(Elasticsearch)이 아니라 **5601(Kibana)**인 점에 주의합니다.
 
 > [!WARNING]
 > 이미 넣은 샘플 데이터를 다시 넣으면 인덱스를 지우고 새로 만들어, 날짜가 그날 기준으로 다시 정해집니다. 6장 실습 중에는 다시 넣지 않습니다.
@@ -66,7 +68,7 @@ GET kibana_sample_data_ecommerce/_count
 }
 ```
 
-주 샤드가 1개(`"total": 1`)인 인덱스입니다. 복제본 1개를 둘 곳이 없어 클러스터 상태는 `yellow`가 됩니다(1장 C15).
+주 샤드가 1개(`"total": 1`)인 인덱스입니다. 노드가 하나뿐이라 복제본 1개를 둘 곳이 없어 클러스터 상태는 `yellow`가 됩니다(1장 C15).
 
 ## 2. 데이터 모양 보기
 
@@ -78,7 +80,10 @@ GET kibana_sample_data_ecommerce/_count
 GET kibana_sample_data_ecommerce/_search
 {
   "size": 1,
-  "_source": ["order_id", "order_date", "day_of_week", "customer_full_name", "geoip.country_iso_code", "taxful_total_price", "total_quantity", "products.product_name", "products.base_price"]
+  "_source": [
+    "order_id", "order_date", "day_of_week", "customer_full_name", "geoip.country_iso_code",
+    "taxful_total_price", "total_quantity", "products.product_name", "products.base_price"
+  ]
 }
 ```
 
@@ -98,11 +103,13 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-주문 하나에 상품(`products`)이 여러 개 들어 있는 배열입니다. 집계에 쓸 필드의 형식을 확인합니다.
+고객 이름(`customer_full_name`)은 Kibana가 샘플로 만든 가상 값입니다. `products`는 주문 하나에 든 상품 여러 개를 담은 배열입니다. 집계에 쓸 필드의 형식을 확인합니다.
 
 ```http Kibana
 GET kibana_sample_data_ecommerce/_mapping/field/day_of_week,taxful_total_price,products.base_price,category
 ```
+
+응답에서 필드마다 `"type"` 값을 찾아 정리하면 다음과 같습니다. `category`는 `text`이고, 그 아래 `fields`에 집계용 `keyword`(`category.keyword`)가 하나 더 있습니다.
 
 | 필드 | 형식 | 뜻 |
 | --- | --- | --- |
@@ -181,7 +188,7 @@ GET kibana_sample_data_ecommerce/_search
 
 상품 가격의 25%는 약 17.32 이하, 절반은 약 26.83 이하입니다. 평균(34.89)이 중앙값보다 큰 것은 비싼 상품 몇 개가 평균을 끌어올리기 때문입니다.
 
-`percentiles`는 근삿값입니다. 상품 가격을 모두 정렬해 정확히 구하면 25% 위치는 16.98, 50% 위치는 25.98입니다. `tdigest`의 `compression`을 기본값 100에서 500으로 올려 다시 구해 봅니다.
+`percentiles`는 근삿값입니다. 상품 가격 10,087개를 모두 정렬해 정확히 구하면 25% 위치는 16.98, 50% 위치는 25.98입니다. 이 값은 집계가 쓰는 색인된 값(이 절 끝에서 설명) 기준입니다. `_source`의 원본 값으로 구하면 16.99, 25.99입니다. `tdigest`의 `compression`을 기본값 100에서 500으로 올려 다시 구해 봅니다.
 
 ```http Kibana
 GET kibana_sample_data_ecommerce/_search
@@ -424,7 +431,7 @@ GET kibana_sample_data_ecommerce/_search
 | 200 | 12 |
 | 300 | 1 |
 | 400 | 1 |
-| 500 ~ 900 | 0 (빈 구간도 나옴) |
+| 500~900 | 0 (빈 구간도 나옴) |
 | 1000 | 1 |
 
 ### 직접 정한 구간
@@ -469,7 +476,7 @@ GET kibana_sample_data_ecommerce/_search
 | histogram | 4672 + 263 + 12 + 1 + 1 + 1 = 4950 | 4675 |
 | range | 4341 + 1902 + 263 + 13 = 6519 | 4675 |
 
-`products.base_price`는 주문마다 상품 수만큼 값이 있는 배열입니다. 상품 가격이 20과 70인 주문(개념 C5의 주문 A)은 histogram에서는 `0~100` 구간 하나에 한 번 세지만, range에서는 `0~50`과 `50~100` 두 구간에 한 번씩 세어집니다. 그래서 구간을 잘게 나눌수록 합이 커질 수 있습니다. range에는 1000 이상 구간이 없어 1079.98짜리 상품 가격은 어느 range 버킷에도 들어가지 않습니다. 다만 그 주문(739290)에는 349.98·399.98·419.98짜리 상품도 함께 있어, 주문 자체는 `200.0-1000.0` 버킷에 세어집니다.
+`products.base_price`는 주문마다 상품 수만큼 값이 있는 배열입니다. 상품 가격이 20과 70인 주문(개념 C5의 주문 A)은 histogram에서는 `0~100` 구간 하나에 한 번 세어지지만, range에서는 `0~50`과 `50~100` 두 구간에 한 번씩 세어집니다. 그래서 구간을 잘게 나눌수록 합이 커질 수 있습니다. range에는 1000 이상 구간이 없어 1079.98짜리 상품 가격은 어느 range 버킷에도 들어가지 않습니다. 다만 그 주문(739290)에는 349.98·399.98·419.98짜리 상품도 함께 있어, 주문 자체는 `200.0-1000.0` 버킷에 세어집니다.
 
 ## 8. 집계 겹치기
 
@@ -572,7 +579,7 @@ GET kibana_sample_data_ecommerce/_search
 
 > 📘 개념 [C8. 파이프라인 집계](concept.md#c8-파이프라인-집계)
 
-### 누적 합계 — 부모 집계
+### 누적 합계 — 부모 파이프라인 집계
 
 가격 구간마다 주문 금액 합계(`sum_aggs`)를 구하고, 같은 버킷 안에서 그 값을 앞 구간부터 누적합니다.
 
@@ -607,7 +614,7 @@ GET kibana_sample_data_ecommerce/_search
 
 마지막 누적 합계(402,039)가 3절의 주문 금액 합계(350,884)보다 큽니다. 7절처럼 여러 구간에 걸친 주문의 금액이 구간마다 한 번씩 더해졌기 때문입니다.
 
-### 버킷들의 합계 — 형제 집계
+### 버킷들의 합계 — 형제 파이프라인 집계
 
 상위 2개 요일 버킷의 합계를 다시 더합니다. `sum_bucket`은 `term_aggs`와 같은 높이에 둡니다.
 
@@ -651,6 +658,8 @@ GET kibana_sample_data_ecommerce/_search
 > 📘 개념 [C7. 집계 겹치기 — 그룹별 통계](concept.md#c7-집계-겹치기--그룹별-통계) · [C1. 집계 요청과 응답](concept.md#c1-집계-요청과-응답)
 
 요일별 주문 수·금액 합계·평균 금액·판매 수량을 한 번의 요청으로 구해 월요일부터 일요일 순서로 출력합니다. 응답의 버킷은 주문 수 순서이므로, Python에서 요일 이름으로 찾아 순서를 바꿉니다.
+
+접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 2장 9절의 코드와 같습니다. 비밀번호는 코드에 적지 않고 `.env`에서 읽습니다. 인증서 확인을 끄는 코드라 `.env`의 `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/04_aggregations/weekday_report.py
 """4장 실습: 샘플 주문 데이터를 요일별로 집계해 표로 출력한다.
@@ -736,7 +745,7 @@ es.close()
 | `es.search(index=INDEX, size=0, aggs=aggs)` | `GET kibana_sample_data_ecommerce/_search` + `{"size": 0, "aggs": {…}}` |
 | `resp["aggregations"]["by_day"]["buckets"]` | 응답의 `aggregations.by_day.buckets` |
 
-터미널에서 교재 저장소 폴더(`rag-search-textbook`)로 옮겨 간 뒤 실행합니다. 명령은 Windows와 macOS가 같습니다.
+교재 저장소 폴더(`rag-search-textbook`)를 연 VS Code 창에서 **Terminal → New Terminal**로 터미널을 열고 실행합니다(1장 6·7절). 명령은 Windows와 macOS에서 같습니다.
 
 ```bat
 uv run labs/04_aggregations/weekday_report.py
@@ -878,7 +887,7 @@ GET kibana_sample_data_ecommerce/_search
     )
 ```
 
-머리글 줄 끝에도 `  최고 금액`을 더하면 표가 맞습니다. 월요일의 최고 금액은 2250.00(가장 비싼 주문, 원본 값 2249.92가 `half_float`로 반올림된 값), 다른 요일은 250부터 393까지입니다.
+머리글 줄 끝에도 `  최고 금액`을 더해 열 제목을 맞춥니다. 월요일의 최고 금액은 2250.00입니다. 가장 비싼 주문의 원본 값 2249.92가 `half_float`로 반올림된 값입니다. 다른 요일은 250부터 393까지입니다.
 
 </details>
 
@@ -896,7 +905,7 @@ GET kibana_sample_data_ecommerce/_search
 ## 정리
 
 - 집계는 `_search`에 `aggs`를 더해 요청하고, `size: 0`이면 집계 결과만 받습니다.
-- 메트릭 집계는 숫자를, 버킷 집계는 문서 무리를 만듭니다. 둘을 겹치면 그룹별 통계가 됩니다.
+- 메트릭 집계는 숫자를, 버킷 집계는 문서 묶음(버킷)을 만듭니다. 둘을 겹치면 그룹별 통계가 됩니다.
 - `cardinality`·`percentiles`는 근삿값입니다. 정확도와 비용을 맞바꾸는 설정이 있습니다.
 - 배열 필드로 버킷을 나누면 한 문서가 여러 버킷에 들어가 합이 전체보다 커질 수 있습니다.
 - 결과를 믿기 전에 `hits.total`, `sum_other_doc_count`, 버킷 합 같은 숫자로 스스로 검증합니다.
@@ -908,13 +917,17 @@ GET kibana_sample_data_ecommerce/_search
 | 증상 | 확인할 것 |
 | --- | --- |
 | `index_not_found_exception … kibana_sample_data_ecommerce` | 샘플 데이터를 넣지 않았습니다. 1절을 합니다. |
-| 샘플 데이터를 넣는 `curl`이 `401` | 비밀번호가 틀렸습니다. 명령을 다시 실행해 1장 10절에서 정한 비밀번호를 입력합니다. |
+| Windows에서 샘플 데이터를 넣는 `curl`이 `Invoke-WebRequest`로 시작하는 빨간 오류를 낸다 | 줄 앞이 `PS C:\…>`로 시작하는 PowerShell 창에서 실행했습니다. Windows PowerShell에서는 `curl`이 다른 명령(`Invoke-WebRequest`)의 별칭이라 옵션을 알아듣지 못합니다. 명령 프롬프트(cmd)를 열어 다시 실행합니다(1장 「문제가 생겼을 때」 첫 줄). |
+| Windows에서 `'curl'은(는) 내부 또는 외부 명령…이 아닙니다` | `curl`이 들어 있지 않은 오래된 Windows입니다. 1절의 「Kibana 화면에서 넣기」로 넣습니다. |
+| 샘플 데이터를 넣는 `curl`이 `401` 오류를 낸다 | 비밀번호가 틀렸습니다. 명령을 다시 실행해 1장 10절에서 정한 비밀번호를 입력합니다. |
 | 샘플 데이터를 넣는 `curl`이 `Request must contain a kbn-xsrf header.` (400) | `-H "kbn-xsrf: true"`가 빠졌습니다. |
-| 샘플 데이터를 넣는 `curl`이 연결 실패 | 주소가 `http://localhost:5601`(Kibana)인지, Kibana 터미널이 켜져 있는지 확인합니다. |
+| 샘플 데이터를 넣는 `curl`이 연결에 실패한다 | 주소가 `http://localhost:5601`(Kibana)인지, Kibana 터미널이 켜져 있는지 확인합니다. |
 | `Fielddata is disabled on [필드]` | text 필드로 집계했습니다. `필드.keyword`를 씁니다. |
 | `aggregations`가 응답에 없다 | 본문의 `aggs` 철자, 중괄호 짝을 확인합니다. Dev Tools 입력 칸에 빨간 물결 밑줄이 생기면 JSON 오류입니다. |
 | `Unknown aggregation type [avgg] did you mean [avg]?` | 집계 종류 이름의 오타입니다. 메시지가 알려 주는 이름으로 고칩니다. |
 | terms 결과가 10개만 나온다 | `size` 기본값이 10입니다. 더 필요하면 `size`를 늘립니다. |
-| `buckets_path` 오류(`No aggregation … found for path [경로]`) | 경로의 집계 이름이 요청의 이름과 같은지, 형제 집계면 `버킷집계>메트릭` 꼴인지 확인합니다. |
-| `cumulative_sum aggregation [이름] must have a histogram, date_histogram or auto_date_histogram as parent` | 부모 집계(`cumulative_sum`, `derivative`)를 `terms` 안에 넣었습니다. `histogram`이나 `date_histogram` 안에 넣습니다. |
+| `buckets_path` 오류(`No aggregation … found for path [경로]`) | 경로의 집계 이름이 요청의 이름과 같은지, 형제 파이프라인 집계면 `버킷집계>메트릭` 꼴인지 확인합니다. |
+| `cumulative_sum aggregation [이름] must have a histogram, date_histogram or auto_date_histogram as parent` | 부모 파이프라인 집계(`cumulative_sum`, `derivative`)를 `terms` 안에 넣었습니다. `histogram`이나 `date_histogram` 안에 넣습니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `weekday_report.py`에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
 | `weekday_report.py`에서 `인덱스가 없습니다` | 샘플 데이터를 넣지 않았거나 지웠습니다. 1절을 합니다. |

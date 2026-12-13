@@ -1,9 +1,12 @@
 """14장 실습: 질문 하나를 BM25로 검색하고, 정답지로 순위와 평가 지표를 계산한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/14_evaluation/evaluate_bm25.py --qrels data/miracl-ko-small/qrels.tsv   원본 판정으로
-    uv run labs/14_evaluation/evaluate_bm25.py                                         교재 정답지로
-    uv run labs/14_evaluation/evaluate_bm25.py --analyzer korean_search_synonyms       동의어 검색
+    원본 판정(qrels.tsv)으로 채점:
+        uv run labs/14_evaluation/evaluate_bm25.py --qrels data/miracl-ko-small/qrels.tsv
+    교재 정답지(qrels.jsonl)로 채점:
+        uv run labs/14_evaluation/evaluate_bm25.py
+    동의어 검색을 교재 정답지로 채점:
+        uv run labs/14_evaluation/evaluate_bm25.py --analyzer korean_search_synonyms
 """
 
 import argparse
@@ -89,7 +92,9 @@ def search(es, question, analyzer):
         response = es.search(index=INDEX, body=body)
     except NotFoundError:
         sys.exit(f"인덱스 {INDEX}가 없습니다. 12장 실습으로 먼저 색인하세요.")
-    except BadRequestError:
+    except BadRequestError as e:
+        if e.error == "index_closed_exception":   # e.error: 응답의 오류 종류(error.type)
+            sys.exit(f"인덱스 {INDEX}가 닫혀 있습니다. Kibana에서 POST /{INDEX}/_open을 실행하세요.")
         sys.exit(f"분석기 {analyzer}를 찾지 못했습니다. 동의어 분석기는 13장 실습 4절에서 추가합니다.")
     return response["hits"]["hits"]
 

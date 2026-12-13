@@ -17,7 +17,7 @@ block-beta
 ```
 
 > [!IMPORTANT]
-> 7장에서 켠 **Filebeat가 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 켜져 있어야 합니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
+> 7장에서 켠 **Filebeat가 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더(7장 2절)에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 1장 8·9절처럼 켜져 있어야 합니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
 
 ## 1. Kibana 암호화 키 설정하기
 
@@ -26,6 +26,8 @@ block-beta
 탐지 규칙과 커넥터를 쓰려면 Kibana 설정 파일 `kibana.yml`에 **고정된 암호화 키**가 있어야 합니다. 1장에서는 이 설정을 하지 않았으므로 지금 넣습니다.
 
 ### 키가 이미 있는지 확인
+
+Elasticsearch·Kibana·Filebeat가 돌고 있지 않은 터미널(예: 교재 저장소 폴더의 터미널)에서 실행합니다.
 
 ```bat Windows
 findstr encryptedSavedObjects C:\elk\kibana-8.19.21\config\kibana.yml
@@ -51,9 +53,10 @@ cd ~/elk/kibana-8.19.21
 ./bin/kibana-encryption-keys generate
 ```
 
-설명 몇 줄 뒤에 **Settings:** 아래로 세 줄이 나옵니다. 키는 숫자와 a부터 f까지의 영문자로 된 64자리 무작위 글자이며 실행할 때마다 다릅니다(아래는 가린 예입니다).
+맨 위의 `Kibana is currently running with legacy OpenSSL providers enabled!` 줄은 Kibana 도구를 실행할 때마다 나오는 안내라 무시합니다. 설명 몇 줄 뒤에 **Settings:** 아래로 세 줄이 나옵니다. 키는 숫자와 a부터 f까지의 영문자로 된 64자리 무작위 글자이며 실행할 때마다 다릅니다(아래는 가린 예입니다).
 
 ```text
+Kibana is currently running with legacy OpenSSL providers enabled! For details …
 ## Kibana Encryption Key Generation Utility
 …
 Settings:
@@ -73,7 +76,7 @@ code ~/elk/kibana-8.19.21/config/kibana.yml
 ```
 
 > [!WARNING]
-> 키는 비밀번호와 같습니다. 교재 저장소·Git·채팅에 붙여 넣지 않습니다. 한번 정한 키는 바꾸지 않습니다. 바꾸면 그 키로 저장한 커넥터 비밀번호를 읽지 못합니다.
+> 키는 비밀번호와 같습니다. 교재 저장소·Git·채팅에 붙여 넣지 않고, 키가 보이는 터미널이나 `kibana.yml` 화면을 캡처해 올리지도 않습니다. 한번 정한 키는 바꾸지 않습니다. 바꾸면 그 키로 저장한 커넥터 비밀번호를 읽지 못합니다.
 
 ### Kibana 다시 켜기
 
@@ -120,7 +123,7 @@ GET _license
 GET _license/trial_status
 ```
 
-첫 응답의 `"type"`이 `"basic"`, 둘째 응답이 `{"eligible_to_start_trial": true}`이면 켤 수 있습니다.
+첫 응답의 `"type"`이 `"basic"`, 둘째 응답이 `{"eligible_to_start_trial": true}`이면 켤 수 있습니다. 첫 응답의 `"type"`이 이미 `"trial"`이고 `"status"`가 `"active"`이면 Trial이 켜져 있는 것이므로 이 절을 건너뜁니다.
 
 > [!IMPORTANT]
 > Trial은 **같은 메이저 버전(8.x)에서 한 번만** 켤 수 있고, 켠 순간부터 30일이 흐릅니다. 10장까지 이어서 할 수 있는 날에 켭니다. `eligible_to_start_trial`이 `false`이고 `type`이 `basic`이면 이미 Trial을 쓴 것이므로, 5절(경보 확인)까지 진행하고 12절의 「Trial이 끝난 뒤 복습할 때」를 따릅니다.
@@ -229,7 +232,7 @@ event.dataset: "spring.application" and event.category: "authentication" and eve
 
 ### Rule actions
 
-액션은 커넥터를 만든 뒤 9절에서 붙이므로 **비워 둡니다.** 맨 아래의 **Create & enable rule**을 누릅니다. 규칙 화면으로 넘어가고 이름 오른쪽의 **Enable** 스위치가 켜져 있습니다.
+액션은 커넥터를 만든 뒤 9절에서 붙이므로 **비워 둡니다.** 맨 아래의 **Create & enable rule**을 누릅니다. 규칙 화면으로 넘어가면 이름 오른쪽의 **Enable** 스위치가 켜져 있습니다.
 
 ## 5. 경보 확인하기
 
@@ -282,7 +285,7 @@ GET .alerts-security.alerts-default/_search
 `kibana.alert.uuid`가 경보 ID입니다. 10절에서 수신 앱이 받은 ID와 비교합니다.
 
 > [!TIP]
-> 규칙은 1분마다 실행되지만 경보는 하나뿐입니다. 이미 경보를 만든 59건은 다시 세지 않기 때문입니다. 로그를 한 번 더 덧붙이면 그 59건으로 새 경보가 하나 더 생깁니다.
+> 규칙은 1분마다 실행되지만 경보는 하나뿐입니다. 이미 경보를 만든 59건은 다시 세지 않기 때문입니다. 로그를 한 번 더 덧붙이면 새로 들어온 59건으로 경보가 하나 더 생깁니다.
 
 경보가 보이지 않으면 **Security → Rules**에서 규칙 이름을 눌러 규칙 화면을 엽니다. 이름 아래 **Last response**가 `succeeded`인지, **Execution results** 탭에 오류가 없는지 봅니다.
 
@@ -290,7 +293,7 @@ GET .alerts-security.alerts-default/_search
 
 > 📘 개념 [C9. Webhook — HTTP 요청으로 알려 주기](concept.md#c9-webhook--http-요청으로-알려-주기) · [C11. 경보의 약속(계약)과 검증](concept.md#c11-경보의-약속계약과-검증)
 
-경보를 받을 작은 웹 앱입니다. FastAPI로 `POST /webhook/siem` 주소를 열어 두고, 들어온 JSON을 Pydantic 모델 `SiemAlert`로 검사한 뒤 터미널에 보여 줍니다.
+경보를 받을 작은 웹 앱입니다. **FastAPI**(Python으로 웹 API를 만드는 라이브러리)로 `POST /webhook/siem` 주소를 열어 두고, 들어온 JSON을 **Pydantic** 모델 `SiemAlert`로 검사한 뒤 터미널에 보여 줍니다(개념 정리 C11). 앱은 웹 서버 프로그램 **uvicorn**이 띄웁니다. FastAPI와 uvicorn은 1장의 `uv sync`로 이미 설치되어 있습니다.
 
 ```python file=labs/09_detection_rules/webhook_receiver.py
 """9장 실습: Kibana Webhook 커넥터가 보내는 SIEM 경보를 받아 터미널에 보여 주는 수신 앱.
@@ -330,7 +333,7 @@ class SiemAlert(BaseModel):
     rule_id: str = Field(min_length=1, description="규칙 ID — {{context.rule.id}}")
     rule_name: str = Field(min_length=1, description="규칙 이름 — {{context.rule.name}}")
     severity: Literal["low", "medium", "high", "critical"] = Field(description="심각도 — {{context.rule.severity}}")
-    action_time: str = Field(min_length=1, description="Kibana가 보낸 시각 — {{date}}")
+    action_time: str = Field(min_length=1, description="규칙이 액션을 보내기로 정한 시각 — {{date}}")
     # 없어도 되는 필드: 경보를 만든 묶음(IP·계정). 커넥터 Test처럼 보내지 않으면 None
     source_ip: str | None = Field(default=None, description="출발지 IP — {{#context.alerts}}{{source.ip}}{{/context.alerts}}")
     user_name: str | None = Field(default=None, description="계정 이름 — {{#context.alerts}}{{user.name}}{{/context.alerts}}")
@@ -506,7 +509,7 @@ INFO:     SIEM 경보 수신:
 INFO:     127.0.0.1:50854 - "POST /webhook/siem HTTP/1.1" 200 OK
 ```
 
-**Security → Alerts**에서 가장 위 경보를 펼치고 Table 탭에서 `kibana.alert.uuid`를 찾아, 수신 앱이 받은 `alert_id`와 같은지 비교합니다. 5절의 Dev Tools 요청으로 봐도 됩니다. ID·시각 값은 사람마다 다릅니다. `action_time`은 Kibana가 보낸 시각이며 끝의 `Z`는 UTC(한국 시간보다 9시간 이른 세계 표준시)라는 뜻입니다.
+**Security → Alerts**에서 가장 위 경보를 펼치고 Table 탭에서 `kibana.alert.uuid`를 찾아, 수신 앱이 받은 `alert_id`와 같은지 비교합니다. 5절의 Dev Tools 요청으로 봐도 됩니다. ID·시각 값은 사람마다 다릅니다. `action_time`은 규칙이 액션을 보내기로 정한 시각이며 끝의 `Z`는 UTC(한국 시간보다 9시간 이른 세계 표준시)라는 뜻입니다.
 
 이로써 로그 한 줄이 **수집 → 저장 → 탐지 → 경보 → 전송**을 거쳐 우리 앱까지 도착했습니다.
 
@@ -521,13 +524,13 @@ INFO:     127.0.0.1:50854 - "POST /webhook/siem HTTP/1.1" 200 OK
 3. 1~2분 뒤 **Security → Alerts**를 봅니다. 새 경보는 **생깁니다.** 수집·탐지는 정상입니다.
 4. **Stack Management → Connectors**의 **Logs** 탭을 엽니다. `siem-local-webhook` 줄의 Response가 **Failed**입니다.
 
-Kibana를 실행한 터미널에는 실패 원인이 찍힙니다. 수신 앱에 접속하지 못했다(connection refused)는 뜻입니다.
+Kibana를 실행한 터미널에는 실패 원인이 찍힙니다. `ECONNREFUSED`는 수신 앱에 접속하지 못했다(connection refused)는 뜻입니다.
 
 ```text
 [ERROR][plugins.actions] Action '…' failed: error calling webhook, request failed: [ECONNREFUSED] connect ECONNREFUSED 127.0.0.1:8081
 ```
 
-이제 6절 명령으로 수신 앱을 다시 켭니다. Kibana는 실패한 전송을 시간 간격을 두고 몇 번 다시 시도하므로(그동안 Logs 탭에 Failed 줄이 더 생길 수 있습니다), 몇 분 안에 놓쳤던 경보가 늦게 도착하고 Logs 탭에 **Succeeded** 줄이 생깁니다. 늦게 온 경보의 `action_time`은 처음 보내려던 시각 그대로입니다. 다시 시도가 모두 끝난 뒤라면 그 경보는 앱에 오지 않습니다. 그래도 경보 문서는 Alerts에 남아 있으므로 사람이 확인할 수 있습니다.
+이제 6절 명령으로 수신 앱을 다시 켭니다. Kibana는 실패한 전송을 처음 보낸 것까지 모두 세 번 시도합니다(두 번째는 약 30초 뒤, 세 번째는 그 뒤 5분 안, 개념 정리 C9). 시도할 때마다 Logs 탭에 줄이 하나씩 생기므로 Failed 줄이 더 보일 수 있습니다. 세 번째 시도 전에 수신 앱을 켰다면 몇 분 안에 놓쳤던 경보가 늦게 도착하고 Logs 탭에 **Succeeded** 줄이 생깁니다. 늦게 온 경보의 `action_time`은 처음 보내려던 시각 그대로입니다. 세 번 모두 실패한 뒤라면 그 경보는 앱에 오지 않습니다. 그래도 경보 문서는 Alerts에 남아 있으므로 사람이 확인할 수 있습니다.
 
 | 본 것 | 정상인가 | 뜻 |
 | --- | --- | --- |
@@ -565,14 +568,14 @@ Kibana 안에서 「경보가 생기면 어딘가로 보내기」를 연습하�
 
 > 📘 개념 [C2. 규칙 유형 — 무엇을 기준으로 경보를 만드나](concept.md#c2-규칙-유형--무엇을-기준으로-경보를-만드나) · [C3. Threshold 규칙 — 묶어서 세고 기준을 넘으면 경보](concept.md#c3-threshold-규칙--묶어서-세고-기준을-넘으면-경보) · [C11. 경보의 약속(계약)과 검증](concept.md#c11-경보의-약속계약과-검증)
 
-1. **경로 스캔 탐지 규칙 만들기.** 8장 「직접 해보기」 1번에서 계산한 「최근 6분 동안 Nginx에서 404를 10번 이상 받은 IP」를 Threshold 규칙 `경로 스캔 탐지`로 만들어 보세요. 심각도는 **Medium**, 실행 주기는 3·4절과 같게 합니다. 로그를 덧붙인 뒤 어떤 IP로 몇 건짜리 경보가 생기나요?
+1. **경로 스캔 탐지 규칙 만들기.** 8장 「직접 해보기」 1번에서 계산한 「최근 6분 동안 Nginx에서 404를 10번 이상 받은 IP」를 Threshold 규칙 `경로 스캔 탐지`로 만들어 보세요. 심각도는 **Medium**, 실행 주기는 4절과 같게 합니다. 로그를 덧붙인 뒤 어떤 IP로 몇 건짜리 경보가 생기나요?
 2. **실패 횟수도 보내기.** 9절의 Body에 `"failed_count"` 필드를 더해, 경보의 `kibana.alert.threshold_result.count` 값을 함께 보내 보세요. 수신 앱 코드를 고치지 않아도 받아지는 이유는 무엇인가요?
-3. **빈 경보 ID 보내 보기.** `/docs`에서 `alert_id`를 빈 문자열 `""`로 바꿔 보내 보세요. 어떤 응답이 오나요? 액션 빈도를 Summary of alerts로 두면 왜 같은 일이 생기나요?
+3. **빈 경보 ID 보내 보기.** `/docs`에서 `alert_id`를 빈 문자열 `""`로 바꿔 보내 보세요. 어떤 응답이 오나요? 또 액션 빈도를 Summary of alerts로 두면 `alert_id`에는 무엇이 들어갈까요?
 
 <details>
 <summary>직접 해보기 풀이</summary>
 
-1. Define rule에서 Custom query를 `event.dataset: "nginx.access" and http.response.status_code: 404`, Group by를 `source.ip` 하나, Threshold를 `10`으로 둡니다. About에서 Severity를 Medium으로 고르면 risk score가 47이 됩니다. 로그를 덧붙이고 1~2분 뒤 Alerts에 `source.ip` = `203.0.113.45`, `kibana.alert.threshold_result.count` = 50인 경보가 생깁니다. 이 규칙에는 Webhook 액션을 붙이지 않았으므로 수신 앱에는 오지 않습니다. 붙이더라도 10장의 대응 앱은 `medium` 경보로는 계정을 막지 않습니다.
+1. Define rule에서 Custom query를 `event.dataset: "nginx.access" and http.response.status_code: 404`, Group by를 `source.ip` 하나, Threshold를 `10`으로 둡니다. About에서 Default severity를 Medium으로 고르면 Default risk score가 47이 됩니다. 로그를 덧붙이고 1~2분 뒤 Alerts에 `source.ip` = `203.0.113.45`, `kibana.alert.threshold_result.count` = 50인 경보가 생깁니다. 이 규칙에는 Webhook 액션을 붙이지 않았으므로 수신 앱에는 오지 않습니다. 붙이더라도 10장의 대응 앱은 `medium` 경보로는 계정을 막지 않습니다.
 2. Body 마지막 줄 끝에 `,`를 붙이고 다음 줄을 더합니다.
 
 ```json
@@ -581,7 +584,7 @@ Kibana 안에서 「경보가 생기면 어딘가로 보내기」를 연습하�
 
 수신 앱 터미널에 `"failed_count": "59"`가 함께 찍힙니다. `SiemAlert` 모델이 `extra="allow"`로 약속에 없는 필드도 받아 두기 때문입니다. 값이 따옴표 안에 있으므로 숫자가 아닌 문자열 `"59"`로 옵니다.
 
-3. 422 응답과 함께 `"type": "string_too_short"`, `"msg": "String should have at least 1 character"`가 옵니다. `alert_id`에 `min_length=1`을 걸어 두었기 때문입니다. Summary of alerts 빈도에서는 `{{alert.id}}`가 제공되지 않아 빈 문자열이 되므로, Kibana가 보낸 요청도 같은 이유로 거절되고 Connectors Logs에 Failed가 남습니다.
+3. 422 응답과 함께 `"type": "string_too_short"`, `"msg": "String should have at least 1 character"`가 옵니다. `alert_id`에 `min_length=1`을 걸어 두었기 때문입니다. Summary of alerts 빈도에서는 `{{alert.id}}`가 경보 ID가 아니라 **규칙 ID**로 바뀌어, `alert_id`가 `rule_id`와 같은 값(`8e61f17e-…`)으로 옵니다. 빈 문자열이 아니므로 검사는 통과하지만 어느 경보인지 가릴 수 없고, 경보가 여러 개면 IP·계정이 한 줄로 이어 붙습니다. 그래서 이 실습은 For each alert를 씁니다(개념 정리 C10).
 
 </details>
 
@@ -611,12 +614,15 @@ Kibana 안에서 「경보가 생기면 어딘가로 보내기」를 연습하�
 | Kibana를 다시 켰더니 `kibana.yml` 오류로 꺼짐 | 붙여 넣은 줄 앞에 공백이 생겼거나 같은 설정이 두 번 들어갔는지 확인합니다. 각 줄은 맨 앞에서 시작해야 합니다. |
 | `start_trial`이 `"trial_was_started": false` | 이 8.x 버전에서 이미 Trial을 쓴 적이 있습니다. 12절의 「Trial이 끝난 뒤 복습할 때」를 따릅니다. |
 | Webhook 커넥터를 만들 때 라이선스 오류 | 라이선스가 `trial`인지 확인하고, 켠 지 얼마 안 됐으면 1분쯤 뒤 새로 고칩니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | Group by에 빨간 경고 | 비슷한 이름의 필드를 골랐거나 `Enter`로 넣었습니다. 목록에서 정확한 이름을 마우스로 누릅니다. |
 | 5절에서 경보가 안 생김 | 로그를 덧붙인 지 6분이 지났으면 다시 덧붙입니다. 규칙 화면의 Last response, Index Patterns(`filebeat-*`), KQL 오타를 봅니다. |
 | 경보 숫자가 59가 아님 | 6분 안에 로그를 여러 번 넣었으면 59의 배수가 나올 수 있습니다. |
-| 수신 앱이 `address already in use`로 안 켜짐 | 8081 포트를 다른 프로그램이 쓰고 있습니다. 이미 켜 둔 수신 앱 터미널이 있는지 찾아 끕니다. |
+| 수신 앱이 `error while attempting to bind on address`로 안 켜짐 (macOS는 끝에 `address already in use`, Windows는 `10048`) | 8081 포트를 다른 프로그램이 쓰고 있습니다. 이미 켜 둔 수신 앱 터미널이 있는지 찾아 끕니다. |
+| `Ctrl`+`C`를 눌러도 앱이 꺼지지 않음 (Windows) | `Ctrl`+`C`를 한 번 더 누릅니다. 그래도 꺼지지 않으면 그 터미널을 닫습니다(VS Code는 터미널의 휴지통 아이콘 **Kill Terminal**). 터미널을 닫으면 그 안에서 돌던 앱도 함께 꺼집니다. |
 | 커넥터 Test가 `request failed: [ECONNREFUSED]` | 수신 앱이 꺼져 있거나 URL의 포트·경로가 틀렸습니다. |
 | 커넥터 Test가 `invalid response` | 수신 앱 터미널의 `422` 줄을 봅니다. Body의 `}` 중복, 필드 이름 오타, `severity` 값을 확인합니다. |
 | Test는 되는데 실제 경보가 안 옴 | Alerts에 새 경보가 있는지, 규칙 Actions에 Webhook이 저장됐는지, Connectors Logs에 Failed가 있는지 봅니다. |
-| 받은 JSON의 `alert_id`가 비어 있거나 422 | 액션 빈도가 **For each alert**인지 확인합니다. |
+| 받은 JSON의 `alert_id`가 `rule_id`와 같음 | 액션 빈도가 Summary of alerts입니다. **For each alert**로 바꿉니다. |
+| 실제 경보가 Connectors Logs에 `invalid response: [422]`로 실패 | 9절 Body 끝의 `}` 중복, 필드 이름 오타를 확인합니다. 같은 Body로 다시 보내므로 고치기 전까지는 계속 거절됩니다. |
 | 받은 `source_ip`·`user_name`이 빈 문자열 | Body의 `{{#context.alerts}}`·`{{/context.alerts}}` 짝과 필드 이름 오타를 확인합니다. |

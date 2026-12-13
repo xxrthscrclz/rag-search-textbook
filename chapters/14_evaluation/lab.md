@@ -20,13 +20,13 @@ flowchart LR
 
 > 📘 개념 [C1. 정답지 — 질문과 문단 쌍의 관련도](concept.md#c1-정답지--질문과-문단-쌍의-관련도)
 
-VS Code 탐색기에서 `data/miracl-ko-small/queries.jsonl`을 열고 `Ctrl+F`(macOS는 `Cmd+F`)로 `1192`를 찾습니다.
+VS Code 탐색기에서 `data/miracl-ko-small/queries.jsonl`을 열고 `Ctrl`+`F`(macOS는 `Cmd`+`F`)로 `1192`를 찾습니다.
 
 ```text
 {"query_id": "1192", "text": "혼다 미나코의 출생 병원은 어디인가요?"}
 ```
 
-이번에는 `qrels.jsonl`(교재 정답지)을 열고 `"1192"`를 찾습니다. 검색 창 오른쪽에 12개가 찾아집니다. 질문 1192에 대해 판정한 문단이 12개라는 뜻입니다.
+이번에는 `qrels.jsonl`(교재 정답지)을 열고 `"1192"`를 찾습니다. 검색 창 오른쪽에 찾은 개수 12가 나옵니다. 질문 1192에 대해 판정한 문단이 12개라는 뜻입니다.
 
 ```text
 {"query_id": "1192", "docid": "64649#0", "relevance": 0}
@@ -43,7 +43,7 @@ VS Code 탐색기에서 `data/miracl-ko-small/queries.jsonl`을 열고 `Ctrl+F`(
 {"query_id": "1192", "docid": "64649#7", "relevance": 0}
 ```
 
-같은 방법으로 `qrels.tsv`(MIRACL 원본 판정)에서 `1192`를 찾습니다. 문단 ID 안의 `1192`(예: `1192815#0`)까지 함께 찾아져 15개로 보이는데, 줄 맨 앞이 `1192`인 12줄만 봅니다. 한 줄에 질문 ID, `Q0`, 문단 ID, 관련도가 탭으로 구분되어 있습니다(아래는 탭을 공백으로 맞춰 보였습니다).
+같은 방법으로 `qrels.tsv`(MIRACL 원본 판정)에서 `1192`를 찾습니다. 문단 ID 안의 `1192`(예: `1192815#0`)까지 함께 찾아 15개로 나옵니다. 그중 줄 맨 앞이 `1192`인 12줄만 봅니다. 한 줄에 질문 ID, `Q0`, 문단 ID, 관련도가 탭으로 구분되어 있습니다(아래는 보기 쉽게 탭을 공백으로 바꿔 줄을 맞췄습니다).
 
 ```text
 1192  Q0  64649#0   1
@@ -60,15 +60,18 @@ VS Code 탐색기에서 `data/miracl-ko-small/queries.jsonl`을 열고 `Ctrl+F`(
 
 > 📘 개념 [C3. Recall@k — 빠짐없이 찾았나](concept.md#c3-recallk--빠짐없이-찾았나) · [C4. RR과 MRR — 첫 정답이 얼마나 빨리](concept.md#c4-rr과-mrr--첫-정답이-얼마나-빨리) · [C5. DCG·IDCG·nDCG — 관련도 높은 문단이 앞에 모였나](concept.md#c5-dcgidcgndcg--관련도-높은-문단이-앞에-모였나)
 
-[`labs/14_evaluation/evaluate_bm25.py`](../../labs/14_evaluation/evaluate_bm25.py)는 질문 하나를 13장 2절과 같은 요청으로 검색하고, 상위 10건 옆에 정답지의 판정을 붙여 보여 준 뒤 지표를 계산식과 함께 출력합니다.
+[`labs/14_evaluation/evaluate_bm25.py`](../../labs/14_evaluation/evaluate_bm25.py)는 질문 하나를 13장 2절과 같은 요청으로 검색하고, 상위 10건 옆에 정답지의 판정을 붙여 보여 준 뒤 지표를 계산식과 함께 출력합니다. 접속 부분은 11장 2절과 같습니다. 인증서 검증을 끄므로(`verify_certs=False`) `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/14_evaluation/evaluate_bm25.py
 """14장 실습: 질문 하나를 BM25로 검색하고, 정답지로 순위와 평가 지표를 계산한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/14_evaluation/evaluate_bm25.py --qrels data/miracl-ko-small/qrels.tsv   원본 판정으로
-    uv run labs/14_evaluation/evaluate_bm25.py                                         교재 정답지로
-    uv run labs/14_evaluation/evaluate_bm25.py --analyzer korean_search_synonyms       동의어 검색
+    원본 판정(qrels.tsv)으로 채점:
+        uv run labs/14_evaluation/evaluate_bm25.py --qrels data/miracl-ko-small/qrels.tsv
+    교재 정답지(qrels.jsonl)로 채점:
+        uv run labs/14_evaluation/evaluate_bm25.py
+    동의어 검색을 교재 정답지로 채점:
+        uv run labs/14_evaluation/evaluate_bm25.py --analyzer korean_search_synonyms
 """
 
 import argparse
@@ -154,7 +157,9 @@ def search(es, question, analyzer):
         response = es.search(index=INDEX, body=body)
     except NotFoundError:
         sys.exit(f"인덱스 {INDEX}가 없습니다. 12장 실습으로 먼저 색인하세요.")
-    except BadRequestError:
+    except BadRequestError as e:
+        if e.error == "index_closed_exception":   # e.error: 응답의 오류 종류(error.type)
+            sys.exit(f"인덱스 {INDEX}가 닫혀 있습니다. Kibana에서 POST /{INDEX}/_open을 실행하세요.")
         sys.exit(f"분석기 {analyzer}를 찾지 못했습니다. 동의어 분석기는 13장 실습 4절에서 추가합니다.")
     return response["hits"]["hits"]
 
@@ -222,7 +227,7 @@ if __name__ == "__main__":
 | 부분 | 하는 일 |
 | --- | --- |
 | `read_judgments()` | 정답지에서 이 질문의 줄만 골라 `{문단 ID: 관련도}`로 모읍니다. 파일 확장자가 `.tsv`면 TREC 형식으로, 아니면 JSONL로 읽습니다. |
-| `search()` | 13장 2절의 `multi_match` 요청. `--analyzer`로 검색 분석기를 바꿉니다. |
+| `search()` | 13장 2절의 `multi_match` 요청. `--analyzer`로 검색 분석기를 바꿉니다. 인덱스가 닫혀 있거나 분석기가 없으면 그에 맞는 안내를 출력하고 끝냅니다. |
 | `judgments.get(…, "-")` | 정답지에 없는 문단은 표에 `-`(미판정)로 보이고, 지표 계산에서는 0으로 칩니다. |
 | `relevant_ranks` | 관련도 1 이상인 문단이 나온 순위 목록. 첫 번째가 RR의 분모입니다. |
 | `ideal` | 정답지의 관련도를 큰 순서로 늘어놓은 것. IDCG를 계산합니다. |
@@ -258,7 +263,7 @@ IDCG@10      | 1/log2(2) = 1.0000
 nDCG@10      | 1.0000 / 1.0000 = 1.0000
 ```
 
-원본 판정으로는 1위 문단이 정답이라 세 지표가 모두 1, 만점입니다. 이 결과만 보면 기본 검색이 이 질문을 완벽하게 해결했습니다.
+원본 판정으로는 1위 문단이 정답이라 세 지표가 모두 1, 만점입니다. 이 결과만 보면 기본 검색이 이 질문을 완벽하게 해결한 것처럼 보입니다.
 
 ## 3. 본문을 읽고 다시 판정하기
 
@@ -305,7 +310,7 @@ GET /rag-miracl-ko-bm25/_mget?_source=title,text
 | 1위 | `64649#0` | 인물 소개와 생몰 연도. 출생 병원 없음 | 1 | **0** |
 | 5위 | `64649#3` | 나리마스 산원에서 태어났다는 설명 | 0 | **1** |
 
-원본 판정은 두 문단이 뒤바뀌어 있습니다. 교재 정답지 `qrels.jsonl`은 이 두 줄을 이렇게 고친 것이고(1절), 나머지 판정은 원본과 같습니다. 고친 내용은 `data/miracl-ko-small/README.md`의 「정답지 수정」에 기록해 두었습니다.
+원본 판정은 두 문단의 판정이 뒤바뀌어 있습니다. 교재 정답지 `qrels.jsonl`은 이 두 줄을 이렇게 고친 것이고(1절), 나머지 판정은 원본과 같습니다. 고친 내용은 `data/miracl-ko-small/README.md`의 「정답지 수정」에 기록해 두었습니다.
 
 > [!NOTE]
 > 실습 데이터 파일은 여러 장에서 함께 쓰므로 직접 고치지 않습니다. 정답지를 고쳐 보고 싶으면 직접 해보기 1번처럼 사본을 만들어 고치고 `--qrels`로 지정합니다.
@@ -458,7 +463,7 @@ GET /rag-miracl-ko-bm25/_rank_eval
 ```
 
 - `metric_score` 0.38685…가 4절의 nDCG@10 0.3869와 같습니다.
-- `ratings`에 두 문단만 넣었으므로 나머지 8개는 `rating`이 `null`이고 `unrated_docs`에 모였습니다. 관련 없음(0)으로 계산됩니다.
+- `ratings`에 두 문단만 넣었으므로 나머지 8개는 `rating`이 `null`이고 `unrated_docs`에 모였습니다. 이 8개는 관련 없음(0)으로 계산됩니다.
 - 이 정답지는 관련도가 0과 1뿐이라, 이득으로 `2^관련도 − 1`을 쓰는 `_rank_eval`과 관련도를 그대로 쓰는 스크립트가 같은 값을 냅니다(개념 C5).
 
 ## 7. 질문 50개로 검색 방식 비교하기
@@ -541,7 +546,9 @@ def search(es, question, match_type, analyzer):
         response = es.search(index=INDEX, body=body)
     except NotFoundError:
         sys.exit(f"인덱스 {INDEX}가 없습니다. 12장 실습으로 먼저 색인하세요.")
-    except BadRequestError:
+    except BadRequestError as e:
+        if e.error == "index_closed_exception":   # e.error: 응답의 오류 종류(error.type)
+            sys.exit(f"인덱스 {INDEX}가 닫혀 있습니다. Kibana에서 POST /{INDEX}/_open을 실행하세요.")
         sys.exit(f"분석기 {analyzer}를 찾지 못했습니다. 동의어 분석기는 13장 실습 4절에서 추가합니다.")
     return [hit["_id"] for hit in response["hits"]["hits"]]
 
@@ -625,13 +632,13 @@ best_fields, korean_text에서 상위 10건에 정답이 없는 질문: 5개
 
 1. 동의어 검색은 기본 검색보다 MRR@10이 0.001 높습니다. 질문 1192 하나에서 RR이 0.2→0.25로 오른 것이 50개 평균에 반영된 값입니다. 13장 직접 해보기 1번에서 「창건」 규칙을 더했더라도 50개 질문에는 「창건」이 없으므로 결과는 같습니다.
 2. `cross_fields`는 세 지표 모두 가장 높습니다. 13장에서 질문 하나로 본 효과가 질문 50개에서도 확인됐습니다.
-3. 정답을 못 찾은 질문 5개를 `uv run labs/14_evaluation/evaluate_bm25.py --query-id 45`처럼 질문 ID를 바꿔 가며 하나씩 채점해 보고, 관련 1로 판정된 문단의 본문을 `_mget`이나 `_doc`으로 읽어 봅니다. 개념 C2의 표처럼, 판정이 의심스러운 질문(184, 45)과 일부만 관련된 질문(606, 806), 질문과 본문이 다른 낱말을 쓴 질문(263)이 섞여 있습니다.
+3. 정답을 못 찾은 질문 5개를 `uv run labs/14_evaluation/evaluate_bm25.py --query-id 45`처럼 질문 ID를 바꿔 가며 하나씩 채점해 봅니다. 그리고 관련도 1로 판정된 문단의 본문을 `_mget`이나 `_doc`으로 읽어 봅니다. 개념 C2의 표처럼, 판정이 의심스러운 질문(184, 45)과 일부만 관련된 질문(606, 806), 질문과 본문이 다른 낱말을 쓴 질문(263)이 섞여 있습니다.
 
 ## 직접 해보기
 
 > 📘 개념 [C2. 정답지 오류와 다시 판정하기](concept.md#c2-정답지-오류와-다시-판정하기) · [C7. Elasticsearch의 _rank_eval](concept.md#c7-elasticsearch의-_rank_eval) · [C6. 질문별 지표의 평균과 공정한 비교](concept.md#c6-질문별-지표의-평균과-공정한-비교)
 
-1. 질문 184 「명왕성을 처음 발견한 사람은 무엇인가?」를 `evaluate_bm25.py --query-id 184`로 채점하고, 관련 1인 `21905#40`과 10위의 `167547#0`을 읽어 다시 판정해 보세요. 정답지 사본을 만들어 고친 뒤 다시 채점하면 지표가 어떻게 바뀌나요?
+1. 질문 184 「명왕성을 처음 발견한 사람은 무엇인가?」를 `evaluate_bm25.py --query-id 184`로 채점하고, 관련도 1인 `21905#40`과 10위의 `167547#0`을 읽어 다시 판정해 보세요. 정답지 사본을 만들어 고친 뒤 다시 채점하면 지표가 어떻게 바뀌나요?
 2. 6절의 `_rank_eval` 요청에서 `metric`을 `mean_reciprocal_rank`와 `recall`로 바꿔 실행하고, 4절의 RR@10·Recall@10과 같은지 확인해 보세요.
 3. `evaluate_all.py`의 `METHODS`에 `"cross_fields, 동의어"`를 더해 실행해 보세요. `cross_fields, korean_text`와 비교해 결과가 어떤가요? 왜 그런가요?
 
@@ -680,7 +687,9 @@ copy data\miracl-ko-small\qrels.jsonl labs\14_evaluation\my_qrels.jsonl
 cp data/miracl-ko-small/qrels.jsonl labs/14_evaluation/my_qrels.jsonl
 ```
 
-VS Code에서 `labs/14_evaluation/my_qrels.jsonl`을 열고 `Ctrl+F`(macOS는 `Cmd+F`)로 `"184"`를 찾습니다. 질문 184의 판정 중 두 줄(서로 떨어져 있습니다)의 `relevance`를 아래처럼 바꾸고 저장합니다.
+이 사본은 교재 저장소의 `.gitignore`에 들어 있어 Git에 기록되지 않고, `git pull`로 교재를 새로 받아도 그대로 남습니다.
+
+VS Code에서 `labs/14_evaluation/my_qrels.jsonl`을 열고 `Ctrl`+`F`(macOS는 `Cmd`+`F`)로 `"184"`를 찾습니다. 질문 184의 판정 중 두 줄(서로 떨어져 있습니다)의 `relevance`를 아래처럼 바꾸고 저장합니다.
 
 ```text
 {"query_id": "184", "docid": "167547#0", "relevance": 1}
@@ -729,7 +738,7 @@ GET /rag-miracl-ko-bm25/_rank_eval
 
 `METHODS`에 한 줄을 더합니다.
 
-```text
+```python
 METHODS = {
     "best_fields, korean_text": ("best_fields", "korean_text"),
     "best_fields, 동의어": ("best_fields", "korean_search_synonyms"),
@@ -746,7 +755,7 @@ Recall@10  MRR@10  nDCG@10  검색 방식
    0.8644  0.6324   0.6824  cross_fields, 동의어
 ```
 
-두 `cross_fields` 방식의 값이 같습니다. 동의어 규칙이 걸리는 질문은 1192 하나뿐인데, 이 질문은 `cross_fields`만으로도 근거 문단이 이미 1위(13.9149)라 동의어를 더해도 RR과 nDCG가 1에서 바뀌지 않기 때문입니다. 확인했으면 더한 줄을 지워 원래대로 돌려놓습니다.
+두 `cross_fields` 방식의 값이 같습니다. 동의어 규칙이 걸리는 질문은 1192 하나뿐입니다. 이 질문은 `cross_fields`만으로도 근거 문단이 이미 1위(13.9149)라서, 동의어를 더해도 RR과 nDCG가 1 그대로입니다. 확인했으면 더한 줄을 지워 원래대로 돌려놓습니다.
 
 </details>
 
@@ -774,11 +783,16 @@ Recall@10  MRR@10  nDCG@10  검색 방식
 
 | 증상 | 확인할 것 |
 | --- | --- |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
 | `분석기 korean_search_synonyms를 찾지 못했습니다` | 13장 실습 4절의 동의어 분석기 추가를 하지 않았습니다. 12장 7절에서 인덱스를 다시 만들었다면 13장 4절도 다시 해야 합니다. |
-| 점수가 교재와 소수점 둘째 자리부터 다르고, 지표 평균도 조금 다르다 | 덮어쓴 옛 문서가 통계에 남아 있습니다. `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`가 0인지 보고, 아니면 12장 7절과 13장 4절을 다시 합니다. |
+| `인덱스 rag-miracl-ko-bm25가 닫혀 있습니다` | 13장 4절에서 닫은 인덱스를 다시 열지 않았습니다. Kibana에서 `POST /rag-miracl-ko-bm25/_open`을 실행합니다. |
+| `분석기 korean_text를 찾지 못했습니다` | `rag-miracl-ko-bm25`에 `korean_text` 분석기가 없습니다. `index_corpus.py`보다 먼저 같은 이름의 인덱스에 문서를 넣어서, 인덱스가 다이내믹 매핑으로 만들어진 경우입니다. 12장 7절대로 지우고 다시 색인한 뒤 13장 4절을 다시 합니다. |
+| 점수가 교재와 조금 다르고, 지표 평균도 조금 다르다 | 덮어쓴 옛 문서가 통계에 남아 있습니다. `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`가 0인지 보고, 아니면 12장 7절과 13장 4절을 다시 합니다. |
 | 순위가 한두 칸 다르지만 점수는 같다 | 동점 문단끼리의 순서입니다. 12장 7절처럼 전체를 한 번에 색인하면 교재와 같아집니다. |
 | `FileNotFoundError` (`--qrels` 사용 시) | `--qrels`의 경로는 저장소 폴더 기준입니다. 파일 이름과 폴더를 확인합니다. |
+| Windows에서 사본을 만드는 `copy`가 덮어쓸지 묻는다 | `my_qrels.jsonl` 사본이 이미 있습니다. 고쳐 둔 사본을 그대로 두려면 `N`, 교재 정답지로 사본을 새로 만들어 처음부터 고치려면 `Y`를 입력하고 `Enter`를 누릅니다. macOS의 `cp`는 묻지 않고 덮어씁니다. |
 | `json.decoder.JSONDecodeError` (사본 정답지) | 고친 줄의 따옴표·쉼표·중괄호를 확인합니다. 한 줄에 JSON 객체 하나여야 합니다. |
 | `queries.jsonl에 질문 …가 없습니다` | `--query-id`에는 `queries.jsonl`의 `query_id` 값(예: `184`)을 넣습니다. |
-| 정답지를 고쳤는데 `evaluate_all.py` 결과가 그대로다 | `evaluate_all.py`는 늘 `data/miracl-ko-small/qrels.jsonl`을 읽습니다. 사본으로 전체를 채점하려면 `main()`의 `DATA / "qrels.jsonl"`을 `Path("labs/14_evaluation/my_qrels.jsonl")`로 바꿉니다(저장소 폴더에서 실행하므로 이 경로로 찾습니다). 출력 첫 줄의 「정답지 qrels.jsonl」 글자는 그대로 나옵니다. |
-| `_rank_eval` 결과가 스크립트와 다르다 | `ratings`에 넣은 판정, `k`, 검색 쿼리(`analyzer`, `type`)가 같은지 확인합니다. 관련도 2 이상이 있으면 이득을 정하는 방식(개념 C5)도 다릅니다. |
+| 정답지를 고쳤는데 `evaluate_all.py` 결과가 그대로다 | `evaluate_all.py`는 늘 `data/miracl-ko-small/qrels.jsonl`을 읽습니다. 사본으로 전체를 채점하려면 `main()`의 `DATA / "qrels.jsonl"`을 `Path("labs/14_evaluation/my_qrels.jsonl")`로 바꿉니다(저장소 폴더에서 실행하므로 이 경로로 찾습니다). 출력 첫 줄의 「정답지 qrels.jsonl」은 코드에 적힌 글자라 바꾼 뒤에도 그대로 나옵니다. |
+| `_rank_eval` 결과가 스크립트와 다르다 | `ratings`에 넣은 판정, `k`, 검색 쿼리(`analyzer`, `type`)가 같은지 확인합니다. 관련도가 2 이상인 판정이 있으면 이득을 정하는 방식(개념 C5)이 달라 값도 다릅니다. |

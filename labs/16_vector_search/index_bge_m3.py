@@ -1,9 +1,12 @@
 """16장 실습: 문단 1,000개를 bge-m3로 임베딩해 Elasticsearch에 색인한다.
 
 교재 저장소 폴더에서 실행:
-    uv run labs/16_vector_search/index_bge_m3.py                     본문만 임베딩 → rag-miracl-ko-bge-m3
-    uv run labs/16_vector_search/index_bge_m3.py --title             제목+본문 임베딩 → rag-miracl-ko-bge-m3-title-body
-    uv run labs/16_vector_search/index_bge_m3.py --precomputed       모델 대신 미리 계산한 벡터 파일을 쓴다
+    본문만 임베딩해 rag-miracl-ko-bge-m3에 색인:
+        uv run labs/16_vector_search/index_bge_m3.py
+    제목+본문을 임베딩해 rag-miracl-ko-bge-m3-title-body에 색인:
+        uv run labs/16_vector_search/index_bge_m3.py --title
+    모델 대신 미리 계산한 벡터 파일로 색인:
+        uv run labs/16_vector_search/index_bge_m3.py --precomputed
 """
 
 import argparse

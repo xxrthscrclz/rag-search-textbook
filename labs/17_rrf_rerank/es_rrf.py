@@ -2,7 +2,8 @@
 
 교재 저장소 폴더에서 실행:
     uv run labs/17_rrf_rerank/es_rrf.py
-    uv run labs/17_rrf_rerank/es_rrf.py --precomputed    질문 벡터를 파일에서 찾는다 (평가 질문 50개만)
+    질문 벡터를 미리 계산한 파일에서 찾기 (평가 질문 50개만):
+        uv run labs/17_rrf_rerank/es_rrf.py --precomputed
 
 retriever.rrf는 기본(basic) 라이선스에서는 막혀 있고, 체험판(trial) 라이선스가 켜져 있을 때만 된다.
 """

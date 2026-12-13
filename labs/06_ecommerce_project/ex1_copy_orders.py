@@ -38,7 +38,7 @@ es = Elasticsearch(
 try:
     for index in TARGETS:
         if not es.indices.exists(index=index):
-            sys.exit(f"{index}가 없습니다. Dev Tools에서 orders-template을 등록하고 PUT {index}로 먼저 만드세요.")
+            sys.exit(f"{index} 인덱스가 없습니다. Dev Tools에서 orders-template을 등록하고 PUT {index}로 먼저 만드세요.")
 except AuthenticationException:
     sys.exit("인증 실패: .env의 ES_USERNAME, ES_PASSWORD를 확인하세요.")
 except ESConnectionError:

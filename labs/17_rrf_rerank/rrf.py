@@ -3,11 +3,15 @@
 교재 저장소 폴더에서 실행:
     uv run labs/17_rrf_rerank/rrf.py
     uv run labs/17_rrf_rerank/rrf.py --question "세상에서 가장 많은 희생자가 발생된 전쟁은 무엇인가?"
-    uv run labs/17_rrf_rerank/rrf.py --knn-similarity 0.5          kNN에 최소 코사인 유사도를 둔다
-    uv run labs/17_rrf_rerank/rrf.py --topic "문화·스포츠"          분류로 검색 대상을 좁힌다
     uv run labs/17_rrf_rerank/rrf.py --bm25-weight 0.2 --knn-weight 0.8
-    uv run labs/17_rrf_rerank/rrf.py --rerank                      RRF 상위 10개를 리랭커로 다시 정렬한다
-    uv run labs/17_rrf_rerank/rrf.py --precomputed                 질문 벡터를 파일에서 찾는다 (평가 질문 50개만)
+    kNN에 최소 코사인 유사도를 둔다:
+        uv run labs/17_rrf_rerank/rrf.py --knn-similarity 0.5
+    분류로 검색 대상을 좁힌다:
+        uv run labs/17_rrf_rerank/rrf.py --topic "문화·스포츠"
+    RRF 상위 10개를 리랭커로 다시 정렬한다:
+        uv run labs/17_rrf_rerank/rrf.py --rerank
+    질문 벡터를 미리 계산한 파일에서 찾기 (평가 질문 50개만):
+        uv run labs/17_rrf_rerank/rrf.py --precomputed
 """
 
 import argparse

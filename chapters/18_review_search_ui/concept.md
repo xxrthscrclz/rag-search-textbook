@@ -39,7 +39,7 @@ flowchart LR
 
 17장과 이 장은 `rag-miracl-ko-bge-m3-title-body` **하나로** BM25와 kNN을 모두 검색합니다. 제목·본문을 12장과 같은 Nori 분석기로 색인했으므로, 이 인덱스의 BM25 결과는 12장 인덱스 `rag-miracl-ko-bm25`의 결과와 점수·순서가 같습니다(17장 실습 1절). 12장 인덱스는 이 결과를 대조하는 기준일 뿐, 17장과 이 장에서는 쓰지 않습니다.
 
-**문서 벡터는 색인할 때** 만들고, **질문 벡터는 질문이 들어올 때** 만듭니다(15장 C6). 모든 인덱스와 정답지가 같은 **문단 ID**(`64649#3` 등)를 쓰므로, 방식별 결과를 ID로 합치고(RRF), 정답지와 대조하고(평가), Kibana에서 본문을 꺼내 읽을 수 있습니다.
+**문단 벡터는 색인할 때** 만들고, **질문 벡터는 질문이 들어올 때** 만듭니다(15장 C6). 모든 인덱스와 정답지가 같은 **문단 ID**(`64649#3` 등)를 쓰므로, 방식별 결과를 ID로 합치고(RRF), 정답지와 대조하고(평가), Kibana에서 본문을 꺼내 읽을 수 있습니다.
 
 ```http
 GET /rag-miracl-ko-bge-m3-title-body/_mget?_source=title,text
@@ -90,11 +90,11 @@ uv run streamlit run labs/18_review_search_ui/search_ui.py --server.address loca
 ```
 
 - `streamlit run 파일`로 실행하면 웹 서버가 켜지고 브라우저에서 `http://localhost:8501`을 엽니다. 다른 포트를 쓰려면 `--server.port 8100`처럼 줍니다.
-- 기본값은 **모든 네트워크 주소**에서 접속을 받습니다. 그래서 같은 와이파이의 다른 사람도 내 화면(과 내 Elasticsearch 검색 결과)에 들어올 수 있습니다. `--server.address localhost`를 붙여 내 컴퓨터에서만 접속받게 합니다(1장의 Elasticsearch와 같은 원칙).
-- 처음 실행하면 터미널에 이메일 주소를 묻는 질문이 나올 수 있습니다. 비워 두고 Enter를 누르면 됩니다.
-- Streamlit은 기본으로 익명 사용 통계를 보냅니다. 끄려면 `--browser.gatherUsageStats false`를 붙입니다.
+- Streamlit은 기본으로 **모든 네트워크 주소**에서 접속을 받습니다. 그래서 같은 와이파이의 다른 사람도 내 화면에 들어와 Elasticsearch 검색 결과까지 볼 수 있습니다. `--server.address localhost`를 붙여 내 컴퓨터에서만 접속받게 합니다(1장의 Elasticsearch와 같은 원칙).
+- 처음 실행하면 터미널에 이메일 주소를 묻는 질문이 나올 수 있습니다. 소식·홍보 메일을 받을 주소이고, 적으면 Streamlit 개발사로 보내집니다. 비워 두고 `Enter`를 누르면 됩니다.
+- Streamlit은 기본으로 익명 사용 통계를 보냅니다(앱 화면의 글·표 같은 내용은 보내지 않는다고 안내합니다). 끄려면 실행 명령에 `--browser.gatherUsageStats false`를 붙이거나, 홈 폴더의 `.streamlit/config.toml`에 `[browser]` 줄과 `gatherUsageStats = false` 줄을 적습니다.
 - 설정 파일 `config.toml`은 **`.streamlit/` 폴더 안**에 두어야 읽힙니다. 읽는 곳은 홈 폴더의 `.streamlit/`, 명령을 실행한 폴더의 `.streamlit/`, 그리고 이 교재가 쓰는 Streamlit 1.68에서는 실행할 파일이 있는 폴더의 `.streamlit/`입니다(뒤에 읽은 것이 앞의 값을 덮어씀). `.streamlit/` 없이 실습 파일 옆에 `config.toml`만 두면 읽히지 않습니다. 이 교재는 설정 파일 없이 명령 옵션만 씁니다.
-- 끌 때는 터미널에서 `Ctrl+C`를 누릅니다.
+- 끌 때는 터미널에서 `Ctrl`+`C`를 누릅니다.
 
 ## 핵심 정리
 

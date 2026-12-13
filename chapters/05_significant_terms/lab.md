@@ -12,13 +12,13 @@
 | 직접 해보기 | `kibana_sample_data_ecommerce` (4장에서 넣은 샘플 데이터) |
 
 > [!NOTE]
-> Elasticsearch와 Kibana를 켜고 **☰ → Management → Dev Tools**를 엽니다(1장 8·9절). Python 코드는 교재 저장소 폴더에서 실행합니다(1장 11절).
+> Elasticsearch와 Kibana를 켜고(1장 8·9절) **☰ → Management → Dev Tools**를 엽니다(1장 10절). Python 코드는 교재 저장소 폴더(`rag-search-textbook`)를 연 VS Code 창의 터미널에서 실행합니다(1장 6·7절).
 
 ## 1. 데이터 넣기
 
 > 📘 개념 [C2. 전경 집합과 배경 집합](concept.md#c2-전경-집합과-배경-집합)
 
-데이터에는 CORTIS, BTS, SEVENTEEN, aespa, TWICE 글이 20개씩 있습니다. 글마다 `group`(그룹 이름)과 `tags`(태그 배열)가 있습니다. 데이터 파일은 2장에서 본 벌크 API 형식(동작 줄 + 문서 줄)입니다. 앞부분은 다음과 같습니다.
+데이터에는 CORTIS, BTS, SEVENTEEN, aespa, TWICE 글이 20개씩 있습니다. 원본 강의 자료의 예제 데이터를 그대로 옮겼습니다. 그룹 이름만 실제이고, 글마다 붙은 태그는 실습을 위해 정한 가상의 값입니다(실제 팬덤 통계가 아님). 글마다 `group`(그룹 이름)과 `tags`(태그 배열)가 있습니다. 데이터 파일은 2장에서 본 벌크 API 형식(동작 줄 + 문서 줄)입니다. 앞부분은 다음과 같습니다.
 
 ```text
 {"index":{"_id":"cortis-01"}}
@@ -32,7 +32,7 @@
 
 다른 그룹 글에도 영크크 3개, 늙크크 2개를 섞어 두어, 밈이 다른 그룹 이야기에서도 조금씩 쓰이는 상황을 흉내 냈습니다. 영크크·늙크크는 각각 태그 하나로 저장되어 있습니다.
 
-다음 스크립트가 인덱스를 만들고 데이터 파일을 그대로 벌크 API로 보냅니다.
+다음 스크립트가 인덱스를 만들고 데이터 파일을 그대로 벌크 API로 보냅니다. 접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 2장 9절의 코드와 같습니다. 인증서 확인을 끄는 코드라 `.env`의 `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ```python file=labs/05_significant_terms/load_idol_data.py
 """5장 실습: 아이돌 밈 게시글 100개를 idol_meme_demo_v1 인덱스에 넣는다.
@@ -110,7 +110,7 @@ for b in groups["aggregations"]["by_group"]["buckets"]:
 es.close()
 ```
 
-터미널에서 교재 저장소 폴더(`rag-search-textbook`)로 옮겨 간 뒤 실행합니다. 명령은 Windows와 macOS에서 같습니다.
+교재 저장소 폴더를 연 VS Code 창의 터미널에서 실행합니다. 명령은 Windows와 macOS에서 같습니다.
 
 ```bat
 uv run labs/05_significant_terms/load_idol_data.py
@@ -162,7 +162,7 @@ PUT idol_meme_demo_v1
 }
 ```
 
-입력 칸을 비우고 `POST idol_meme_demo_v1/_bulk?refresh=wait_for`를 적은 뒤, 그 아래 줄에 VS Code로 연 데이터 파일 200줄을 모두 복사해 붙여 넣고 실행합니다.
+VS Code에서 데이터 파일을 열고 `Ctrl`+`A`로 전체를 고른 뒤 `Ctrl`+`C`로 복사합니다(macOS는 `Cmd`+`A`, `Cmd`+`C`). Dev Tools 입력 칸을 비우고 `POST idol_meme_demo_v1/_bulk?refresh=wait_for`를 적은 다음, 그 아래 줄에 복사한 200줄을 붙여 넣고 실행합니다.
 
 ```http Kibana
 POST idol_meme_demo_v1/_bulk?refresh=wait_for
@@ -171,7 +171,7 @@ POST idol_meme_demo_v1/_bulk?refresh=wait_for
 … 데이터 파일의 나머지 198줄 …
 ```
 
-응답의 `"errors": false`를 확인하고, 위의 `_count`로 100건인지 셉니다.
+응답의 `"errors": false`를 확인하고, 앞의 `_count` 요청으로 100건인지 셉니다.
 
 ## 2. 먼저 예상해 보기
 
@@ -204,7 +204,7 @@ GET idol_meme_demo_v1/_search
 }
 ```
 
-코르티스 글 20개에서는 컴백 18, 직캠 16, 영크크 12, 늙크크 8개입니다(3절에서 확인합니다). 표로 놓고, 3절을 실행하기 전에 두 집계의 결과를 예상해 봅니다.
+코르티스 글 20개에서는 컴백 18, 직캠 16, 영크크 12, 늙크크 8개입니다(3절에서 확인합니다). 두 숫자를 표로 나란히 놓고, 3절을 실행하기 전에 두 집계의 결과를 예상해 봅니다.
 
 | 태그 | 코르티스 글 20개 중 | 전체 글 100개 중 | 코르티스 비율 ÷ 전체 비율 |
 | --- | ---: | ---: | ---: |
@@ -274,8 +274,8 @@ GET idol_meme_demo_v1/_search
 | 문서 수 | `distinctive_tags.doc_count` = 20 | `distinctive_tags.bg_count` = 100 (코르티스 20개 포함) |
 
 - 최상위 `query`는 두 집계 모두의 대상을 코르티스 글로 좁히지만, `significant_terms`의 비교 기준은 여전히 인덱스 전체입니다.
-- 예상대로 `terms`는 컴백부터, `significant_terms`는 영크크와 늙크크만 돌려줍니다. 컴백과 직캠은 전경과 배경의 비율이 같아 점수가 0이라 빠졌습니다.
-- `"jlh": {}`는 점수 방식을 적은 것으로, 기본값이라 빼도 결과가 같습니다.
+- 예상대로 `terms`는 컴백부터, `significant_terms`는 영크크와 늙크크만 돌려줍니다. 컴백과 직캠은 전경과 배경의 비율이 같아 점수가 0이므로 빠졌습니다.
+- `"jlh": {}`는 점수 방식을 적은 것입니다. 기본값이므로 빼도 결과가 같습니다.
 
 ## 4. 점수를 손으로 계산하기
 
@@ -425,15 +425,18 @@ GET idol_meme_demo_v1/_search
 
 > 📘 개념 [C3. 점수 계산 — JLH](concept.md#c3-점수-계산--jlh) · [C4. background_filter — 무엇과 비교할까](concept.md#c4-background_filter--무엇과-비교할까)
 
-전경과 배경에서 태그별 문서 수를 세어 JLH 점수를 직접 계산하고, Elasticsearch가 낸 `score`와 나란히 출력합니다. 첫 번째 인자는 전경 그룹, 그 뒤의 인자들은 배경으로 쓸 그룹입니다.
+전경과 배경에서 태그별 문서 수를 세어 JLH 점수를 직접 계산하고, Elasticsearch가 낸 `score`와 나란히 출력합니다. 명령 뒤에 붙이는 첫 번째 값(인자)은 전경 그룹이고, 그 뒤의 값들은 배경으로 쓸 그룹입니다.
 
 ```python file=labs/05_significant_terms/compare_tags.py
 """5장 실습: 한 그룹의 태그를 terms와 significant_terms로 비교하고, JLH 점수를 손으로 다시 계산한다.
 
 교재 저장소 폴더에서 실행 (먼저 load_idol_data.py로 데이터를 넣는다):
-    uv run labs/05_significant_terms/compare_tags.py                  # 전경 CORTIS, 배경 전체
-    uv run labs/05_significant_terms/compare_tags.py BTS              # 전경 BTS, 배경 전체
-    uv run labs/05_significant_terms/compare_tags.py CORTIS CORTIS BTS  # 배경을 두 그룹으로
+    전경 CORTIS, 배경 전체:
+        uv run labs/05_significant_terms/compare_tags.py
+    전경 BTS, 배경 전체:
+        uv run labs/05_significant_terms/compare_tags.py BTS
+    전경 CORTIS, 배경을 CORTIS·BTS 두 그룹으로:
+        uv run labs/05_significant_terms/compare_tags.py CORTIS CORTIS BTS
 
 첫 번째 값은 전경(관심 대상) 그룹, 그 뒤의 값들은 배경으로 쓸 그룹입니다.
 배경 그룹을 주지 않으면 인덱스 전체가 배경입니다.
@@ -486,7 +489,7 @@ def rpad(text, width):
 
 
 def jlh(fg_pct, bg_pct):
-    """Elasticsearch의 JLH 점수: (전경 비율 - 배경 비율) x (전경 비율 / 배경 비율). 줄었으면 0."""
+    """Elasticsearch의 JLH 점수: (전경 비율 - 배경 비율) x (전경 비율 / 배경 비율). 늘지 않았으면 0."""
     if fg_pct == 0 or bg_pct == 0 or fg_pct <= bg_pct:
         return 0.0
     return (fg_pct - bg_pct) * (fg_pct / bg_pct)
@@ -591,7 +594,7 @@ uv run labs/05_significant_terms/compare_tags.py CORTIS CORTIS BTS
 
 > 📘 개념 [C2. 전경 집합과 배경 집합](concept.md#c2-전경-집합과-배경-집합)
 
-**직접 해보기를 마친 뒤** 지웁니다. 샘플 데이터(`kibana_sample_data_ecommerce`)는 6장에서 쓰므로 지우지 않습니다.
+**직접 해보기를 마친 뒤** 지웁니다. 샘플 데이터(`kibana_sample_data_ecommerce`)는 6·11장에서 쓰므로 지우지 않습니다.
 
 ```http Kibana
 DELETE idol_meme_demo_v1
@@ -653,18 +656,24 @@ GET kibana_sample_data_ecommerce/_search
 <details>
 <summary>2번 풀이</summary>
 
-`_update_by_query`는 쿼리에 맞는 문서를 스크립트로 한꺼번에 고칩니다. `ids` 쿼리로 TWICE 글 12개를 고르고, 태그 배열에 영크크를 더합니다.
+`_update_by_query`는 쿼리에 맞는 문서를 스크립트로 한꺼번에 고칩니다. `ids` 쿼리로 TWICE 글 12개를 고르고, 태그 배열에 영크크를 더합니다. 스크립트의 `ctx._source`는 고칠 문서의 원본(`_source`)이고, 영크크가 아직 없을 때만 더합니다. 스크립트처럼 긴 문자열은 Dev Tools에서 큰따옴표 세 개(`"""`)로 감싸 여러 줄로 쓸 수 있습니다. Dev Tools에서만 통하는 표기이고, JSON 문법에는 없습니다.
 
 ```http Kibana
 POST idol_meme_demo_v1/_update_by_query?refresh=true
 {
   "query": {
     "ids": {
-      "values": ["twice-01", "twice-02", "twice-03", "twice-04", "twice-05", "twice-06", "twice-07", "twice-08", "twice-09", "twice-10", "twice-11", "twice-12"]
+      "values": [
+        "twice-01", "twice-02", "twice-03", "twice-04", "twice-05", "twice-06",
+        "twice-07", "twice-08", "twice-09", "twice-10", "twice-11", "twice-12"]
     }
   },
   "script": {
-    "source": "if (!ctx._source.tags.contains('영크크')) { ctx._source.tags.add('영크크') }"
+    "source": """
+      if (!ctx._source.tags.contains('영크크')) {
+        ctx._source.tags.add('영크크')
+      }
+    """
   }
 }
 ```
@@ -682,7 +691,7 @@ POST idol_meme_demo_v1/_update_by_query?refresh=true
 }
 ```
 
-문서는 100개인데 `bg_count`가 112입니다. 문서를 고치면 옛 문서 12개가 지움 표시만 된 채 남아 있고, 기본 배경은 이것까지 센 인덱스 통계를 쓰기 때문입니다(개념 C4). 옛 문서는 Elasticsearch가 나중에 저절로 정리하므로, 실행 시점에 따라 112보다 작게(정리가 끝났으면 100) 나올 수도 있습니다. 정확히 비교하려면 `significant_terms`에 배경을 쿼리로 정해 줍니다.
+문서는 100개인데 `bg_count`가 112입니다. 문서를 고치면 옛 문서 12개가 지움 표시만 된 채 남아 있고, 기본 배경은 이것까지 센 인덱스 통계를 쓰기 때문입니다(개념 C4). 옛 문서는 Elasticsearch가 나중에 저절로 정리하므로, 실행 시점에 따라 112보다 작게(정리가 끝났으면 100) 나올 수도 있습니다. 반대로 `_update_by_query`를 두 번 실행했다면, 영크크는 한 번만 들어가지만 문서가 한 번 더 고쳐져 옛 문서가 쌓이므로 `bg_count`가 124로 커집니다. 정확히 비교하려면 `significant_terms`에 배경을 쿼리로 정해 줍니다.
 
 ```http Kibana
 GET idol_meme_demo_v1/_search
@@ -717,7 +726,7 @@ GET idol_meme_demo_v1/_search
 }
 ```
 
-영크크의 배경 비율이 15%에서 27%로 올라, 점수가 1.8에서 0.73으로 떨어지고 늙크크(1.2)보다 아래로 내려갔습니다. 전경(코르티스 글)은 하나도 바뀌지 않았는데 **다른 곳에서 흔해진 것만으로** 특징이 약해진 것입니다. 이 상태에서 `compare_tags.py`를 실행하면 영크크의 계산값(0.733)과 Elasticsearch 점수(0.893), 늙크크의 계산값(1.200)과 점수(1.392)가 서로 다르게 나오는데, 같은 이유입니다. 스크립트는 배경을 실제 문서 100개로 세고, Elasticsearch는 지움 표시된 옛 문서까지 112개로 세기 때문입니다.
+영크크의 배경 비율이 15%에서 27%로 올라, 점수가 1.8에서 0.73으로 떨어지고 늙크크(1.2)보다 아래로 내려갔습니다. 전경(코르티스 글)은 하나도 바뀌지 않았는데 **다른 곳에서 흔해진 것만으로** 특징이 약해진 것입니다. 이 상태에서 `compare_tags.py`를 실행하면 계산값과 Elasticsearch 점수가 서로 다르게 나옵니다(영크크 0.733과 0.893, 늙크크 1.200과 1.392). 이유는 같습니다. 스크립트는 배경을 실제 문서 100개로 세고, Elasticsearch는 지움 표시된 옛 문서까지 112개로 셉니다.
 
 원래대로 되돌립니다.
 
@@ -774,11 +783,13 @@ BTS 글에서 영크크·늙크크의 비율(5%)은 전체 비율(15%, 10%)보�
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| `load_idol_data.py`가 `연결 실패` | Elasticsearch가 켜져 있는지, `.env`의 `ES_URL`이 맞는지 확인합니다. |
-| `FileNotFoundError … idol_meme_bulk.ndjson` | 데이터 파일이 `labs/05_significant_terms/` 폴더에 있는지 확인합니다. 저장소를 최신으로 받습니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `load_idol_data.py`·`compare_tags.py`에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
+| `FileNotFoundError … idol_meme_bulk.ndjson` | 데이터 파일이 `labs/05_significant_terms/` 폴더에 있는지 확인합니다. 없으면 저장소를 최신으로 받습니다. |
 | `_count`가 100이 아니다 | `load_idol_data.py`를 다시 실행합니다. 스크립트가 인덱스를 지우고 새로 만듭니다. |
-| `significant_terms`의 `buckets`가 비어 있다 | 전경 그룹 이름의 대소문자(`CORTIS`, `aespa`), `background_filter`가 전경과 같은지, `min_doc_count`가 너무 큰지 확인합니다. |
+| `significant_terms`의 `buckets`가 비어 있다 | 전경 그룹 이름의 대소문자(`CORTIS`, `aespa`)가 맞는지, `background_filter`가 전경과 같지 않은지, `min_doc_count`가 너무 크지 않은지 확인합니다. |
 | `bg_count`가 실제 문서 수보다 크다 | 문서를 고치거나 지운 직후입니다. `background_filter`에 `match_all`을 주거나 `load_idol_data.py`로 다시 넣습니다. |
 | 점수가 교재와 조금 다르다 (`1.7999999999999998`) | 소수 계산 오차입니다. 소수 셋째 자리까지 같으면 맞습니다. |
-| `compare_tags.py`가 `group이 … 인 문서가 없습니다` | 그룹 이름 철자와 대소문자를 확인합니다. |
+| `compare_tags.py`에서 `group이 …인 문서가 없습니다` | 그룹 이름 철자와 대소문자를 확인합니다. |
 | 직접 해보기 1번에서 `index_not_found_exception` | 4장 1절의 샘플 데이터를 넣습니다. |
+| `No support for examining floating point numerics` | 금액(`taxful_total_price`) 같은 실수 필드에 `significant_terms`를 걸었습니다. keyword나 정수 필드를 씁니다(개념 C2). |

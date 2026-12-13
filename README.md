@@ -50,7 +50,7 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 ## 준비물
 
-- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지(torch)가 설치되지 않아, 15장부터 18장까지는 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다. Windows ARM(Snapdragon 등)은 x64용 Python·Elasticsearch·Kibana를 에뮬레이션으로 돌리므로 Windows 11이어야 하고, 모델 계산이 느리거나 실패하면 같은 방법으로 진행합니다)
+- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지(torch)가 설치되지 않아, 15장부터 18장까지는 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다. Windows ARM(Snapdragon 등)은 x64용 Python·Elasticsearch·Kibana를 에뮬레이션으로 돌리므로 Windows 11이어야 하고, 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다)
 - 메모리 8GB 이상 권장 (Elasticsearch·Kibana·AI 모델을 함께 띄웁니다. 8GB라면 1장 8절에서 Elasticsearch 힙을 2GB로 정합니다)
 - 디스크 사용률 85% 아래 (256GB 디스크라면 약 40GB 이상 여유)
 - GitHub 계정
@@ -58,14 +58,14 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 ## 교재 구성
 
 - **1부 · 기초 (1~6장)**: 실습 환경을 만들고, Kibana Dev Tools로 색인·검색·매핑·분석기·집계를 익힙니다. 6장은 주문 데이터로 푸는 종합 실습입니다.
-- **2부 · 로그와 보안 관제 (7~10장)**: Filebeat로 로그를 모아 대시보드로 보고, SIEM 탐지 규칙으로 경보를 만들어 대응 앱까지 연결합니다. 경보를 Webhook으로 보내려면 9장에서 Elastic의 30일 무료 체험판(Trial)을 켭니다. 8.x 버전에서 한 번만 켤 수 있으므로 9장 전에는 켜지 않습니다.
+- **2부 · 로그와 보안 관제 (7~10장)**: Filebeat로 로그를 모아 대시보드로 보고, SIEM 탐지 규칙으로 경보를 만들어 대응 앱까지 연결합니다. 경보를 Webhook으로 보내려면 9장에서 Elastic의 30일 무료 체험판(Trial)을 켭니다. 같은 메이저 버전(8.x)에서 한 번만 켤 수 있으므로 9장 전에는 켜지 않습니다.
 - **3부 · RAG 검색 (11~18장)**: 한국어 위키백과 문단 1,000개와 질문 50개로 색인 → BM25 → 검색 평가(nDCG·MRR·Recall) → 임베딩과 벡터 검색 → RRF·리랭커 → 검색 화면까지 RAG의 검색 단계를 만듭니다.
 
-모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 학교 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 실행할 때 모두 약 4.5GB를 내려받습니다(bge-m3는 15장, 리랭커는 17장).
+모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 학교 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 실행할 때 모두 약 4.6GB를 내려받습니다(bge-m3는 15장, 리랭커는 17장).
 
 ## 실습 시작하기
 
-처음이라면 1장 실습을 처음부터 따라 합니다. 요약하면 VS Code·Python·uv·Git을 설치하고(1장 1~4절), 교재 저장소를 내려받아 패키지를 설치합니다.
+처음이라면 1장 실습을 처음부터 따라 합니다. 요약하면 VS Code·Python·uv·Git을 설치하고(1장 1~4절), 교재 저장소를 내려받아 패키지를 설치합니다(1장 6절).
 
 ```bash
 git clone https://github.com/xxrthscrclz/rag-search-textbook.git
@@ -74,7 +74,7 @@ uv sync
 cp .env.example .env
 ```
 
-Windows 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다. 이어서 Elasticsearch·Kibana를 설치해 켜고(1장 8~10절), `.env`의 `ES_PASSWORD=` 뒤에 `elastic` 비밀번호를 적어 저장한 뒤 접속을 확인합니다.
+Windows 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다. 이어서 Elasticsearch·Kibana를 설치해 켜고(1장 8~10절), `.env`의 `ES_PASSWORD=` 뒤에 `elastic` 비밀번호를 적어 저장한 뒤 접속을 확인합니다(1장 11절).
 
 ```bash
 uv run labs/01_setup/check_es.py
@@ -87,7 +87,7 @@ uv run labs/01_setup/check_es.py
 ```text
 chapters/   교재 원고 (Markdown) — 장마다 폴더 하나: chapter.yml · concept.md · lab.md · images/
 labs/       장별 실습 코드
-data/       3부 실습 데이터 (MIRACL 한국어 소규모 평가셋, Apache-2.0)
+data/       3부 실습 데이터 (MIRACL 한국어 소규모 평가셋, 본문은 위키백과 CC BY-SA 3.0)
 pdf/        장별 PDF — 개념정리/ · 실습/ · 실습과_개념정리/
 build/      원고 → PDF 변환 도구
 ```
@@ -109,3 +109,5 @@ node build.mjs
 ## 출처
 
 국민대학교 2026학년도 2학기 실전프로젝트 강의 자료([jinrang2/2609_kookmin_rag](https://github.com/jinrang2/2609_kookmin_rag))를 바탕으로 다시 구성했습니다.
+
+3부 실습 데이터는 MIRACL([project-miracl/miracl](https://github.com/project-miracl/miracl), 데이터 카드 Apache-2.0)의 한국어 평가셋에서 골랐습니다. 문단 본문은 한국어 위키백과(2019년 2월 덤프) 기여자들이 쓴 글이라 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)을 따릅니다. 자세한 출처와 다시 공개할 때의 조건은 [data/miracl-ko-small/README.md](data/miracl-ko-small/README.md)의 「출처와 라이선스」에 있습니다.

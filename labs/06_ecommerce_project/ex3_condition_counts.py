@@ -92,11 +92,16 @@ with OUTPUT.open("w", newline="", encoding="utf-8-sig") as f:  # utf-8-sig: 엑�
     writer.writerow(["주문번호", "고객 ID", "국가", "금액"])
     for hit in resp["hits"]["hits"]:
         s = hit["_source"]
-        writer.writerow([s["order_id"], s["customer_id"], s["geoip"]["country_iso_code"], s["taxful_total_price"]])
+        writer.writerow(
+            [s["order_id"], s["customer_id"], s["geoip"]["country_iso_code"], s["taxful_total_price"]]
+        )
 
 with OUTPUT.open(encoding="utf-8-sig") as f:
     rows = sum(1 for _ in csv.reader(f)) - 1  # 머리글 한 줄 제외
-print(f"      CSV 저장: output/{OUTPUT.name}, {rows}행 (마지막 단계 {counts[-1]}건과 같은가: {rows == counts[-1]})\n")
+print(
+    f"      CSV 저장: output/{OUTPUT.name}, {rows}행"
+    f" (마지막 단계 {counts[-1]}건과 같은가: {rows == counts[-1]})\n"
+)
 
 # ---- 3-2: 여섯 가지 대상을 filters 집계 한 번으로 ----
 big = {"range": {"taxful_total_price": {"gte": 100}}}
@@ -121,6 +126,9 @@ for name in targets:
     print(f"      {pad(name, 36)}{buckets[name]['doc_count']:>6}")
 
 n = {name[0]: b["doc_count"] for name, b in buckets.items()}
-print(f"      4번 = 3번 + 5번 + 6번: {n['4']} = {n['3']} + {n['5']} + {n['6']} → {n['4'] == n['3'] + n['5'] + n['6']}")
+print(
+    f"      4번 = 3번 + 5번 + 6번: {n['4']} = {n['3']} + {n['5']} + {n['6']}"
+    f" → {n['4'] == n['3'] + n['5'] + n['6']}"
+)
 
 es.close()

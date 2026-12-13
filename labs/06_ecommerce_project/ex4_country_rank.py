@@ -72,7 +72,9 @@ resp = es.search(
     },
 )
 agg = resp["aggregations"]["by_country"]
-print(f"국가 버킷 {len(agg['buckets'])}개, 빠진 문서(sum_other_doc_count) {agg['sum_other_doc_count']}건 → 모든 국가를 받았는가: {agg['sum_other_doc_count'] == 0}")
+print(f"국가 버킷 {len(agg['buckets'])}개, "
+      f"빠진 문서(sum_other_doc_count) {agg['sum_other_doc_count']}건 → "
+      f"모든 국가를 받았는가: {agg['sum_other_doc_count'] == 0}")
 
 rows = [
     {"country": b["key"], "count": b["doc_count"], "sum": b["sum_price"]["value"], "avg": b["avg_price"]["value"]}

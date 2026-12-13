@@ -20,7 +20,10 @@
 
 ### 디스크 여유 확인
 
-이 장과 17장에서 쓰는 두 모델은 **처음 한 번 약 4.5GB**(bge-m3 약 2.3GB + 리랭커 약 2.3GB)를 내려받습니다. 모델 패키지(PyTorch 등)도 1GB 가까이 차지합니다. 내려받은 뒤에도 디스크 사용률이 **85% 아래**여야 Elasticsearch가 정상으로 동작합니다(1장 C14). Windows는 파일 탐색기 **내 PC**의 C: 드라이브, macOS는 **시스템 설정 → 일반 → 저장 공간**에서 여유 공간을 확인합니다.
+이 장과 17장에서 쓰는 두 모델은 **처음 한 번 약 4.6GB**(bge-m3 약 2.3GB + 리랭커 약 2.3GB)를 내려받습니다. 모델 패키지(PyTorch 등)도 1GB 가까이 차지합니다. 내려받은 뒤에도 디스크 사용률이 **85% 아래**여야 Elasticsearch가 정상으로 동작합니다(1장 C14). Windows는 파일 탐색기 **내 PC**의 C: 드라이브, macOS는 **시스템 설정 → 일반 → 저장 공간**에서 여유 공간을 확인합니다.
+
+> [!TIP]
+> 교재를 모두 마친 뒤 두 모델이 차지한 공간을 비우려면, 교재 저장소 폴더에서 `uv run hf cache ls`로 받아 둔 모델을 보고 `uv run hf cache rm model/BAAI/bge-m3 model/BAAI/bge-reranker-v2-m3`로 지웁니다. `Proceed with deletion? [y/N]`이라고 확인을 물으면 `y`를 입력합니다. 지운 뒤 모델을 쓰는 코드를 실행하면 다시 내려받습니다.
 
 ### 패키지 설치
 
@@ -36,25 +39,26 @@ cd ~/workspace/rag-search-textbook
 uv sync --all-extras
 ```
 
-`--all-extras`는 `pyproject.toml`의 추가 패키지 묶음(`models`, `ui`)을 모두 설치하라는 뜻입니다. 처음에는 PyTorch 등을 내려받느라 몇 분 걸립니다. torch 설치에서 오류가 나거나 Windows ARM 컴퓨터라면 아래 「모델을 돌릴 수 없는 컴퓨터」를 봅니다. 설치가 끝나면 확인합니다.
+`--all-extras`는 `pyproject.toml`의 추가 패키지 묶음(`models`, `ui`)을 모두 설치하라는 뜻입니다. 처음에는 PyTorch 등을 내려받느라 몇 분 걸립니다. torch 설치에서 오류가 나거나 Windows ARM 컴퓨터라면 아래 「모델을 돌릴 수 없는 컴퓨터」를 봅니다. 설치가 끝나면 다음 명령으로 확인합니다.
 
 ```bat
-uv run python -c "import sentence_transformers, torch; print('sentence-transformers', sentence_transformers.__version__); print('torch', torch.__version__)"
+uv run python -c "import sentence_transformers as st, torch; print(st.__version__, torch.__version__)"
 ```
 
 ```text
-sentence-transformers 5.7.0
-torch 2.15.0
+5.7.0 2.15.0
 ```
 
-버전은 저장소의 `uv.lock`에 적힌 대로 설치되므로 보통 위와 같습니다. 오류 없이 두 줄이 나오면 됩니다.
+앞의 `5.7.0`이 sentence-transformers, 뒤의 `2.15.0`이 torch의 버전입니다. 버전은 저장소의 `uv.lock`에 적힌 대로 설치되므로 보통 위와 같습니다. 오류 없이 버전 두 개가 나오면 됩니다.
+
+Windows에서는 torch 버전 끝에 `2.15.0+cpu`처럼 `+cpu`가 붙습니다. Windows용 기본 PyTorch가 CPU로만 계산하는 판이라는 표시입니다. 이 교재의 실습은 CPU로 충분합니다. Windows에서 이 명령이 `Microsoft Visual C++ Redistributable is not installed` 안내와 `[WinError 126]` 오류로 끝나면 「문제가 생겼을 때」를 봅니다.
 
 > [!WARNING]
-> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다**(아래의 모델을 돌릴 수 없는 컴퓨터는 `--extra ui`). 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
+> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다**(아래 「모델을 돌릴 수 없는 컴퓨터」에 해당하면 `--extra ui`). 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
 
 ### 모델을 돌릴 수 없는 컴퓨터
 
-모델 계산 패키지 PyTorch(`torch`)는 정해진 컴퓨터용 설치 파일만 있습니다(개념 C5). 다음 맥에서는 `uv sync --all-extras`가 torch에서 멈추고, 추가 패키지가 **하나도 설치되지 않습니다.**
+모델을 계산하는 패키지 PyTorch(`torch`)에는 정해진 컴퓨터용 설치 파일만 있습니다(개념 C5). 다음 맥에서는 `uv sync --all-extras`가 torch에서 멈추고, 추가 패키지가 **하나도 설치되지 않습니다.**
 
 | 컴퓨터 | 확인하는 곳 |
 | --- | --- |
@@ -67,7 +71,7 @@ torch 2.15.0
 error: Distribution `torch==2.15.0 @ registry+https://pypi.org/simple` can't be installed because it doesn't have a source distribution or wheel for the current platform
 ```
 
-**Windows ARM 컴퓨터**는 사정이 다릅니다(**설정 → 시스템 → 정보**의 시스템 종류가 「ARM 기반 프로세서」). Windows ARM(Snapdragon 등)에서는 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아갑니다. torch가 설치되더라도 모델 계산이 매우 느리거나 실패할 수 있고, 그때는 같은 방법(`uv sync --extra ui` + `--precomputed`)으로 진행합니다.
+**Windows ARM 컴퓨터**(Snapdragon 등)는 사정이 다릅니다. **설정 → 시스템 → 정보**의 시스템 종류가 「ARM 기반 프로세서」이면 여기에 해당합니다. 이 컴퓨터에서는 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아갑니다. torch가 설치되더라도 모델 계산이 매우 느리거나 실패할 수 있고, 그때는 같은 방법(`uv sync --extra ui` + `--precomputed`)으로 진행합니다.
 
 이런 컴퓨터는 검색 화면 패키지 묶음(`ui`)만 설치합니다. streamlit과 함께, 미리 계산한 벡터 파일을 읽는 numpy(숫자 배열을 다루는 Python 패키지)도 설치됩니다.
 
@@ -75,7 +79,7 @@ error: Distribution `torch==2.15.0 @ registry+https://pypi.org/simple` can't be 
 uv sync --extra ui
 ```
 
-그다음 15~18장은 저장소의 **미리 계산한 bge-m3 벡터**(`data/miracl-ko-small/embeddings/`, 16장 개념 C5)로 진행합니다. Python 실습에 `--precomputed`를 붙이면 모델 대신 이 파일을 읽습니다. 질문 벡터는 평가 질문 50개(`queries.jsonl`)에만 있어서, 교재에 나오는 질문은 모두 되지만 직접 지은 질문은 검색할 수 없습니다. 리랭커는 질문과 문단을 함께 넣어 그때그때 계산하므로(17장 C7) 미리 계산한 파일이 없습니다.
+그다음 15~18장은 저장소의 **미리 계산한 bge-m3 벡터**(`data/miracl-ko-small/embeddings/`, 16장 개념 C5)로 진행합니다. Python 실습에 `--precomputed`를 붙이면 모델 대신 이 파일을 읽습니다. 질문 벡터는 평가 질문 50개(`queries.jsonl`)에만 있어서, 교재에 나오는 질문은 모두 들어 있지만 직접 지은 질문은 검색할 수 없습니다. 리랭커는 질문과 문단을 함께 넣어 그때그때 계산하므로(17장 C7) 미리 계산한 파일이 없습니다.
 
 | 장 | `--precomputed`로 할 수 있는 것 | 할 수 없는 것 (출력 예시로 읽기) |
 | --- | --- | --- |
@@ -109,14 +113,14 @@ POST /_analyze
 }
 ```
 
-`tokens[].token`만 추려 보면 다음과 같습니다.
+응답의 `tokens` 목록에서 `token` 값만 추려 보면 다음과 같습니다.
 
 | 요청 | 토큰 |
 | --- | --- |
 | 기본 Nori | `얼` `죽` `아` |
 | 사용자 사전에 `얼죽아` 등록 | `얼죽아` |
 
-기본 Nori는 사전에 없는 말을 세 토큰으로 쪼갭니다. 이대로 색인하면 `얼죽아` 검색이 `얼`이나 `아`만 겹치는 문서에도 걸릴 수 있습니다. 사용자 사전으로 한 토큰을 만들 수 있지만, 이미 색인된 문서에는 쪼개진 토큰이 저장되어 있으므로 사전을 바꾼 뒤 **다시 색인**해야 합니다. 이런 사전 관리 없이 뜻으로 찾는 방법이 이제부터 만드는 임베딩입니다.
+기본 Nori는 사전에 없는 말을 세 토큰으로 쪼갭니다. 이대로 색인하면 `얼죽아` 검색이 `얼`이나 `아`만 겹치는 문서에도 걸릴 수 있습니다. 사용자 사전에 등록하면 한 토큰으로 만들 수 있지만, 이미 색인된 문서에는 쪼개진 토큰이 저장되어 있으므로 사전을 바꾼 뒤 **다시 색인**해야 합니다. 이런 사전 관리 없이 뜻으로 찾는 방법이 이제부터 만드는 임베딩입니다.
 
 ## 3. 문장을 벡터로 — 첫 임베딩
 
@@ -187,9 +191,10 @@ The capital of France is Paris.
 
 | 출력 | 뜻 |
 | --- | --- |
-| `Warning: … HF_TOKEN …` | Hugging Face에 로그인하지 않고 모델 정보를 확인했다는 안내. 공개 모델이라 무시해도 됩니다 |
+| `Warning: … HF_TOKEN …` | Hugging Face에 로그인하지 않고 모델 정보를 확인했다는 안내. 공개 모델이라 토큰 없이 받을 수 있으므로 무시합니다 |
 | `Loading weights` | 저장된 모델 파일을 메모리에 올리는 진행 막대 |
-| `계산 장치` | `mps:0`은 Apple Silicon GPU, `cpu`는 CPU, `cuda:0`은 NVIDIA GPU. 장치마다 끝자리 값이 아주 조금 다를 수 있습니다 |
+| `UserWarning: … cache-system uses symlinks …` | Windows에서 처음 내려받을 때 나올 수 있는 안내. 무시해도 됩니다(「문제가 생겼을 때」) |
+| `계산 장치` | `mps:0`은 Apple Silicon GPU, `cpu`는 CPU, `cuda:0`은 NVIDIA GPU. 장치마다 벡터 값의 끝자리가 아주 조금 다를 수 있습니다 |
 | `벡터 모양: (2, 1024)` | 문장 2개 × 숫자 1,024개 |
 | `벡터 길이: 1.0000` | `normalize_embeddings=True`로 길이를 1로 맞췄음 |
 
@@ -251,7 +256,7 @@ uv run labs/15_embeddings/cosine_similarity.py
   코사인 유사도 0.3578 · 내적 0.3578
 ```
 
-이제부터는 `Warning`과 `Loading weights` 줄을 출력 예시에서 생략합니다.
+이 절부터는 출력 예시에서 `Warning`과 `Loading weights` 줄을 생략합니다.
 
 - 같은 인물의 출생을 묻는 두 질문은 0.85로 높고, 뼈 개수 질문과는 0.35 안팎입니다.
 - 관련 없는 질문끼리도 0이 아닙니다. 유사도는 같은 모델 안에서 **크고 작음을 비교**하는 데 씁니다.
@@ -420,6 +425,8 @@ uv run labs/15_embeddings/embedding_cache.py
 2. `tokenize_demo.py`의 `sentences`에 `"얼죽아"`를 넣어 모델이 어떤 조각으로 나누는지 보고, 2절의 기본 Nori 결과와 비교해 보세요.
 3. `embedding_cache.py`의 `MAX_CACHE_SIZE`를 `1`로 바꿔 실행하면 세 번째 질문이 「캐시 적중」인지 「모델 계산」인지 예상해 보고, 실행해 확인해 보세요.
 
+세 문제 모두 실습 파일을 고쳐 저장한 뒤 다시 실행합니다. 확인했으면 고친 곳을 원래대로 되돌립니다.
+
 <details>
 <summary>1번 풀이</summary>
 
@@ -485,12 +492,14 @@ uv run labs/15_embeddings/embedding_cache.py
 
 | 증상 | 확인할 것 |
 | --- | --- |
+| `uv sync`에서 `… found in current directory or any parent directory`, 또는 `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1절처럼 `cd`로 그 폴더로 옮기거나 교재 저장소를 연 VS Code 창의 터미널에서 다시 실행합니다. |
 | `ModuleNotFoundError: No module named 'sentence_transformers'` | 추가 패키지가 설치되지 않았습니다. 교재 저장소 폴더에서 `uv sync --all-extras`를 실행합니다. 예전에 `uv sync`만 다시 실행했다면 그때 지워진 것입니다. |
-| `uv sync --all-extras`가 torch에서 실패한다 (`doesn't have a source distribution or wheel for the current platform`) | torch 2.15는 **Intel 맥**과 **macOS 13 이하**용 설치 파일이 없습니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고, 15~18장은 `--precomputed`로 진행합니다. 할 수 있는 것과 없는 것은 1절 「모델을 돌릴 수 없는 컴퓨터」의 표에 있습니다. |
-| Windows ARM(Snapdragon 등)에서 모델 계산이 매우 느리거나 실패한다 | 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아갑니다. torch가 설치되더라도 모델 계산이 매우 느리거나 실패할 수 있습니다. 그때는 같은 방법(`uv sync --extra ui` + `--precomputed`)으로 진행합니다(1절 「모델을 돌릴 수 없는 컴퓨터」). |
-| 모델을 내려받다가 멈추거나 `ConnectionError`, `SSL` 오류가 난다 | 인터넷 연결을 확인하고 다시 실행합니다. 받다 만 파일은 이어서 받습니다. 회사·학교 네트워크에서 `huggingface.co` 접속이 막혀 있으면 다른 네트워크에서 한 번 받아 두면 이후에는 인터넷 없이도 실행됩니다. |
-| `No space left on device`, 또는 모델을 받은 뒤 Elasticsearch 색인이 막힌다 | 디스크가 부족합니다. 두 모델에 약 4.5GB가 필요하고, 받은 뒤에도 사용률이 85% 아래여야 합니다(1장 C14). |
-| 모델이 같은 크기로 한 번 더 내려받아진다 (`model.safetensors`) | 코드에서 `DISABLE_SAFETENSORS_CONVERSION` 줄이 빠졌거나 `from sentence_transformers …`보다 아래에 있습니다. 모델을 불러오기 전에 두어야 합니다. |
-| Windows에서 `cache-system uses symlinks` 경고가 나온다 | Windows에서 심볼릭 링크(다른 파일을 가리키는 링크 파일)를 만들 수 없다는 안내입니다. 모델은 링크 대신 파일 사본으로 정상 저장되며 디스크를 조금 더 쓸 뿐입니다. |
-| 실행이 매우 느리거나 컴퓨터가 버벅인다 | 메모리가 부족할 수 있습니다. 모델 하나에 약 2.3~2.7GB가 필요하므로 브라우저 탭 등 다른 프로그램을 닫고 다시 실행합니다. |
-| `계산 장치: cpu`로 나오는데 GPU가 있다 | Windows의 기본 PyTorch는 CPU용입니다. 이 교재의 실습은 CPU로도 충분히 돌아가므로 그대로 진행해도 됩니다. |
+| `uv sync --all-extras`가 torch에서 실패한다 (`doesn't have a source distribution or wheel for the current platform`) | torch 2.15에는 **Intel 맥**과 **macOS 13 이하**용 설치 파일이 없습니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고, 15~18장은 `--precomputed`로 진행합니다. 할 수 있는 것과 없는 것은 1절 「모델을 돌릴 수 없는 컴퓨터」의 표에 있습니다. |
+| Windows에서 `Microsoft Visual C++ Redistributable is not installed` 안내 뒤 `OSError: [WinError 126] … c10.dll …`로 끝난다 | torch를 실행하는 데 필요한 Microsoft C++ 파일(`msvcp140.dll`)이 컴퓨터에 없습니다. Microsoft의 [지원되는 최신 Visual C++ 재배포 가능 패키지 다운로드](https://learn.microsoft.com/ko-kr/cpp/windows/latest-supported-vc-redist) 페이지에서 **X64** 줄의 링크(`vc_redist.x64.exe`)로 내려받아 설치하고, 새 터미널에서 다시 실행합니다. Windows ARM 컴퓨터도 x64 Python을 쓰므로 같은 X64 파일을 설치합니다. |
+| Windows ARM(Snapdragon 등)에서 모델 계산이 매우 느리거나 실패한다 | 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아가기 때문입니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고 `--precomputed`로 진행합니다(1절 「모델을 돌릴 수 없는 컴퓨터」). |
+| 모델을 내려받다가 멈추거나 `ConnectionError`, `SSL` 오류가 난다 | 인터넷 연결을 확인하고 다시 실행합니다. 받다 만 파일은 이어서 받습니다. 회사·학교 네트워크에서 `huggingface.co` 접속이 막혀 있다면 다른 네트워크에서 한 번 받아 둡니다. 그 뒤에는 인터넷 없이도 실행됩니다. |
+| `No space left on device`, 또는 모델을 받은 뒤 Elasticsearch 색인이 막힌다 | 디스크가 부족합니다. 두 모델에 약 4.6GB가 필요하고, 받은 뒤에도 사용률이 85% 아래여야 합니다(1장 C14). |
+| 같은 모델을 한 번 더 내려받는다 (`model.safetensors`) | 코드에서 `DISABLE_SAFETENSORS_CONVERSION` 줄이 빠졌거나 `from sentence_transformers …`보다 아래에 있습니다. 모델을 불러오기 전에 두어야 합니다. |
+| Windows에서 `cache-system uses symlinks` 경고가 나온다 | 개발자 모드가 꺼진 Windows에서는 심볼릭 링크(다른 파일을 가리키는 링크 파일)를 만들 수 없다는 안내입니다. 모델은 링크 없이 실제 파일로 정상 저장되므로 무시해도 됩니다. 같은 모델의 여러 판을 받을 때는 파일을 판마다 따로 저장해 디스크를 더 쓰지만, 모델마다 한 판만 받는 이 교재에서는 차이가 거의 없습니다. |
+| 실행이 매우 느리거나 컴퓨터가 버벅인다 | 메모리가 부족할 수 있습니다. 모델 하나를 쓰는 실습이 CPU로 약 2GB, Apple Silicon 맥의 GPU로 약 4GB를 쓰므로(개념 C5) 브라우저 탭 등 다른 프로그램을 닫고 다시 실행합니다. |
+| `계산 장치: cpu`로 나오는데 GPU가 있다 | Windows의 기본 PyTorch는 CPU용입니다(버전 끝의 `+cpu`). 이 교재의 실습은 CPU로도 충분히 돌아가므로 그대로 진행해도 됩니다. |

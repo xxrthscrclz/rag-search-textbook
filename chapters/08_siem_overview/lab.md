@@ -3,7 +3,7 @@
 9장에서 탐지 규칙을, 10장에서 대응 앱을 만들기 전에 **지금 갖춘 구성이 SIEM의 어느 역할을 맡는지** 나눠 보고, 각 연결에서 데이터가 제대로 넘어가는지 Kibana에서 직접 확인합니다. 새로 설치할 프로그램은 없습니다. 대부분 **Dev Tools**에서 요청을 실행하고 결과를 읽습니다.
 
 > [!IMPORTANT]
-> 7장에서 켠 **Filebeat가 계속 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 켜져 있어야 합니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
+> 7장에서 켠 **Filebeat가 계속 실행 중**이어야 합니다. 꺼 두었다면 Filebeat 폴더(7장 2절)에서 `.\filebeat.exe -e`(macOS는 `./filebeat -e`)로 다시 켭니다. Elasticsearch·Kibana도 1장 8·9절처럼 켜져 있어야 합니다. 운영체제 표시가 없는 명령 상자(`uv run …`)는 Windows와 macOS에서 같습니다.
 
 ## 1. 이번 구성 한눈에 보기
 
@@ -52,7 +52,13 @@ block-beta
 
 > 📘 개념 [C11. 연결마다 주고받는 데이터와 실패 지점](concept.md#c11-연결마다-주고받는-데이터와-실패-지점)
 
-이번 실습의 몇 단계는 「최근 몇 분」의 로그를 봅니다. 7장에서 만든 로그는 시간이 지났으므로, **교재 저장소 폴더**에서 지금 시각의 로그를 덧붙입니다.
+이번 실습의 몇 단계는 「최근 몇 분」의 로그를 봅니다. 7장에서 만든 로그는 시간이 지났으므로 지금 시각의 로그를 덧붙입니다. 덧붙이기 전에 Dev Tools에서 지금 문서 수를 봐 둡니다. 7장을 그대로 마쳤다면 `4000`입니다.
+
+```http Kibana
+GET filebeat-*/_count
+```
+
+이제 **교재 저장소 폴더**에서 로그를 덧붙입니다.
 
 ```bat
 uv run labs/07_filebeat/generate_sample_logs.py --minutes 1 --append
@@ -66,11 +72,7 @@ Spring: logs/spring.log (덧붙임 1000줄, 500 오류 38건)
   └ 그중 로그인 실패 (198.51.100.23 / admin): 59건
 ```
 
-10초쯤 뒤 Dev Tools에서 문서 수가 2000 늘었는지 봅니다. 늘지 않으면 **기록 → 수집** 연결이 끊긴 것이므로 Filebeat 터미널부터 확인합니다.
-
-```http Kibana
-GET filebeat-*/_count
-```
+10초쯤 뒤 같은 `_count` 요청을 다시 실행해 문서 수가 2000 늘었는지(7장을 그대로 마쳤다면 `6000`) 봅니다. 늘지 않으면 **기록 → 수집** 연결이 끊긴 것이므로 Filebeat 터미널부터 확인합니다.
 
 ## 3. 원본 한 줄과 저장된 문서 비교하기
 
@@ -133,17 +135,17 @@ Nginx 줄을 필드로 바꾼 변환 규칙(ingest pipeline)을 열어 봅니다
 
 ```http Kibana
 POST _ingest/pipeline/filebeat-8.19.21-nginx-access-pipeline/_simulate
-{
-  "docs": [
-    { "_source": { "@timestamp": "2026-12-11T03:40:00.000Z",
-                   "message": "198.51.100.23 - - [11/Dec/2026:12:32:25 +0900] \"POST /api/auth/login HTTP/1.1\" 401 180 \"-\" \"curl/8.10.1\"" } },
-    { "_source": { "@timestamp": "2026-12-11T03:40:00.000Z",
-                   "message": "198.51.100.23 POST /api/auth/login 401" } }
-  ]
-}
+{ "docs": [
+  { "_source": { "@timestamp": "2026-12-11T03:40:00.000Z", "message":
+    "198.51.100.23 - - [11/Dec/2026:12:32:25 +0900] \"POST /api/auth/login HTTP/1.1\" 401 180 \"-\" \"curl/8.10.1\""
+  } },
+  { "_source": { "@timestamp": "2026-12-11T03:40:00.000Z", "message":
+    "198.51.100.23 POST /api/auth/login 401"
+  } }
+] }
 ```
 
-`@timestamp`는 Filebeat가 줄을 읽은 시각을 흉내 내 넣은 값입니다. 결과(줄임)는 다음과 같습니다.
+`message` 값은 길어서 다음 줄에 적었습니다. JSON은 값 앞에서 줄을 바꿔도 되지만, 따옴표 안의 값은 한 줄로 이어져 있어야 합니다. 요청에 넣은 `@timestamp`는 Filebeat가 줄을 읽은 시각을 흉내 낸 값입니다. 결과(줄임)는 다음과 같습니다.
 
 ```text
 "docs": [
@@ -215,7 +217,7 @@ GET filebeat-*/_count
 }
 ```
 
-결과는 163(계정 공격 62 + 요청 폭주 101)에 지금까지 로그를 넣은 횟수를 곱한 값입니다. 이 형식들은 7장의 `setup`이 설치한 인덱스 템플릿이 정한 것입니다. 형식은 「이름과 형식」의 명세일 뿐이고, `event.outcome: failure`가 **로그인 실패를 뜻하는지 HTTP 실패를 뜻하는지**는 앱과 합의한 도메인 명세로 정합니다. 7장의 Spring 로그는 400 이상의 응답을 모두 `failure`로 적었으므로, 로그인 실패만 고르려면 `event.category: authentication`을 함께 걸어야 합니다.
+결과는 163(계정 공격 62 + 요청 폭주 101)에 지금까지 로그를 넣은 횟수를 곱한 값입니다. 7장(처음 생성과 12절 덧붙이기)과 이 장 2절을 그대로 따라 했다면 세 번이므로 `489`입니다. 위 표의 형식은 7장의 `setup`이 설치한 인덱스 템플릿이 정한 것입니다. 형식은 「이름과 형식」의 명세일 뿐이고, `event.outcome: failure`가 **로그인 실패를 뜻하는지 HTTP 실패를 뜻하는지**는 앱과 합의한 도메인 명세로 정합니다. 7장의 Spring 로그는 400 이상의 응답을 모두 `failure`로 적었으므로, 로그인 실패만 고르려면 `event.category: authentication`을 함께 걸어야 합니다.
 
 ## 6. 일부러 실패 만들어 보기
 
@@ -316,15 +318,17 @@ GET filebeat-*/_search
 } } ]
 ```
 
-깨진 줄이 `message`에 통째로 남았습니다. `add_error_key: true`(7장 C6) 덕분입니다. 다만 `event.dataset` 같은 필드가 없으므로 `event.dataset: "spring.application"` 조건을 건 탐지 규칙에는 **보이지 않습니다.** `@timestamp`도 사건 시각이 아니라 읽은 시각입니다.
+깨진 줄이 `message`에 통째로 남았고, `add_error_key: true`(7장 C6) 덕분에 실패 이유가 `error.message`에 붙었습니다. 다만 `event.dataset` 같은 필드가 없으므로 `event.dataset: "spring.application"` 조건을 건 탐지 규칙에는 **보이지 않습니다.** `@timestamp`도 사건 시각이 아니라 읽은 시각입니다.
 
-**② 저장(색인) 실패 — 버려짐.** 이 줄은 Elasticsearch에 없습니다. `source.ip`가 `ip` 형식인데 `999.1.2.3`은 IP가 아니라서 저장을 거부했기 때문입니다. 이유는 Filebeat 폴더의 `logs` 폴더에 있는 **이벤트 로그** 파일에 남습니다. **Filebeat 폴더**에서 엽니다(파일 이름 끝은 날짜입니다).
+**② 저장(색인) 실패 — 버려짐.** 이 줄은 Elasticsearch에 없습니다. `source.ip`가 `ip` 형식인데 `999.1.2.3`은 IP가 아니라서 저장을 거부했기 때문입니다. 이유는 Filebeat 폴더의 `logs` 폴더(교재 저장소의 `logs`와는 다른 폴더)에 있는 **이벤트 로그** 파일에 남습니다. Filebeat가 돌고 있는 터미널은 쓸 수 없으므로, **새 터미널**을 열어 Filebeat 폴더로 이동한 뒤 아래 명령으로 봅니다(파일 이름 끝은 날짜입니다). Intel 맥은 폴더 이름의 `aarch64`를 `x86_64`로 바꿉니다(7장 2절).
 
 ```bat Windows
+cd /d C:\elk\filebeat-8.19.21-windows-x86_64
 type logs\filebeat-events-data-*.ndjson
 ```
 
 ```bash macOS
+cd ~/elk/filebeat-8.19.21-darwin-aarch64
 cat logs/filebeat-events-data-*.ndjson
 ```
 
@@ -332,7 +336,7 @@ cat logs/filebeat-events-data-*.ndjson
 {…,"message":"Cannot index event '{…\"source\":{\"ip\":\"999.1.2.3\"},\"message\":\"IP 형식이 아닌 source.ip\",…}' (status=400): {\"type\":\"document_parsing_exception\",\"reason\":\"[1:…] failed to parse field [source.ip] of type [ip] in document with id '…'. Preview of field's value: '999.1.2.3'\",\"caused_by\":{\"type\":\"illegal_argument_exception\",\"reason\":\"'999.1.2.3' is not an IP string literal.\"}}, dropping event!",…}
 ```
 
-`failed to parse field [source.ip] of type [ip]`가 원인입니다. 이 줄은 **어떤 검색에도 나오지 않으므로**, Filebeat 경고를 놓치면 로그가 사라진 줄도 모릅니다. 실제 운영에서는 이런 경고를 따로 모아 감시합니다.
+`failed to parse field [source.ip] of type [ip]`가 원인입니다. Windows 명령 프롬프트에서는 이 출력의 한글이 깨져 보일 수 있습니다. 파일은 UTF-8로 저장되어 있는데 명령 프롬프트는 한국어용 문자 규칙(코드 페이지 949)으로 읽기 때문입니다. 원인 문구는 영어라 그대로 읽으면 됩니다. 버려진 줄은 **어떤 검색에도 나오지 않으므로**, Filebeat 경고를 놓치면 로그가 사라진 줄도 모릅니다. 실제 운영에서는 이런 경고를 따로 모아 감시합니다.
 
 | 실패 | 저장되나 | 흔적이 남는 곳 |
 | --- | --- | --- |
@@ -356,14 +360,17 @@ GET filebeat-*/_search
   "runtime_mappings": {
     "delay_sec": {
       "type": "long",
-      "script": "emit((doc['event.ingested'].value.toInstant().toEpochMilli() - doc['@timestamp'].value.toInstant().toEpochMilli()) / 1000)"
+      "script": """
+        emit((doc['event.ingested'].value.toInstant().toEpochMilli()
+            - doc['@timestamp'].value.toInstant().toEpochMilli()) / 1000)
+      """
     }
   },
   "aggs": { "delay": { "stats": { "field": "delay_sec" } } }
 }
 ```
 
-`runtime_mappings`는 저장된 값으로 **검색할 때만** 새 필드를 계산합니다. 여기서는 두 시각의 차이를 초 단위로 계산해 `delay_sec`이라는 필드를 만들고, `stats` 집계로 최솟값·최댓값·평균을 구합니다. 2절에서 로그를 넣은 지 10분이 지났다면 2절의 명령을 다시 실행하고 해 봅니다. 숫자는 실행할 때마다 조금씩 다르고, 10분 안에 로그를 두 번 넣었다면 `count`가 2000입니다.
+`runtime_mappings`는 저장된 값으로 **검색할 때만** 새 필드를 계산합니다. 여기서는 두 시각의 차이를 초 단위로 계산해 `delay_sec`이라는 필드를 만들고, `stats` 집계로 최솟값·최댓값·평균을 구합니다. 긴 스크립트는 5장처럼 큰따옴표 세 개(`"""`)로 감싸 두 줄로 나눴습니다(Dev Tools에서만 통하는 표기). 2절에서 로그를 넣은 지 10분이 지났다면 2절의 명령을 다시 실행한 뒤 계산합니다. 숫자는 실행할 때마다 조금씩 다르고, 10분 안에 로그를 두 번 넣었다면 `count`가 2000입니다.
 
 ```text
 "aggregations": {
@@ -462,7 +469,7 @@ GET filebeat-*/_search
 
 저장 상태를 한눈에 보는 화면도 있습니다. 메뉴(`☰`) → **Management → Stack Management** → 왼쪽 **Data → Index Management** → **Data Streams** 탭에서 `filebeat-8.19.21`을 누릅니다.
 
-![Index Management — 데이터 스트림의 상태(Health)와 마지막 문서 시각(Last updated)](images/data-stream-detail.png)
+![Index Management — 데이터 스트림의 상태(Health)와 마지막 문서 시각(Last updated)](images/data-stream-detail.png "85%")
 
 **Health**는 7장에서 본 `YELLOW`(노드 하나라 정상)이고, **Last updated**는 가장 최근 문서의 시각입니다. 로그를 넣었는데 이 시각이 멈춰 있으면 수집이나 저장이 끊긴 것입니다.
 
@@ -496,7 +503,7 @@ GET filebeat-*/_search
 "buckets": [ { "key": "203.0.113.45", "doc_count": 50 } ]
 ```
 
-경로 스캔 IP `203.0.113.45` 하나가 50건입니다. 일반 요청에는 404가 없으므로 다른 IP는 나오지 않습니다. 9장 「직접 해보기」에서 이 조건으로 규칙을 만들어 봅니다.
+경로 스캔 IP `203.0.113.45` 하나가 50건입니다(6분 안에 로그를 두 번 넣었다면 두 배인 100건). 일반 요청에는 404가 없으므로 다른 IP는 나오지 않습니다. 9장 「직접 해보기」에서 이 조건으로 규칙을 만들어 봅니다.
 
 2. `url.path: "/api/customers/export" and event.dataset: "spring.application"`으로 찾으면 `event.action: customer_export`(내려받기 이벤트), `event.outcome: success`(결과), `http.response.body.bytes: 25000000`(크기), `user.name: admin`(누가)이 있습니다. **어떤 고객 데이터를 몇 건** 가져갔는지(대상·건수)는 없습니다. 앱만 아는 값이므로 앱이 기록하도록 개발팀과 정해야 합니다.
 3. 수집은 Grafana Alloy, 로그 저장은 Loki, 조회는 Grafana(Explore·LogQL), 탐지·경보는 Grafana Alerting과 Webhook 연락처가 맡습니다. 필드 이름의 기준으로는 OpenTelemetry Semantic Conventions를 쓸 수 있고, 계정·IP처럼 값이 많은 항목은 Loki 라벨이 아닌 본문이나 structured metadata에 둡니다. Microsoft Sentinel의 공통 규격은 ASIM입니다.
@@ -525,12 +532,13 @@ GET filebeat-*/_search
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 2절에서 `_count`가 늘지 않음 | Filebeat 터미널이 켜져 있는지, 7장 실습 「문제가 생겼을 때」를 봅니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖(예: 6절에서 옮겨 간 Filebeat 폴더)에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| 2절에서 `_count`가 늘지 않음 | Filebeat 터미널이 켜져 있는지 보고, 7장 실습 「문제가 생겼을 때」를 확인합니다. |
 | Discover에 결과가 없음 | 시간 범위가 로그를 넣은 시각을 포함하는지(Last 1 hour) 확인합니다. |
 | `_simulate`가 `pipeline with id [...] does not exist` | 7장의 `setup`을 하지 않았거나 Filebeat 버전이 다릅니다. **Ingest Pipelines** 화면에서 실제 이름을 확인합니다. |
 | `_simulate` 결과의 정상 줄에도 `error.message`가 있음 | 요청 본문에서 `\"`(따옴표 앞의 `\`)가 빠지지 않았는지 확인합니다. |
 | 6절에서 Filebeat 터미널에 메시지가 없음 | 10초쯤 기다립니다. 그래도 없으면 `logs/spring.log` 끝에 두 줄이 붙었는지 VS Code로 확인합니다. |
-| 이벤트 로그 파일이 없음 | Filebeat 폴더에서 실행했는지 확인합니다. 저장 실패가 한 번도 없었다면 파일이 아직 만들어지지 않았을 수 있습니다. |
+| 이벤트 로그 파일이 없음 (macOS `no matches found`, Windows `…찾을 수 없습니다`) | `cd`로 Filebeat 폴더에 들어가 실행했는지 확인합니다. 교재 저장소의 `logs`가 아닙니다. 저장 실패가 한 번도 없었다면 파일이 아직 만들어지지 않았을 수 있습니다. |
 | 7절 Nginx 계산에서 `count`가 0 | 최근 10분 안에 넣은 로그가 없습니다. 2절 명령을 다시 실행합니다. |
 | 7절에서 `A document doesn't have a value for a field!` | `event.ingested`가 없는 문서(Spring 로그)가 섞였습니다. 조건이 `nginx.access`인지 확인합니다. |
 | 8절 `buckets`가 비어 있음 | 로그를 넣은 지 6분이 지났습니다. 2절 명령을 다시 실행하고 바로 집계합니다. |

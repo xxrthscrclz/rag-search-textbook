@@ -111,6 +111,6 @@ set_and = all_order_ids(query_and)
 set_or = all_order_ids(query_or)
 print(f"\n2-1 전체 {len(set_and)}건, 2-2 전체 {len(set_or)}건")
 print(f"공통 주문 {len(set_and & set_or)}건, 2-2에서 새로 추가된 주문 {len(set_or - set_and)}건")
-print(f"2-1에만 있는 주문 {len(set_and - set_or)}건 (0이어야 한다: 모두 포함이면 하나 이상 포함도 맞으므로)")
+print(f"2-1에만 있는 주문 {len(set_and - set_or)}건 (0이어야 한다: 2-1의 주문은 모두 2-2 조건에도 맞으므로)")
 
 es.close()
