@@ -451,7 +451,7 @@ GET /rag-miracl-ko-bm25/_rank_eval
       "metric_details": {
         "dcg": {
           "dcg": 0.38685280723454163,
-          "ideal_dcg": 1.0,
+          "ideal_dcg": 1,
           "normalized_dcg": 0.38685280723454163,
           "unrated_docs": 8
         }
@@ -729,7 +729,7 @@ GET /rag-miracl-ko-bm25/_rank_eval
 }
 ```
 
-`metric_score`가 0.2이고, `metric_details`에 `"first_relevant": 5`가 나옵니다. `"recall": { "k": 10, "relevant_rating_threshold": 1 }`로 바꾸면 `metric_score`는 1.0이고 `"relevant_docs_retrieved": 1`, `"relevant_docs": 1`입니다. 4절의 RR@10 0.2000, Recall@10 1.0000과 같습니다.
+`metric_score`가 0.2이고, `metric_details`에 `"first_relevant": 5`가 나옵니다. `"recall": { "k": 10, "relevant_rating_threshold": 1 }`로 바꾸면 `metric_score`는 1이고 `"relevant_docs_retrieved": 1`, `"relevant_docs": 1`입니다. 4절의 RR@10 0.2000, Recall@10 1.0000과 같습니다.
 
 </details>
 

@@ -170,7 +170,7 @@ uv run labs/06_ecommerce_project/es.py
 | 상품 ID | `products.product_id` | long | 상품 행 단위 표의 상품 식별 |
 
 > [!WARNING]
-> `taxful_total_price`는 `half_float`라서 검색 조건·정렬·집계가 **반올림된 값**(예: 99.98 → 100.0)으로 계산됩니다. 2~5번 문제는 우선 이 필드를 그대로 써서 풀고, 9절(6-1)에서 원본 값과 비교해 차이를 확인합니다.
+> `taxful_total_price`는 `half_float`라서 검색 조건·정렬·집계가 **반올림된 값**(예: 99.98 → 100)으로 계산됩니다. 2~5번 문제는 우선 이 필드를 그대로 써서 풀고, 9절(6-1)에서 원본 값과 비교해 차이를 확인합니다.
 
 ### 공통 분석 조건
 
@@ -194,13 +194,13 @@ GET kibana_sample_data_ecommerce/_search
 ```text
 "aggregations": {
   "first_order_date": {
-    "value": 1.795651459E12,
+    "value": 1795651459000,
     "value_as_string": "2026-11-26"
   }
 }
 ```
 
-`value`는 1970년 1월 1일부터 센 밀리초를 지수로 적은 값(1.795651459 × 10¹²)이라 읽기 어렵습니다. `format`을 준 덕분에 `value_as_string`에 날짜가 나오고, 이 날짜가 **기준일**입니다(UTC 기준). 연습문제 2~6은 아래 기간을 씁니다.
+`value`는 1970년 1월 1일부터 센 밀리초라 사람이 읽기 어렵습니다. `format`을 준 덕분에 `value_as_string`에 날짜가 나오고, 이 날짜가 **기준일**입니다(UTC 기준). 연습문제 2~6은 아래 기간을 씁니다.
 
 | 조건 | 정한 값 | 교재의 날짜 |
 | --- | --- | --- |
@@ -483,7 +483,7 @@ GET orders-002/_doc/550375
 }
 ```
 
-Dev Tools 오른쪽 위에 `404 - Not Found`가 표시됩니다. 이제 복사해 둔 `_source`를 본문으로 넣습니다.
+Dev Tools 오른쪽 응답 창의 오른쪽 아래에 `404 - Not Found`가 표시됩니다. 이제 복사해 둔 `_source`를 본문으로 넣습니다.
 
 ```http Kibana
 PUT orders-002/_doc/550375
@@ -752,10 +752,10 @@ GET kibana_sample_data_ecommerce/_search
   "taxful_total_price": 166.96,
   "geoip": { "country_iso_code": "US" }
 },
-"sort": [ 167.0, "730517" ]
+"sort": [ 167, "730517" ]
 ```
 
-필드로 정렬했으므로 `_score`는 `null`입니다. `sort`의 금액이 166.96이 아니라 `167.0`인 것은 색인된 `half_float` 값으로 정렬했기 때문입니다(개념 C11).
+필드로 정렬했으므로 `_score`는 `null`입니다. `sort`의 금액이 166.96이 아니라 `167`인 것은 색인된 `half_float` 값으로 정렬했기 때문입니다(개념 C11).
 
 </details>
 
@@ -1260,7 +1260,7 @@ uv run labs/06_ecommerce_project/ex3_condition_counts.py
 ```
 
 > [!NOTE]
-> 「금액 100 이상」 431건에는 실제 금액이 99.98인 주문들이 들어 있습니다. `half_float`로 색인된 값이 100.0이기 때문입니다. 원본 값으로 다시 세는 방법은 9절과 직접 해보기 1번에서 다룹니다.
+> 「금액 100 이상」 431건에는 실제 금액이 99.98인 주문들이 들어 있습니다. `half_float`로 색인된 값이 100이기 때문입니다. 원본 값으로 다시 세는 방법은 9절과 직접 해보기 1번에서 다룹니다.
 
 </details>
 
@@ -1565,7 +1565,7 @@ GET kibana_sample_data_ecommerce/_search
 "per_day": {
   "buckets": [
     { "key_as_string": "2026-11-26", "key": 1795651200000, "doc_count": 146, "amount": { "value": 10578.53125 } },
-    { "key_as_string": "2026-11-27", "key": 1795737600000, "doc_count": 153, "amount": { "value": 10448.0 } },
+    { "key_as_string": "2026-11-27", "key": 1795737600000, "doc_count": 153, "amount": { "value": 10448 } },
     …
   ]
 },
@@ -2430,7 +2430,7 @@ DELETE _index_template/orders-template
 두 응답 모두 `"acknowledged": true`입니다. `ignore_unavailable=true`는 목록 중 없는 인덱스(직접 해보기 3번을 하지 않았다면 `orders-004`)가 있어도 나머지를 지우라는 뜻입니다.
 
 - `labs/06_ecommerce_project/output/` 폴더의 파일은 필요 없으면 지웁니다. 스크립트를 다시 실행하면 새로 만들어집니다.
-- 대시보드 `주문 분석`은 남겨 두어도 됩니다. 지우려면 **Dashboards** 목록에서 줄 왼쪽 칸을 체크한 뒤 위에 나타나는 **Delete 1 dashboard**를 누릅니다.
+- 대시보드 `주문 분석`은 남겨 두어도 됩니다. 지우려면 **Dashboards** 목록에서 줄 왼쪽 칸을 체크한 뒤 위에 나타나는 **Delete 1 dashboard**를 누르고, 확인 창에서 **Delete**를 누릅니다.
 - `dateFormat:tz`는 원래대로 돌립니다. 7장부터는 Kibana 화면이 날짜를 브라우저 시간대(한국 시각)로 보여 준다는 전제로 설명합니다. Advanced Settings의 **Time zone** 아래 **Reset to default**를 누르거나 값을 `Browser`로 바꾼 뒤, **Save changes**와 **Reload page**를 누릅니다.
 
 ## 직접 해보기
@@ -2492,7 +2492,7 @@ GET kibana_sample_data_ecommerce/_search
 | 3-2 금액 100 이상이고 수량 3 미만 | 319 | 290 |
 | 3-2 수량 3 이상이고 금액 100 미만 | 50 | 50 |
 
-금액 조건이 들어간 행만 바뀝니다. 실제 금액이 99.98처럼 100에 아주 가까운 주문 29건이 색인된 값(100.0)으로는 100 이상에 들어갔던 것입니다. 원본 값으로 세도 「4번 = 3번 + 5번 + 6번」(452 = 112 + 290 + 50)은 그대로 맞습니다.
+금액 조건이 들어간 행만 바뀝니다. 실제 금액이 99.98처럼 100에 아주 가까운 주문 29건이 색인된 값(100)으로는 100 이상에 들어갔던 것입니다. 원본 값으로 세도 「4번 = 3번 + 5번 + 6번」(452 = 112 + 290 + 50)은 그대로 맞습니다.
 
 </details>
 
@@ -2516,11 +2516,11 @@ GET kibana_sample_data_ecommerce/_search
   "taxful_total_price": 99.98
 },
 "fields": {
-  "taxful_total_price": [ 100.0 ]
+  "taxful_total_price": [ 100 ]
 }
 ```
 
-`_source`는 넣을 때 보낸 원본(99.98), `fields`는 집계·정렬·범위 조건이 쓰는 색인된 값(100.0)입니다.
+`_source`는 넣을 때 보낸 원본(99.98), `fields`는 집계·정렬·범위 조건이 쓰는 색인된 값(100)입니다.
 
 </details>
 
@@ -2613,7 +2613,7 @@ GET orders-001,orders-004/_mapping/field/products._id
 | 차트 종류 목록에 가로 막대(Bar horizontal)가 없다 | 8.19에서는 **Bar**를 고르고 도구 막대의 **Appearance**(붓 모양)에서 **Bar orientation**을 **Horizontal**로 바꿉니다. |
 | 일별 차트의 점이 14개보다 많다 | **Horizontal axis**의 **Minimum interval**이 Auto(예: 12h)입니다. **Day**로 바꿉니다. |
 | 국가별 막대가 알파벳 순서다 | **Vertical axis**의 **Rank by**가 `Alphabetical`입니다. `Sum of taxful_total_price`, **Descending**으로 바꿉니다. |
-| 대시보드의 일별 값이 쿼리와 하루씩 어긋남 | `dateFormat:tz`가 `Browser`입니다. `UTC`로 바꾸고 새로 고칩니다. |
+| 대시보드의 일별 값이 쿼리와 다르다(첫날 값이 훨씬 작다) | `dateFormat:tz`가 `Browser`라 하루를 한국 시각으로 나눴습니다. `UTC`로 바꾸고 새로 고칩니다. |
 | 대시보드 건수가 쿼리와 다름 | 시간 선택기의 시작과 끝이 공통 분석 기간과 같은지 확인합니다. 끝은 마지막 날(기준일 + 13일) `23:59:59.999`입니다. 시간대가 `UTC`인지도 확인합니다. |
 | 파일 합계와 `sum` 집계가 다름 | 정상입니다. `half_float` 반올림 때문입니다(9절). 런타임 필드로 원본 값을 더해 비교합니다. |
 | `ex6_flatten_products.py`가 `orders.jsonl이 없습니다` | `ex6_export_orders.py`를 먼저 실행합니다. |

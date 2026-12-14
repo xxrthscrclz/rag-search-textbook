@@ -275,20 +275,20 @@ GET index2/_search
   "_shards": { "total": 1, "successful": 1, "skipped": 0, "failed": 0 },
   "hits": {
     "total": { "value": 3, "relation": "eq" },
-    "max_score": 1.0,
+    "max_score": 1,
     "hits": [
-      { "_index": "index2", "_id": "1", "_score": 1.0,
+      { "_index": "index2", "_id": "1", "_score": 1,
         "_source": { "name": "mike", "age": 25, "gender": "male" } },
-      { "_index": "index2", "_id": "2", "_score": 1.0,
+      { "_index": "index2", "_id": "2", "_score": 1,
         "_source": { "name": "jane", "country": "france" } },
-      { "_index": "index2", "_id": "3", "_score": 1.0,
+      { "_index": "index2", "_id": "3", "_score": 1,
         "_source": { "name": "kim", "age": "20", "gender": "female" } }
     ]
   }
 }
 ```
 
-3건이 나옵니다. 3번 문서의 `_source`에는 `"20"`이 보낸 그대로 남아 있습니다. 조건 없이 찾았으므로 점수는 모두 1.0이고, 점수가 같으니 문서 순서에는 의미가 없습니다.
+3건이 나옵니다. 3번 문서의 `_source`에는 `"20"`이 보낸 그대로 남아 있습니다. 조건 없이 찾았으므로 점수는 모두 1이고, 점수가 같으니 문서 순서에는 의미가 없습니다.
 
 > [!NOTE]
 > 문서를 넣자마자(1초 안에) `_search`를 실행하면 방금 넣은 문서가 빠지거나 `"value": 0`이 나올 수 있습니다. 검색은 새로 고침(기본 1초마다) 뒤에야 새 문서를 찾기 때문입니다. 잠시 뒤 다시 실행하면 나옵니다. `GET _doc/아이디`는 저장 즉시 읽힙니다.
@@ -1012,6 +1012,7 @@ match  contents.keyword  'beautiful day'  1
 | `Fielddata is disabled on [필드]` | text 필드로 집계·정렬했습니다. `필드.keyword`를 씁니다. |
 | `index_not_found_exception` | 인덱스 이름이 틀렸거나 이미 지웠습니다. `GET _cat/indices?v`로 확인합니다. |
 | Dev Tools에서 요청을 실행했는데 다른 요청이 실행된다 | 커서가 다른 요청 위에 있었습니다. 실행할 요청의 첫 줄을 클릭한 뒤 실행합니다. |
+| 실행해도 응답이 그대로이고 `No request selected…`나 `The selected request contains an error…`가 뜬다 | 앞의 것은 커서가 요청 밖(맨 아래 빈 줄 등)에 있을 때라 요청 첫 줄을 클릭하고 실행합니다. 뒤의 것은 JSON 오류라 빨간 물결 표시 근처의 괄호·쉼표·따옴표를 고칩니다. |
 | `_version`이나 건수가 교재와 다르다 | 같은 요청을 두 번 실행했거나, 전에 한 실습의 인덱스가 남아 있습니다. 교재와 똑같이 보려면 10절의 `DELETE`를 실행하고 3절부터 다시 합니다. |
 | `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 9절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | Windows에서 `cd /d`가 오류를 내거나, 줄 앞이 `PS C:\…>`로 시작한다 | PowerShell 창입니다. VS Code 터미널이면 `Ctrl`+`Shift`+`P` → **Terminal: Select Default Profile**(한국어: **터미널: 기본 프로필 선택**) → **Command Prompt**를 고르고 터미널을 새로 엽니다(1장 5절). Elasticsearch·Kibana를 켜려고 연 창이면 시작 메뉴에서 `cmd`를 검색해 **명령 프롬프트**를 엽니다(1장 「문제가 생겼을 때」 첫 줄). |

@@ -68,20 +68,20 @@ POST /knn-lecture-demo/_search
 ```
 
 ```text
-"hits" : {
-  "total" : {
-    "value" : 1,
-    "relation" : "eq"
+"hits": {
+  "total": {
+    "value": 1,
+    "relation": "eq"
   },
-  "max_score" : 1.0,
-  "hits" : [
+  "max_score": 1,
+  "hits": [
     {
-      "_index" : "knn-lecture-demo",
-      "_id" : "A",
-      "_score" : 1.0,
+      "_index": "knn-lecture-demo",
+      "_id": "A",
+      "_score": 1,
 ```
 
-문서 A만 나옵니다. B의 `_score`는 0.5지만 기준은 코사인 유사도(0)에 적용되기 때문입니다. `"similarity": 0.0`으로 바꾸면 A(1.0)와 B(0.5)가 모두 나옵니다.
+문서 A만 나옵니다. B의 `_score`는 0.5지만 기준은 코사인 유사도(0)에 적용되기 때문입니다. `"similarity": 0.0`으로 바꾸면 A(1)와 B(0.5)가 모두 나옵니다.
 
 ## 3. Python으로 RRF 계산하기
 
@@ -410,7 +410,7 @@ POST /rag-miracl-ko-bge-m3-title-body/_search
 }
 ```
 
-응답 10건이 모두 `"topic" : "문화·스포츠"`이고, 1위는 `64649#3`(`_score` 0.8452934), 10위는 `64649#44`(0.7147467)입니다.
+응답 10건이 모두 `"topic": "문화·스포츠"`이고, 1위는 `64649#3`(`_score` 0.84529334), 10위는 `64649#44`(0.7147467)입니다.
 
 ### Python에서 BM25와 kNN 모두에 필터
 

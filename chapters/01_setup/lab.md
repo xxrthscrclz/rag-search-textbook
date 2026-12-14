@@ -656,7 +656,7 @@ Password for the [elastic] user successfully reset.
 GET /
 ```
 
-오른쪽에 `200 - OK`와 함께 Elasticsearch 서버 정보가 나타납니다. `version.number`가 `8.19.21`인지 확인하세요.
+오른쪽 응답 칸에 Elasticsearch 서버 정보가 나타나고, 칸 오른쪽 아래에 `200 - OK`가 표시됩니다. `version.number`가 `8.19.21`인지 확인하세요.
 
 이어서 Nori가 설치됐는지도 확인합니다. 입력 칸을 비우고 다음 요청을 실행하면 결과에 `analysis-nori`가 보여야 합니다.
 
@@ -852,7 +852,7 @@ print("클러스터 상태:", health["status"])
 | macOS 터미널에 「멀웨어로 추정되어 붙여넣기가 차단됨」(Possible malware, Paste blocked) 경고가 뜬다 | 터미널을 자주 쓰지 않는 Mac에서 웹 페이지 등의 명령을 복사해 붙여 넣으면 macOS가 띄우는 경고입니다. Mac은 손상되지 않았습니다. 붙여 넣으려는 명령이 교재에 적힌 그대로인지 확인한 뒤 **그래도 붙여넣기**(Paste Anyway)를 누릅니다. 출처를 모르는 명령이면 누르지 않습니다. |
 | `'uv'은(는) 내부 또는 외부 명령…이 아닙니다` / `Python was not found` / `command not found` | 터미널과 VS Code를 모두 닫았다가 다시 엽니다. Windows는 Python 설치 때 **Add python.exe to PATH**를 체크했는지 확인합니다. 체크하지 않았다면 Python 설치 파일을 다시 실행해 **Modify** → **Next** → **Add Python to environment variables**를 체크하고 **Install**을 누릅니다. macOS에서 `code`만 찾지 못하면 1절의 **Shell Command: Install 'code' … in PATH**를 실행합니다. |
 | `pip install uv` 끝에 `… which is not on PATH` 경고 | uv가 PATH 밖에 설치됐습니다. `python -m uv --version`으로 버전이 나오면, 이후 `uv` 대신 `python -m uv`를 써도 됩니다. |
-| Kibana에서 토큰이 맞지 않다고 나온다 | 토큰 유효 시간(30분)이 지났을 수 있습니다. 8절의 명령으로 새 토큰을 만듭니다. |
+| Kibana에 `Couldn't configure Elastic`이나 `Enter a valid enrollment token.`이 나온다 | 토큰 유효 시간(30분)이 지났거나 토큰을 일부만 복사했습니다. 8절의 명령으로 새 토큰을 만들어 끝까지 복사합니다. |
 | 브라우저에 `Kibana server is not ready yet`이 나온다 | Kibana가 아직 켜지는 중이거나 Elasticsearch에 닿지 못한 상태입니다. 1~3분 기다린 뒤 새로고침합니다. 계속 나오면 Elasticsearch 터미널이 켜져 있는지 확인합니다. |
 | `git clone`에서 `repository not found` | 주소의 사용자 이름이 맞는지 봅니다. Windows는 다른 GitHub 계정으로 로그인했을 수 있습니다. **제어판 → 자격 증명 관리자 → Windows 자격 증명**에서 `git:https://github.com` 항목을 제거하고, 저장소를 만든 계정으로 다시 로그인합니다. macOS는 토큰의 **Repository access**에 `es-rag-practice`를 골랐는지 확인합니다. |
 | macOS `git clone`·`git push`에서 `Authentication failed` | `Password`에 GitHub 비밀번호를 넣었을 수 있습니다. 5절의 개인 액세스 토큰을 넣습니다. 토큰을 만들 때 `es-rag-practice` 저장소와 **Contents: Read and write**를 골랐는지도 확인합니다. 토큰을 만든 지 30일이 지났다면 기간이 끝난 것이니 같은 방법으로 새로 만들고, 명령을 다시 실행해 `Password`에 넣습니다. |

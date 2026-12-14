@@ -22,7 +22,7 @@ Kibana에서 넣는 방법과 명령으로 넣는 방법 중 하나를 고릅니
 
 ### Kibana 화면에서 넣기
 
-1. 브라우저 주소 창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 입력해 엽니다. 메뉴로 가려면 **☰ → Home**을 누르고, 가운데의 **Try sample data**를 누릅니다.
+1. 브라우저 주소 창에 `http://localhost:5601/app/home#/tutorial_directory/sampleData`를 입력해 엽니다. 메뉴로 가려면 **☰ → Home**을 누르고, **Get started by adding integrations** 아래의 **Try sample data**를 누릅니다.
 2. **More ways to add data** 화면의 **Sample data** 탭이 열립니다. 카드 목록은 처음에 접혀 있으므로, **Explore our live demo environment** 상자 아래의 **Other sample data sets**를 눌러 펼칩니다.
 3. 맨 왼쪽 **Sample eCommerce orders** 카드의 **Add data**를 누릅니다. 옆의 flight·web logs 카드는 이 교재에서 쓰지 않습니다.
 4. 몇 초 뒤 카드 위에 **INSTALLED** 표시가 붙고, 버튼이 **View data**로 바뀌면(왼쪽에 **Remove**가 생깁니다) 끝입니다.
@@ -236,7 +236,7 @@ GET kibana_sample_data_ecommerce/_search
   "price_stats": {
     "count": 4675,
     "min": 6.98828125,
-    "max": 2250.0,
+    "max": 2250,
     "avg": 75.05542864304813,
     "sum": 350884.12890625
   }
@@ -290,7 +290,7 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-`distinct_order_ids`의 버킷 4,675개가 응답에 모두 나와 응답이 깁니다. 오른쪽 응답 창에서 각 집계 이름 왼쪽의 ▸를 눌러 접고 펴며 봅니다.
+`distinct_order_ids`의 버킷 4,675개가 응답에 모두 나와 응답이 1만 8천 줄이 넘습니다. 오른쪽 응답 창의 줄 번호 옆에 마우스를 올리면 `∨` 표시가 나타납니다. 이것을 누르면 그 집계가 한 줄로 접히고(표시가 `>` 모양으로 바뀜), 다시 누르면 펴집니다.
 
 | 집계 | 결과 |
 | --- | --- |
@@ -459,10 +459,10 @@ GET kibana_sample_data_ecommerce/_search
 ```text
 "range_aggs": {
   "buckets": [
-    { "key": "0.0-50.0", "from": 0.0, "to": 50.0, "doc_count": 4341 },
-    { "key": "50.0-100.0", "from": 50.0, "to": 100.0, "doc_count": 1902 },
-    { "key": "100.0-200.0", "from": 100.0, "to": 200.0, "doc_count": 263 },
-    { "key": "200.0-1000.0", "from": 200.0, "to": 1000.0, "doc_count": 13 }
+    { "key": "0.0-50.0", "from": 0, "to": 50, "doc_count": 4341 },
+    { "key": "50.0-100.0", "from": 50, "to": 100, "doc_count": 1902 },
+    { "key": "100.0-200.0", "from": 100, "to": 200, "doc_count": 263 },
+    { "key": "200.0-1000.0", "from": 200, "to": 1000, "doc_count": 13 }
   ]
 }
 ```
@@ -606,11 +606,11 @@ GET kibana_sample_data_ecommerce/_search
 | `key` | `sum_aggs` | `cum_sum` |
 | --- | --- | --- |
 | 0 | 348124.13 | 348124.13 |
-| 100 | 44002.0 | 392126.13 |
-| 200 | 3163.0 | 395289.13 |
-| 300 | 2250.0 | 397539.13 |
+| 100 | 44002 | 392126.13 |
+| 200 | 3163 | 395289.13 |
+| 300 | 2250 | 397539.13 |
 | … | … | … |
-| 1000 | 2250.0 | 402039.13 |
+| 1000 | 2250 | 402039.13 |
 
 마지막 누적 합계(402,039)가 3절의 주문 금액 합계(350,884)보다 큽니다. 7절처럼 여러 구간에 걸친 주문의 금액이 구간마다 한 번씩 더해졌기 때문입니다.
 
@@ -923,7 +923,7 @@ GET kibana_sample_data_ecommerce/_search
 | 샘플 데이터를 넣는 `curl`이 `Request must contain a kbn-xsrf header.` (400) | `-H "kbn-xsrf: true"`가 빠졌습니다. |
 | 샘플 데이터를 넣는 `curl`이 연결에 실패한다 | 주소가 `http://localhost:5601`(Kibana)인지, Kibana 터미널이 켜져 있는지 확인합니다. |
 | `Fielddata is disabled on [필드]` | text 필드로 집계했습니다. `필드.keyword`를 씁니다. |
-| `aggregations`가 응답에 없다 | 본문의 `aggs` 철자, 중괄호 짝을 확인합니다. Dev Tools 입력 칸에 빨간 물결 밑줄이 생기면 JSON 오류입니다. |
+| `aggregations`가 응답에 없다 | 본문의 `aggs` 철자, 중괄호 짝을 확인합니다. 중괄호 짝이 틀리면 입력 칸에 빨간 물결 표시가 생기고, 실행해도 요청이 보내지지 않아 앞 요청의 응답이 그대로 남습니다(2장 「문제가 생겼을 때」). |
 | `Unknown aggregation type [avgg] did you mean [avg]?` | 집계 종류 이름의 오타입니다. 메시지가 알려 주는 이름으로 고칩니다. |
 | terms 결과가 10개만 나온다 | `size` 기본값이 10입니다. 더 필요하면 `size`를 늘립니다. |
 | `buckets_path` 오류(`No aggregation … found for path [경로]`) | 경로의 집계 이름이 요청의 이름과 같은지, 형제 파이프라인 집계면 `버킷집계>메트릭` 꼴인지 확인합니다. |

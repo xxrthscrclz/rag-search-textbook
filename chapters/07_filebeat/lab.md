@@ -890,7 +890,7 @@ Spring 로그는 `log.level`, `url.path`, `user.name`, `message` 같은 앱만 �
 
 Spring 로그로 차트 세 개를 만들어 「샘플 로그 모니터링」 대시보드에 담습니다. 메뉴(`☰`) → **Analytics → Dashboards** → **Create dashboard**를 누르고, 시간 범위를 **Last 1 hour**(필요하면 더 넓게)로 맞춥니다.
 
-빈 대시보드의 **Create visualization**을 누르면 **Lens** 편집기가 열립니다. 왼쪽은 필드 목록, 가운데는 차트, 오른쪽은 차트 설정입니다. 왼쪽 위 **Data view**가 `filebeat-*`인지 확인합니다. (**Add from library**는 이미 저장해 둔 차트를 가져오는 메뉴라 이번에는 쓰지 않습니다.)
+빈 대시보드의 **Create visualization**을 누르면 **Lens** 편집기가 열립니다. 왼쪽은 필드 목록, 가운데는 차트, 오른쪽은 차트 설정입니다. Lens는 마지막에 쓴 데이터 뷰로 열리므로, 왼쪽 위 **Data view**가 6장의 `Kibana Sample Data eCommerce`처럼 다른 이름이면 눌러서 목록에서 `filebeat-*`를 고릅니다. (**Add from library**는 이미 저장해 둔 차트를 가져오는 메뉴라 이번에는 쓰지 않습니다.)
 
 ### ① 응답 코드별 요청 건수 — Pie
 
@@ -944,7 +944,7 @@ event.dataset: "spring.application" and event.category: "authentication" and eve
 
 ### 대시보드 저장
 
-오른쪽 위 **Save**를 누르고 **Title**에 `샘플 로그 모니터링`을 적어 저장합니다. 차트 제목은 각 패널의 이름이고, 대시보드 제목은 세 패널을 담은 화면의 이름입니다.
+오른쪽 위 **Save**를 누르고 **Title**에 `샘플 로그 모니터링`을 적어 저장합니다. 저장한 뒤에도 편집 화면이 남아 있으므로, 오른쪽 위 **Switch to view mode**를 누르면 아래 그림처럼 됩니다. 차트 제목은 각 패널의 이름이고, 대시보드 제목은 세 패널을 담은 화면의 이름입니다.
 
 ![완성한 「샘플 로그 모니터링」 대시보드](images/my-dashboard.png)
 

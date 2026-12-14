@@ -292,7 +292,7 @@ INFO:     127.0.0.1:55257 - "POST /webhook/siem HTTP/1.1" 200 OK
 | 다시 `/login` | 403 계정 차단 |
 | `/unblock` 뒤 `/login` | 200 로그인 성공 |
 
-Alerts 화면에서 이 경보의 `kibana.alert.uuid`가 받은 `alert_id`와 같은지 확인하고, 조사를 마쳤다고 보고 경보를 닫아 봅니다. 경보 상세 창 위쪽 **Status**의 **Open**을 누르고 **Mark as closed**를 고르면 `Successfully closed 1 alert.` 알림이 나옵니다. Alerts 표는 기본으로 Status가 `open`인 경보만 보여 주므로, 닫은 경보는 표에서 사라집니다. 다시 보려면 표 위 **Status** 필터를 `closed`로 바꿉니다.
+Alerts 화면에서 이 경보의 `kibana.alert.uuid`가 받은 `alert_id`와 같은지 확인하고, 조사를 마쳤다고 보고 경보를 닫아 봅니다. 경보 상세 창 위쪽 **Status**의 **Open**을 누르고 **Mark as closed**를 고르면 `Successfully closed 1 alert.` 알림이 나옵니다. Alerts 표는 기본으로 Status가 `open`인 경보만 보여 주므로, 닫은 경보는 표에서 사라집니다. 다시 보려면 표 위 **Status** 필터를 눌러 목록에서 `closed`를 누릅니다. 여러 값을 함께 고르는 필터라 `open`과 `closed`가 함께 보입니다.
 
 ## 7. 인증 앱이 꺼졌을 때
 

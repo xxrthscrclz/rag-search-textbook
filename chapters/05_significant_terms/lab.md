@@ -162,7 +162,7 @@ PUT idol_meme_demo_v1
 }
 ```
 
-VS Code에서 데이터 파일을 열고 `Ctrl`+`A`로 전체를 고른 뒤 `Ctrl`+`C`로 복사합니다(macOS는 `Cmd`+`A`, `Cmd`+`C`). Dev Tools 입력 칸을 비우고 `POST idol_meme_demo_v1/_bulk?refresh=wait_for`를 적은 다음, 그 아래 줄에 복사한 200줄을 붙여 넣고 실행합니다.
+VS Code에서 데이터 파일을 열고 `Ctrl`+`A`로 전체를 고른 뒤 `Ctrl`+`C`로 복사합니다(macOS는 `Cmd`+`A`, `Cmd`+`C`). Dev Tools 입력 칸을 비우고 `POST idol_meme_demo_v1/_bulk?refresh=wait_for`를 적은 다음, 그 아래 줄에 복사한 200줄을 붙여 넣습니다. 파일이 줄바꿈으로 끝나서 커서가 맨 아래 빈 줄에 남으므로, 그대로 실행하면 `No request selected` 안내만 뜹니다. 첫 줄(`POST …`)을 클릭한 뒤 실행합니다.
 
 ```http Kibana
 POST idol_meme_demo_v1/_bulk?refresh=wait_for

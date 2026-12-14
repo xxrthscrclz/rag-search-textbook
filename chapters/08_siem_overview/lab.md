@@ -374,7 +374,7 @@ GET filebeat-*/_search
 
 ```text
 "aggregations": {
-  "delay": { "count": 1000, "min": 7.0, "max": 66.0, "avg": 37.605, "sum": 37605.0 }
+  "delay": { "count": 1000, "min": 7, "max": 66, "avg": 37.605, "sum": 37605 }
 }
 ```
 
@@ -471,7 +471,7 @@ GET filebeat-*/_search
 
 ![Index Management — 데이터 스트림의 상태(Health)와 마지막 문서 시각(Last updated)](images/data-stream-detail.png "85%")
 
-**Health**는 7장에서 본 `YELLOW`(노드 하나라 정상)이고, **Last updated**는 가장 최근 문서의 시각입니다. 로그를 넣었는데 이 시각이 멈춰 있으면 수집이나 저장이 끊긴 것입니다.
+**Health**의 `yellow`는 7장에서 본 `YELLOW`와 같은 뜻(노드 하나라 정상)이고, **Last updated**는 가장 최근 문서의 시각입니다. 로그를 넣었는데 이 시각이 멈춰 있으면 수집이나 저장이 끊긴 것입니다.
 
 ## 직접 해보기
 

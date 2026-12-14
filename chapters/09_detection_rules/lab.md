@@ -189,7 +189,7 @@ event.dataset: "spring.application" and event.category: "authentication" and eve
 ![Define rule 단계 — 인덱스 패턴, Group by 두 필드, Threshold 10](images/rule-define.png "80%")
 
 > [!WARNING]
-> Group by에 `user.name`을 입력하면 `client.user.name`, `destination.user.name`처럼 이름이 비슷한 필드가 여럿 나옵니다. `Enter`로는 고를 수 없고 빨간 경고가 뜹니다. 목록에서 **`user.name`만 있는 줄을 마우스로** 누릅니다.
+> Group by에 `user.name`을 입력하면 `client.user.name`, `destination.user.name`처럼 이름이 비슷한 필드가 여럿 나옵니다. `Enter`를 누르면 아무것도 들어가지 않아 칸을 벗어날 때 빨간 경고가 뜨거나, 마우스가 올라가 있던 다른 줄의 필드가 들어갑니다. 목록에서 **`user.name`만 있는 줄을 마우스로** 누릅니다.
 
 | 화면 항목 | 확인할 값 |
 | --- | --- |
@@ -199,7 +199,7 @@ event.dataset: "spring.application" and event.category: "authentication" and eve
 | Threshold | `10` |
 
 > [!TIP]
-> 화면 오른쪽의 **Rule preview** 창(닫혀 있으면 오른쪽 위 **Rule preview** 버튼으로 엽니다)에서 기간을 **Last 1 hour**로 둔 채 **Refresh**를 누르면, 저장하기 전에 이 조건으로 지난 1시간에 경보가 몇 개 생겼을지 미리 볼 수 있습니다. 8장에서 넣은 로그가 있으면 창 아래 표에 미리보기 경보가 한 줄씩 나옵니다. 위쪽 그래프 칸에 `No results found`가 보여도 아래 표를 봅니다. About 단계 전이라 심각도는 기본값 `low`로 보입니다.
+> 화면 오른쪽의 **Rule preview** 창(닫혀 있으면 **Create new rule** 제목 옆이나 아래의 **Rule preview** 버튼으로 엽니다)에서 기간을 **Last 1 hour**로 둔 채 **Refresh**를 누르면, 저장하기 전에 이 조건으로 지난 1시간에 경보가 몇 개 생겼을지 미리 볼 수 있습니다. 8장에서 넣은 로그가 있으면 창 아래 표에 미리보기 경보가 한 줄씩 나옵니다. 위쪽 그래프 칸에 `No results found`가 보여도 아래 표를 봅니다. About 단계 전이라 심각도는 기본값 `low`로 보입니다.
 
 **Continue**를 누릅니다.
 
@@ -615,7 +615,7 @@ Kibana 안에서 「경보가 생기면 어딘가로 보내기」를 연습하�
 | `start_trial`이 `"trial_was_started": false` | 이 8.x 버전에서 이미 Trial을 쓴 적이 있습니다. 12절의 「Trial이 끝난 뒤 복습할 때」를 따릅니다. |
 | Webhook 커넥터를 만들 때 라이선스 오류 | 라이선스가 `trial`인지 확인하고, 켠 지 얼마 안 됐으면 1분쯤 뒤 새로 고칩니다. |
 | `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
-| Group by에 빨간 경고 | 비슷한 이름의 필드를 골랐거나 `Enter`로 넣었습니다. 목록에서 정확한 이름을 마우스로 누릅니다. |
+| Group by에 빨간 경고나 다른 필드 | `Enter`로 넣으려 했습니다. 남은 글자나 잘못 들어간 항목(×)을 지우고, 목록에서 정확한 이름을 마우스로 누릅니다. |
 | 5절에서 경보가 안 생김 | 로그를 덧붙인 지 6분이 지났으면 다시 덧붙입니다. 규칙 화면의 Last response, Index Patterns(`filebeat-*`), KQL 오타를 봅니다. |
 | 경보 숫자가 59가 아님 | 6분 안에 로그를 여러 번 넣었으면 59의 배수가 나올 수 있습니다. |
 | 수신 앱이 `error while attempting to bind on address`로 안 켜짐 (macOS는 끝에 `address already in use`, Windows는 `10048`) | 8081 포트를 다른 프로그램이 쓰고 있습니다. 이미 켜 둔 수신 앱 터미널이 있는지 찾아 끕니다. |

@@ -69,27 +69,27 @@ POST /knn-lecture-demo/_search
 `index_options`의 `hnsw`는 벡터를 줄이지 않고 그대로 검색에 쓰라는 설정입니다. 적지 않으면 Elasticsearch 8.19는 벡터를 1바이트 정수로 줄인(양자화) 사본으로 검색하므로, 점수가 정확한 값과 조금 달라집니다(개념 C1). 마지막 검색 응답의 `hits.hits` 부분입니다.
 
 ```text
-"hits" : [
+"hits": [
   {
-    "_index" : "knn-lecture-demo",
-    "_id" : "A",
-    "_score" : 1.0,
-    "_source" : {
-      "text" : "문서 A"
+    "_index": "knn-lecture-demo",
+    "_id": "A",
+    "_score": 1,
+    "_source": {
+      "text": "문서 A"
     }
   },
   {
-    "_index" : "knn-lecture-demo",
-    "_id" : "B",
-    "_score" : 0.5,
-    "_source" : {
-      "text" : "문서 B"
+    "_index": "knn-lecture-demo",
+    "_id": "B",
+    "_score": 0.5,
+    "_source": {
+      "text": "문서 B"
     }
   }
 ]
 ```
 
-질문 벡터 `[1, 0, 0]`과 방향이 같은 A가 1위(1.0), 수직인 B가 2위(0.5)입니다. 이제 `query_vector`를 `[0.0, 1.0, 0.0]`으로 바꿔 다시 검색합니다.
+질문 벡터 `[1, 0, 0]`과 방향이 같은 A가 1위(점수 1), 수직인 B가 2위(점수 0.5)입니다. 이제 `query_vector`를 `[0.0, 1.0, 0.0]`으로 바꿔 다시 검색합니다.
 
 ```http Kibana
 POST /knn-lecture-demo/_search
@@ -108,9 +108,9 @@ POST /knn-lecture-demo/_search
 `_index`와 `_source`는 빼고, 문서마다 한 줄로 줄여 옮겼습니다.
 
 ```text
-"hits" : [
-  { "_id" : "B", "_score" : 1.0, … },
-  { "_id" : "A", "_score" : 0.5, … }
+"hits": [
+  { "_id": "B", "_score": 1, … },
+  { "_id": "A", "_score": 0.5, … }
 ]
 ```
 
@@ -120,7 +120,7 @@ POST /knn-lecture-demo/_search
 
 > 📘 개념 [C3. `_score`와 코사인 유사도](concept.md#c3-_score와-코사인-유사도)
 
-수직인 문서의 점수가 0이 아니라 0.5인 이유는 코사인 필드의 `_score`가 `(1 + 코사인 유사도) ÷ 2`이기 때문입니다. 방향이 같으면 코사인 1 → 점수 1.0, 수직이면 코사인 0 → 점수 0.5입니다. `knn-lecture-demo` 인덱스는 17장에서 다시 쓰므로 지우지 않습니다.
+수직인 문서의 점수가 0이 아니라 0.5인 이유는 코사인 필드의 `_score`가 `(1 + 코사인 유사도) ÷ 2`이기 때문입니다. 방향이 같으면 코사인 1 → 점수 1, 수직이면 코사인 0 → 점수 0.5입니다. `knn-lecture-demo` 인덱스는 17장에서 다시 쓰므로 지우지 않습니다.
 
 ## 2. 문단 1,000개를 임베딩해 색인하기
 
@@ -375,33 +375,33 @@ GET /rag-miracl-ko-bge-m3/_mapping
 GET /rag-miracl-ko-bge-m3/_doc/64649%233?_source_excludes=embedding
 ```
 
-`_count`는 `"count" : 1000`입니다. `_mapping` 응답의 앞부분에서 어떤 모델로 무엇을 임베딩했는지 적은 메모(`_meta`)를 확인합니다.
+`_count`는 `"count": 1000`입니다. `_mapping` 응답의 앞부분에서 어떤 모델로 무엇을 임베딩했는지 적은 메모(`_meta`)를 확인합니다.
 
 ```text
 {
-  "rag-miracl-ko-bge-m3" : {
-    "mappings" : {
-      "_meta" : {
-        "embedding_model" : "BAAI/bge-m3",
-        "embedding_input" : "text"
+  "rag-miracl-ko-bge-m3": {
+    "mappings": {
+      "_meta": {
+        "embedding_model": "BAAI/bge-m3",
+        "embedding_input": "text"
       },
 ```
 
-같은 응답 아래쪽에서 `embedding`이 `"type" : "dense_vector"`, `"dims" : 1024`, `"index_options"`의 `"type" : "hnsw"`인지 확인합니다. 문단 한 건의 응답입니다.
+같은 응답 아래쪽에서 `embedding`이 `"type": "dense_vector"`, `"dims": 1024`, `"index_options"`의 `"type": "hnsw"`인지 확인합니다. 문단 한 건의 응답입니다.
 
 ```text
 {
-  "_index" : "rag-miracl-ko-bge-m3",
-  "_id" : "64649#3",
-  "_version" : 1,
-  "_seq_no" : 238,
-  "_primary_term" : 1,
-  "found" : true,
-  "_source" : {
-    "title" : "혼다 미나코",
-    "text" : "1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 산원에서 체중 2.76kg로 태어났다. 출생에 관해서는 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. 이 방송은 전국에서 수신가능했다. 당시 그녀는 도쿄 도 가쓰시카 구 시바마타에 살았지만, 유아였을 무렵 사이타마현 아사카 시로 이사해 이 곳의 아사카 시라유리 유치원생으로 입학한 후, 줄곧 아사카 시에서 생활했다.",
-    "topic" : "문화·스포츠",
-    "article_type" : "인물"
+  "_index": "rag-miracl-ko-bge-m3",
+  "_id": "64649#3",
+  "_version": 1,
+  "_seq_no": 238,
+  "_primary_term": 1,
+  "found": true,
+  "_source": {
+    "title": "혼다 미나코",
+    "text": "1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 산원에서 체중 2.76kg로 태어났다. 출생에 관해서는 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. 이 방송은 전국에서 수신가능했다. 당시 그녀는 도쿄 도 가쓰시카 구 시바마타에 살았지만, 유아였을 무렵 사이타마현 아사카 시로 이사해 이 곳의 아사카 시라유리 유치원생으로 입학한 후, 줄곧 아사카 시에서 생활했다.",
+    "topic": "문화·스포츠",
+    "article_type": "인물"
   }
 }
 ```
@@ -767,10 +767,10 @@ bge-m3-queries.npz  0.2MB
 
 ```text
 [1.0, 1.0, 0.0]  → A 0.8535534, B 0.8535534
-[-1.0, 0.0, 0.0] → B 0.5, A 0.0
+[-1.0, 0.0, 0.0] → B 0.5, A 0
 ```
 
-`[1, 1, 0]`은 A·B와 모두 45°를 이루므로 코사인 유사도가 0.7071로 같고, 점수는 (1 + 0.7071) ÷ 2 = 0.8535534로 동점입니다. 코사인은 방향만 보므로 `[1, 1, 0]`의 길이가 1이 아니어도 됩니다. `[-1, 0, 0]`은 A와 정반대(코사인 -1)라 점수 0.0, B와는 수직이라 0.5입니다. 점수가 가장 낮아도 k개를 채워야 하므로 결과에는 나옵니다. 아주 먼 문서를 빼는 방법은 17장에서 봅니다.
+`[1, 1, 0]`은 A·B와 모두 45°를 이루므로 코사인 유사도가 0.7071로 같고, 점수는 (1 + 0.7071) ÷ 2 = 0.8535534로 동점입니다. 코사인은 방향만 보므로 `[1, 1, 0]`의 길이가 1이 아니어도 됩니다. `[-1, 0, 0]`은 A와 정반대(코사인 -1)라 점수 0, B와는 수직이라 0.5입니다. 점수가 가장 낮아도 k개를 채워야 하므로 결과에는 나옵니다. 아주 먼 문서를 빼는 방법은 17장에서 봅니다.
 
 </details>
 
@@ -778,8 +778,8 @@ bge-m3-queries.npz  0.2MB
 <summary>2번 풀이</summary>
 
 ```text
-"type" : "illegal_argument_exception",
-"reason" : "[num_candidates] cannot be less than [k]"
+"type": "illegal_argument_exception",
+"reason": "[num_candidates] cannot be less than [k]"
 ```
 
 상태 코드 400 오류가 납니다. 샤드마다 후보 `num_candidates`개를 모은 뒤 그중 가까운 `k`개를 고르므로, 후보가 `k`보다 적을 수 없습니다.
