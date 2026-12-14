@@ -90,7 +90,7 @@ event.dataset: "nginx.access" and source.ip: 198.51.100.23 and http.response.sta
 3. 첫 줄 왼쪽의 ↗(**Toggle dialog with details**)을 눌러 오른쪽에 **Document** 창을 엽니다.
 4. 창의 **Search field names or values** 칸에 `event.`을 적어 `event`로 시작하는 필드만 봅니다.
 
-![Discover의 Document 창 — 원본(event.original)과 정규화된 필드, 세 가지 시각](images/discover-event-fields.png)
+![Discover의 Document 창 — 원본(event.original)과 정규화된 필드, 세 가지 시각 (시간 범위를 2시간으로 넓혀 찍은 화면)](images/discover-event-fields.png)
 
 `event.original`에 Nginx가 남긴 한 줄이 그대로 남아 있고, 나머지 필드는 ingest pipeline이 그 줄에서 꺼내거나 덧붙인 것입니다. 원본과 필드를 나란히 놓으면 다음과 같습니다.
 
@@ -111,7 +111,7 @@ Nginx 문서에는 **누가**(`user.name`)가 없습니다. 같은 요청을 기
 event.dataset: "spring.application" and source.ip: 198.51.100.23 and event.action: "login_failed"
 ```
 
-Spring 문서에는 `user.name: admin`, `event.category: authentication`, `message: Invalid credentials`(왜)가 있습니다. 앱이 처음부터 ECS 이름으로 기록했으므로 변환 없이 그대로 필드가 되었습니다. 9장의 탐지 규칙이 Spring 로그를 쓰는 이유입니다.
+Spring 문서에는 `user.name: admin`, `event.category: authentication`, `message: Invalid credentials`(왜)가 있습니다. 앱이 처음부터 ECS 이름으로 기록해 그대로 필드가 되었습니다. 9장의 탐지 규칙이 Spring 로그를 쓰는 이유입니다.
 
 ## 4. 변환 규칙 들여다보고 시험하기
 
@@ -449,7 +449,7 @@ GET filebeat-*/_search
 
 **(198.51.100.23, admin) 쌍이 59번** 실패했습니다. 9장 규칙이 지금 실행되면 이 쌍에 대해 경보 하나를 만들 것이라고 예상할 수 있습니다. `buckets`가 비어 있으면 로그를 넣은 지 6분이 지난 것이니 2절의 명령을 다시 실행합니다. 6분 안에 두 번 넣었다면 118처럼 두 배로 나옵니다.
 
-탐지 규칙을 만들기 전에 이렇게 **예상 결과를 먼저 계산해 두면**, 규칙이 경보를 만들지 않을 때 「데이터 문제인지 규칙 설정 문제인지」를 바로 가를 수 있습니다. 경보가 나더라도 59번의 실패가 정말 공격인지는 같은 IP의 이후 행동(3절의 관리자 화면 접근, 고객 데이터 내려받기)까지 보고 판단합니다.
+탐지 규칙을 만들기 전에 이렇게 **예상 결과를 먼저 계산해 두면**, 규칙이 경보를 만들지 않을 때 「데이터 문제인지 규칙 설정 문제인지」를 바로 가를 수 있습니다. 경보가 나더라도 59번의 실패가 정말 공격인지는 같은 IP의 이후 행동(로그인 성공 뒤의 고객 데이터 내려받기, 7장 직접 해보기 2번)까지 보고 판단합니다.
 
 ## 9. 구성 점검표 만들기
 
@@ -506,7 +506,7 @@ GET filebeat-*/_search
 경로 스캔 IP `203.0.113.45` 하나가 50건입니다(6분 안에 로그를 두 번 넣었다면 두 배인 100건). 일반 요청에는 404가 없으므로 다른 IP는 나오지 않습니다. 9장 「직접 해보기」에서 이 조건으로 규칙을 만들어 봅니다.
 
 2. `url.path: "/api/customers/export" and event.dataset: "spring.application"`으로 찾으면 `event.action: customer_export`(내려받기 이벤트), `event.outcome: success`(결과), `http.response.body.bytes: 25000000`(크기), `user.name: admin`(누가)이 있습니다. **어떤 고객 데이터를 몇 건** 가져갔는지(대상·건수)는 없습니다. 앱만 아는 값이므로 앱이 기록하도록 개발팀과 정해야 합니다.
-3. 수집은 Grafana Alloy, 로그 저장은 Loki, 조회는 Grafana(Explore·LogQL), 탐지·경보는 Grafana Alerting과 Webhook 연락처가 맡습니다. 필드 이름의 기준으로는 OpenTelemetry Semantic Conventions를 쓸 수 있고, 계정·IP처럼 값이 많은 항목은 Loki 라벨이 아닌 본문이나 structured metadata에 둡니다. Microsoft Sentinel의 공통 규격은 ASIM입니다.
+3. 수집은 Grafana Alloy, 로그 저장은 Loki, 조회는 Grafana(Explore·LogQL), 탐지·경보는 Grafana Alerting과 Webhook 연락처가 맡습니다. 필드 이름은 OpenTelemetry Semantic Conventions를 따를 수 있고, 계정·IP처럼 값이 많은 항목은 Loki 라벨 대신 본문이나 structured metadata에 둡니다. Sentinel의 공통 규격은 ASIM입니다.
 
 </details>
 

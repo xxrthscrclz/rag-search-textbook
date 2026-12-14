@@ -119,6 +119,10 @@ from elasticsearch import AuthenticationException, Elasticsearch, NotFoundError
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
 INDEX = "rag-miracl-ko-bge-m3-title-body"   # 16장 인덱스 하나에 Nori 텍스트와 벡터가 함께 있다
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
 TOP_K = 10           # 각 검색에서 가져올 개수, RRF 결과에서 보여 줄 개수
@@ -176,7 +180,8 @@ def embed_question(question, precomputed):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer("BAAI/bge-m3").encode(question, normalize_embeddings=True).tolist()
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
+    return model.encode(question, normalize_embeddings=True).tolist()
 
 
 def search_knn(es, question_vector, similarity, filters):
@@ -210,7 +215,7 @@ def rerank(question, hits):
     from sentence_transformers import CrossEncoder
 
     # activation_fn을 Identity로 두면 sigmoid를 씌우기 전의 원점수를 돌려준다
-    reranker = CrossEncoder("BAAI/bge-reranker-v2-m3", activation_fn=torch.nn.Identity())
+    reranker = CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION, activation_fn=torch.nn.Identity())
     pairs = [(question, f"{hit['_source']['title']}\n{hit['_source']['text']}") for hit in hits]
     scores = reranker.predict(pairs)
     return sorted(zip(hits, scores), key=lambda pair: pair[1], reverse=True)
@@ -469,7 +474,7 @@ uv run labs/17_rrf_rerank/rrf.py --question "프랑스어는 로망스어군에 
 uv run labs/17_rrf_rerank/rrf.py --question "스칸디나비아에서는 동성결혼이 합법적인가?"
 ```
 
-결과를 모은 아래 표를 보면 RRF 순위는 대개 두 순위 사이에 놓입니다. 한쪽에서 놓친 문단을 다른 쪽이 건져 올리지만(전쟁 질문: BM25 10위 밖 → RRF 6위), 한쪽 1위라고 늘 1위로 남지는 않습니다(왈롱어: BM25 1위 → RRF 3위). 반대로 두 목록 모두에서 꽤 높으면 두 순위보다 높은 1위가 되기도 합니다(일본의 성: 2위 · 4위 → 1위). 순위는 원본 강의 자료의 표와 모두 같습니다.
+결과를 모은 아래 표를 보면 RRF 순위는 대개 두 순위 사이에 놓입니다. 한쪽에서 놓친 문단을 다른 쪽이 건져 올리지만(전쟁 질문: BM25 10위 밖 → RRF 6위), 한쪽 1위라고 늘 1위로 남지는 않습니다(왈롱어: BM25 1위 → RRF 3위). 반대로 두 목록 모두에서 꽤 높으면 두 순위보다 높은 1위가 되기도 합니다(일본의 성: 2위 · 4위 → 1위).
 
 | 질문 | 비교 문단 | BM25 | kNN | RRF |
 | --- | --- | ---: | ---: | ---: |
@@ -514,7 +519,7 @@ kNN 가중치를 0.8로 올리면 근거 문단이 1위가 되지만, 0.75로 �
 
 > 📘 개념 [C6. Elasticsearch 내장 RRF와 라이선스](concept.md#c6-elasticsearch-내장-rrf와-라이선스)
 
-이 절은 **체험판(Trial) 라이선스가 켜져 있을 때만** 끝까지 됩니다(9장 C6). 지금 라이선스는 Kibana에서 `GET _license`의 `license.type`으로 확인합니다. Basic이면 오류 메시지만 확인하고 넘어갑니다.
+이 절은 **체험판(Trial) 라이선스가 켜져 있을 때만** 끝까지 됩니다(9장 C6). 지금 라이선스는 Kibana에서 `GET _license`로 확인합니다. Basic이거나 Trial이 끝났으면(`expired`) 오류 메시지만 확인하고 넘어갑니다.
 
 ```python file=labs/17_rrf_rerank/es_rrf.py
 """17장 실습(선택): Elasticsearch에 내장된 RRF(retriever.rrf)로 BM25와 kNN을 합친다.
@@ -539,6 +544,8 @@ from elasticsearch import AuthenticationException, AuthorizationException, Elast
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 INDEX = "rag-miracl-ko-bge-m3-title-body"
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
 
@@ -577,7 +584,8 @@ def embed_question(question, precomputed):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer("BAAI/bge-m3").encode(question, normalize_embeddings=True).tolist()
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
+    return model.encode(question, normalize_embeddings=True).tolist()
 
 
 def main():
@@ -677,6 +685,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 import torch
 from sentence_transformers import CrossEncoder
 
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
+
 
 def sigmoid(score):
     """원점수(-∞~∞)를 0~1 사이 값으로 바꾼다. 원점수가 클수록 1에 가깝다."""
@@ -692,7 +703,7 @@ documents = [
 
 # CrossEncoder는 기본으로 sigmoid를 씌운 0~1 값을 돌려준다.
 # activation_fn=Identity()는 아무것도 씌우지 않게 해서 모델의 원점수를 그대로 받는다.
-reranker = CrossEncoder("BAAI/bge-reranker-v2-m3", activation_fn=torch.nn.Identity())
+reranker = CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION, activation_fn=torch.nn.Identity())
 
 pairs = [(query, document) for document in documents]   # (질문, 문장) 쌍을 함께 넣는다
 scores = reranker.predict(pairs)
@@ -799,6 +810,8 @@ from elasticsearch import AuthenticationException, Elasticsearch, NotFoundError
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
 INDEX = "rag-miracl-ko-bge-m3-title-body"
 TOP_K = 10
 RANK_CONSTANT = 60
@@ -835,7 +848,8 @@ def load_reranker():
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import CrossEncoder
 
-    return CrossEncoder("BAAI/bge-reranker-v2-m3")   # 순서만 보므로 기본값(sigmoid) 그대로 쓴다
+    # 순서만 보므로 기본값(sigmoid) 그대로 쓴다
+    return CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION)
 
 
 def rank_lists(es, reranker, question, question_vector):
@@ -978,7 +992,7 @@ Recall@10  MRR@10  nDCG@10  놓친 질문  검색 방식
 <details>
 <summary>1번 풀이</summary>
 
-A의 점수는 `w/61`, C의 점수는 `w/63 + 1/61`입니다. `w/61 > w/63 + 1/61`을 풀면 `w × (1/61 − 1/63) > 1/61`, 즉 `w > 31.5`입니다. B와도 비교하면(`w/61 > w/62 + 1/63`) `w > 60.0…`이 되어야 하므로, BM25 가중치를 약 60배 이상 주어야 A가 1위가 됩니다. 한 목록에만 있는 문단은 가중치를 아주 크게 주지 않는 한 두 목록에 모두 있는 문단을 이기기 어렵습니다.
+A의 점수는 `w/61`, C의 점수는 `w/63 + 1/61`입니다. `w/61 > w/63 + 1/61`을 풀면 `w × (1/61 − 1/63) > 1/61`, 즉 `w > 31.5`입니다. B와도 비교하면(`w/61 > w/62 + 1/63`) `w > 60.0…`이 되어야 하므로, BM25 가중치를 약 60배 이상 주어야 A가 1위가 됩니다. 한 목록에만 있는 문단은 가중치가 아주 크지 않으면 두 목록에 다 있는 문단을 이기기 힘듭니다.
 
 </details>
 
@@ -1001,14 +1015,20 @@ Recall@10  MRR@10  nDCG@10  놓친 질문  검색 방식
    1.0000  1.0000   1.0000          0  RRF+리랭킹
 ```
 
-BM25는 관련 문단을 상위 10개에 넣지 못해 RR이 0입니다. kNN은 1위(RR 1), RRF는 kNN 몫만 받아 6위(RR 1/6 ≈ 0.1667), 리랭킹은 그 문단을 다시 1위로 올렸습니다(RR 1).
+BM25는 관련 문단을 상위 10개에 넣지 못해 RR이 0입니다.
+
+kNN은 1위(RR 1), RRF는 kNN 몫만 받아 6위(RR 1/6 ≈ 0.1667), 리랭킹은 그 문단을 다시 1위로 올렸습니다(RR 1).
 
 </details>
 
 <details>
 <summary>3번 풀이</summary>
 
-kNN 가중치를 키우면 RRF 순위가 kNN 순위에 가까워져 지표도 kNN 쪽(Recall 0.9659, MRR 0.8232)으로 다가갈 것으로 예상할 수 있습니다. 다만 개념 C4처럼 질문마다 효과가 다르므로, 실제로 고쳐 질문 50개 평균을 확인해야 합니다. 이렇게 평가로 정한 가중치도 이 50개 질문에 맞춘 값이라, 새 질문으로 다시 확인하는 습관이 필요합니다.
+kNN 가중치를 키우면 RRF 순위가 kNN 순위에 가까워져 지표도 kNN 쪽(Recall 0.9659, MRR 0.8232)으로 다가갈 것으로 예상할 수 있습니다.
+
+다만 개념 C4처럼 질문마다 효과가 다르므로, 실제로 고쳐 질문 50개 평균을 확인해야 합니다.
+
+이렇게 평가로 정한 가중치도 이 50개 질문에 맞춘 값이라, 새 질문으로 다시 확인하는 습관이 필요합니다.
 
 </details>
 
@@ -1044,7 +1064,7 @@ kNN 가중치를 키우면 RRF 순위가 kNN 순위에 가까워져 지표도 kN
 | `가중치는 0 이상의 수여야 하고…` | 두 가중치를 모두 0으로 주었거나 음수를 주었습니다. |
 | `zsh: no matches found: …?` 또는 `error: unrecognized arguments` | `--question` 뒤의 질문을 큰따옴표로 감싸지 않았습니다. 교재의 명령처럼 질문 전체를 큰따옴표(`"…"`)로 감쌉니다(16장 「문제가 생겼을 때」). |
 | `--topic`을 주었더니 `BM25 (0개)`, `kNN (0개)` | 분류 값이 색인된 값과 다릅니다. 가운뎃점 `·`을 `ㆍ`(한글 자모)나 `.`으로 치지 않았는지 봅니다. 교재에서 복사해 붙여 넣고, 쓸 수 있는 값은 16장 3절의 집계로 확인합니다. |
-| `--rerank`나 `compare_methods.py`에서 메모리 부족(Apple Silicon 맥은 `MPS backend out of memory`), 매우 느림 | `rrf.py --rerank`는 bge-m3로 질문 벡터를 만든 뒤 리랭커를 불러오며, 이 교재를 검증한 맥에서 GPU로 최대 약 4.5GB, CPU로 약 2.6GB를 썼습니다. `--precomputed`를 붙이면 bge-m3를 띄우지 않아 메모리와 시간이 조금 줄어듭니다. `compare_methods.py`는 처음부터 리랭커 하나만 올립니다. 어느 쪽이든 다른 프로그램을 닫고 다시 실행합니다. |
+| `--rerank`나 `compare_methods.py`에서 메모리 부족(Apple Silicon 맥은 `MPS backend out of memory`), 매우 느림 | `rrf.py --rerank`는 bge-m3로 질문 벡터를 만든 뒤 리랭커를 불러오며, Apple M4 맥에서 GPU로 최대 약 4.5GB, CPU로 약 2.6GB를 썼습니다. `--precomputed`를 붙이면 bge-m3를 띄우지 않아 메모리와 시간이 조금 줄어듭니다. `compare_methods.py`는 처음부터 리랭커 하나만 올립니다. 어느 쪽이든 다른 프로그램을 닫고 다시 실행합니다. |
 | 리랭커를 처음 실행할 때 `model.safetensors`(약 2.3GB)를 내려받는다 | 정상입니다. 이 리랭커는 처음부터 safetensors 형식으로 올라와 있어 이 파일이 모델 본체입니다. 처음 한 번만 받습니다. `DISABLE_SAFETENSORS_CONVERSION` 줄은 `.bin`만 있는 bge-m3 때문에 둡니다(15장 C5). |
 | `ModuleNotFoundError: No module named 'torch'` 또는 `'sentence_transformers'` (`--rerank`, `rerank.py`, `compare_methods.py`) | 모델 패키지가 없습니다. `uv sync --all-extras`를 실행합니다. 모델을 돌릴 수 없는 컴퓨터는 리랭킹 실습을 출력 예시로 읽고, `compare_methods.py --no-rerank`로 세 방식만 비교합니다(15장 1절). |
 | Kibana에서 `knn_topic_filter.http`가 `failed to parse` | 파일 일부만 붙여 넣었습니다. 파일 **전체**(숫자 1,024개 포함)를 붙여 넣습니다. |

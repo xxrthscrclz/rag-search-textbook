@@ -21,6 +21,8 @@ from elasticsearch import AuthenticationException, Elasticsearch, NotFoundError
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
 INDEX = "rag-miracl-ko-bge-m3"                    # 본문만 임베딩한 인덱스 (2절)
 TITLE_INDEX = "rag-miracl-ko-bge-m3-title-body"   # 제목+본문으로 임베딩한 인덱스 (6절, --title)
@@ -60,7 +62,7 @@ def embed_question(question, precomputed):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer("BAAI/bge-m3")
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
     return model.encode(question, normalize_embeddings=True).tolist()
 
 

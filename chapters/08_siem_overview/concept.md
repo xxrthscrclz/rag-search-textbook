@@ -198,7 +198,7 @@ SIEM은 **탐지와 조사**, SOAR는 **대응 절차의 연결과 자동화**�
 
 - 로그만 보면 LGTM의 기본 흐름은 **Alloy → Loki → Grafana**입니다.
 - **Prometheus**는 로그가 아니라 CPU 사용률·요청 수 같은 **숫자(메트릭)**를 모아 저장합니다. 중앙에 모아 오래 보관하려면 Mimir로 보냅니다.
-- **Loki 라벨**은 서비스·환경처럼 값의 종류가 적은 항목에만 붙입니다. 계정·IP처럼 값이 끝없이 늘어나는 항목은 본문이나 추가 정보(structured metadata)에 둡니다([Loki 라벨](https://grafana.com/docs/loki/latest/get-started/labels/)).
+- **Loki 라벨**은 서비스·환경처럼 값의 종류가 적은 항목에만 붙이고, 계정·IP처럼 값이 끝없이 늘어나는 항목은 본문이나 추가 정보(structured metadata)에 둡니다([Loki 라벨](https://grafana.com/docs/loki/latest/get-started/labels/)).
 - **Elastic Security**는 보안 전용 탐지·조사·사건 관리 기능이 있는 SIEM입니다. LGTM은 관측(로그·메트릭·트레이스)을 위한 도구 묶음이라, 보안 전용 기능이 필요하면 다른 SIEM이나 업무 앱과 연결합니다.
 
 제품 이름을 바꿔도 각 역할과 연결이 설명된다면 구조를 제대로 이해한 것입니다.

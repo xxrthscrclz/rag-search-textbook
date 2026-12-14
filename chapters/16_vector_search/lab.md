@@ -165,6 +165,7 @@ from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
 MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 
 # 색인 방식: 이름 → (인덱스 이름, 미리 계산한 벡터 파일, 임베딩에 넣을 글을 만드는 함수)
 VARIANTS = {
@@ -231,7 +232,7 @@ def compute_vectors(texts):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer(MODEL_NAME)
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
     print(f"계산 장치: {model.device} · 문단 {len(texts):,}개를 임베딩합니다")
     start = time.perf_counter()
     vectors = model.encode(texts, batch_size=16, normalize_embeddings=True, show_progress_bar=True)
@@ -347,7 +348,7 @@ Batches: 100%|██████████| 63/63 [01:09<00:00,  1.10s/it]
 
 ### 나) 미리 계산한 벡터로 색인하기
 
-교재 저장소의 `data/miracl-ko-small/embeddings/`에는 같은 모델로 미리 계산한 벡터 파일이 들어 있습니다(개념 C5). `--precomputed`를 붙이면 모델 없이 파일을 읽어 색인하므로 몇 초면 끝납니다. 가)를 먼저 했다면 `기존 인덱스를 지웠습니다: rag-miracl-ko-bge-m3` 줄이 더 나옵니다.
+교재 저장소의 `data/miracl-ko-small/embeddings/` 폴더에는 같은 모델로 미리 계산한 벡터 파일이 들어 있습니다(개념 C5). `--precomputed`를 붙이면 모델 없이 파일을 읽어 색인하므로 몇 초면 끝납니다. 가)를 먼저 했다면 `기존 인덱스를 지웠습니다: rag-miracl-ko-bge-m3` 줄이 더 나옵니다.
 
 ```bat
 uv run labs/16_vector_search/index_bge_m3.py --precomputed
@@ -387,7 +388,7 @@ GET /rag-miracl-ko-bge-m3/_doc/64649%233?_source_excludes=embedding
       },
 ```
 
-같은 응답 아래쪽에서 `embedding`이 `"type": "dense_vector"`, `"dims": 1024`, `"index_options"`의 `"type": "hnsw"`인지 확인합니다. 문단 한 건의 응답입니다.
+같은 응답 아래쪽에서 `embedding`이 `"type": "dense_vector"`, `"dims": 1024`, `"index_options"`의 `"type": "hnsw"`인지 확인합니다. 문단 한 건의 응답입니다(본문은 앞부분만 옮김).
 
 ```text
 {
@@ -399,7 +400,7 @@ GET /rag-miracl-ko-bge-m3/_doc/64649%233?_source_excludes=embedding
   "found": true,
   "_source": {
     "title": "혼다 미나코",
-    "text": "1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 산원에서 체중 2.76kg로 태어났다. 출생에 관해서는 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. 이 방송은 전국에서 수신가능했다. 당시 그녀는 도쿄 도 가쓰시카 구 시바마타에 살았지만, 유아였을 무렵 사이타마현 아사카 시로 이사해 이 곳의 아사카 시라유리 유치원생으로 입학한 후, 줄곧 아사카 시에서 생활했다.",
+    "text": "1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정 …",
     "topic": "문화·스포츠",
     "article_type": "인물"
   }
@@ -458,6 +459,8 @@ from elasticsearch import AuthenticationException, Elasticsearch, NotFoundError
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
 INDEX = "rag-miracl-ko-bge-m3"                    # 본문만 임베딩한 인덱스 (2절)
 TITLE_INDEX = "rag-miracl-ko-bge-m3-title-body"   # 제목+본문으로 임베딩한 인덱스 (6절, --title)
@@ -497,7 +500,7 @@ def embed_question(question, precomputed):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer("BAAI/bge-m3")
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
     return model.encode(question, normalize_embeddings=True).tolist()
 
 
@@ -540,7 +543,7 @@ if __name__ == "__main__":
     main()
 ```
 
-기본 질문은 **「혼다 미나코의 출생 병원은 어디인가요?」**입니다.
+기본 질문은 **「혼다 미나코의 출생 병원은 어디인가요?」**입니다. 출력의 문단 본문은 앞부분만 옮깁니다.
 
 ```bat
 uv run labs/16_vector_search/vector_search.py
@@ -551,15 +554,17 @@ uv run labs/16_vector_search/vector_search.py
 인덱스: rag-miracl-ko-bge-m3
 
 1위 64649#0 혼다 미나코 · 점수 0.784487 (코사인 0.5690)
-   혼다 미나코.(, 본명: 구도 미나코(), 1967년 7월 31일 ~ 2005년 11월 6일)는 일본의 가수이다. 그녀는 영국의 음악 그룹, 퀸의 브라이언 메이(Brian May)이나 게리 무어(Gary Moore) 등 다른 나라 뮤지션과 함께 일을 했던 적이 있다. 급성 골수성 백혈병으로 사망했다.
+   혼다 미나코.(, 본명: 구도 미나코(), 1967년 7월 31일 ~ 2005년 11월 6일)는 일본의 …
 2위 64649#3 혼다 미나코 · 점수 0.748337 (코사인 0.4967)
-   1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 산원에서 체중 2.76kg로 태어났다. 출생에 관해서는 라디오에서 방송된 그날 태어난 신생아를 소개하는 코너에서였다. 이 방송은 전국에서 수신가능했다. 당시 그녀는 도쿄 도 가쓰시카 구 시바마타에 살았지만, 유아였을 무렵 사이타마현 아사카 시로 이사해 이 곳의 아사카 시라유리 유치원생으로 입학한 후, 줄곧 아사카 시에서 생활했다.
+   1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의
+   나리마스 산원에서 체중 2.76kg로 태어났다. …
 3위 193997#2 미나모토노 요리이에 · 점수 0.732568 (코사인 0.4651)
-   1182년(주에이 원년) 음력 8월 12일, 미나모토노 요리이에는 가마쿠라 히키가타니에 살던 고케닌 히키 요시카즈(比企能員)의 저택에서 태어났다. 아명은 반슈(萬壽). 어머니는 그 유명한 호조 마사코로 아버지 요리토모가 다이라노 기요모리에 의해 이즈에 유배됐던 시절 결혼해 둘 사이에는 이미 장녀 오오히메(大姬)가 있었다. 그가 태어날 당시 아비 요리토모의 나이는 36세였고 다이라 씨들을 몰아내고 가마쿠라에 개선한지 3년 만에 어렵게 얻은 첫 아들로, 태어나면서부터 주위의 축복을 한몸에 받았다.
+   1182년(주에이 원년) 음력 8월 12일, 미나모토노 요리이에는 가마쿠라 히키가타니에 살던
+   고케닌 히키 요시카즈(比企能員)의 저택에서 태어났다. …
 4위 64649#28 혼다 미나코 · 점수 0.731186 (코사인 0.4624)
-   혼다는 여성만으로 구성된 록밴드를 구상해 도쿄와 오사카 등지에서 오디션을 보았고, 1988년 1월“MINAKO with WILD CATS”를 결성했다. 그녀와 이 같은 시도를 하게된 배경에는 아이돌이라는 이미지에서 벗어나려는 욕구와 해외 록스타와의 공연 및 국내의 밴드품의 영향이 컸다.
+   혼다는 여성만으로 구성된 록밴드를 구상해 도쿄와 오사카 등지에서 오디션을 보았고, …
 5위 64649#5 혼다 미나코 · 점수 0.729270 (코사인 0.4585)
-   1983년 4월 도쿄 도 기타 구의 도쿄 세이토쿠 대학 부속 고등학교에 입학한다. 동년 7월 하라주쿠를 배외하다가, 쇼조타이(少女隊/소녀대)의 멤버를 탐색하고 있던 본도 기획의 스텝에 스카우트 되어 연예계에 입문한다. 사장이었던 다카스기 게이지는 본도 기획이 도산한 후에도 혼다 미나코의 성공에 힘입어 재기에 성공한다.
+   1983년 4월 도쿄 도 기타 구의 도쿄 세이토쿠 대학 부속 고등학교에 입학한다. …
 ```
 
 - 다섯 문단 중 네 개가 혼다 미나코 문서의 문단입니다. 3위 `193997#2`는 다른 인물(미나모토노 요리이에)이 「태어났다」는 문단인데, 질문의 「출생」과 뜻이 가까워 올라왔습니다. 낱말이 아니라 뜻으로 찾기 때문에 생기는 결과입니다.
@@ -619,7 +624,7 @@ uv run labs/16_vector_search/index_bge_m3.py --title
   rag-miracl-ko-bge-m3-title-body의 문서 수: 1,000건
 ```
 
-같은 세 질문을 새 인덱스에서 다시 검색합니다. `vector_search.py`도 `index_bge_m3.py`처럼 `--title`을 붙이면 `rag-miracl-ko-bge-m3-title-body`를 검색합니다. 모델을 설치하지 못했다면 4절처럼 `--precomputed`도 붙입니다.
+같은 세 질문을 새 인덱스에서 다시 검색합니다. `vector_search.py`도 `index_bge_m3.py`와 마찬가지로 `--title`을 붙이면 `rag-miracl-ko-bge-m3-title-body`를 검색합니다. 모델을 설치하지 못했다면 4절처럼 `--precomputed`도 붙입니다.
 
 ```bat
 uv run labs/16_vector_search/vector_search.py --title --question "수원지로부터 필요한 수량을 취입하는 과정은 무엇인가요?"
@@ -634,15 +639,15 @@ uv run labs/16_vector_search/vector_search.py --title --question "인간의 몸�
 인덱스: rag-miracl-ko-bge-m3-title-body
 
 1위 64649#3 혼다 미나코 · 점수 0.845293 (코사인 0.6906)
-   1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 나리마스 …
+   1967년 7월 31일 오전 11시 17분 도쿄도 이타바시 구 가미아카쓰카 정(현 나리마스)의 …
 2위 64649#0 혼다 미나코 · 점수 0.789499 (코사인 0.5790)
    혼다 미나코.(, 본명: 구도 미나코(), 1967년 7월 31일 ~ 2005년 11월 6일)는 일본의 …
 3위 64649#19 혼다 미나코 · 점수 0.788269 (코사인 0.5765)
-   2004년 말 무렵부터 감기와 비슷한 증상이 좀처럼 낫지 않아 2005년 1월 병원에서 정밀 검사 결과 …
+   2004년 말 무렵부터 감기와 비슷한 증상이 좀처럼 낫지 않아 2005년 1월 병원에서 …
 4위 64649#5 혼다 미나코 · 점수 0.782152 (코사인 0.5643)
-   1983년 4월 도쿄 도 기타 구의 도쿄 세이토쿠 대학 부속 고등학교에 입학한다. 동년 7월 하라주쿠를 …
+   1983년 4월 도쿄 도 기타 구의 도쿄 세이토쿠 대학 부속 고등학교에 입학한다. …
 5위 64649#7 혼다 미나코 · 점수 0.755278 (코사인 0.5106)
-   1985년 4월 20일 도시바 EMI부터《살의의 방카스》란 싱글로 데뷔한다. 캐치프레이즈는“미나코, 당 …
+   1985년 4월 20일 도시바 EMI부터《살의의 방카스》란 싱글로 데뷔한다. …
 ```
 
 | 질문 | 본문 색인 1위 | 점수 | 제목+본문 색인 1위 | 점수 | 답이 있는가 |
@@ -655,7 +660,7 @@ uv run labs/16_vector_search/vector_search.py --title --question "인간의 몸�
 - 나머지 두 질문은 1위가 그대로입니다. 수원지 질문은 점수가 조금 내려갔습니다. 본문이 질문과 거의 같은 문장(「수원지로부터 필요한 수량을 취입하는 과정」)이라, 제목 「상수도」를 더하면 벡터가 오히려 그 문장에서 조금 멀어진 것으로 볼 수 있습니다. 점수만 보지 말고 **답이 있는 문단의 순위**를 봅니다.
 
 > [!NOTE]
-> 원본 강의 자료의 표(학교 서버로 실행)와 비교하면 1위 문단은 모두 같고, 점수는 0.002 안팎으로 다릅니다(예: 0.878864 대 0.880413). 원본 강의 자료의 인덱스는 기본값(양자화, 개념 C1)으로 만들었고, 임베딩을 계산한 서버도 달랐습니다. 원본 강의 자료의 검색 코드는 `k=6`, `size=5`였는데, 이 교재는 표의 설명대로 `k=5`, `size=5`로 맞췄습니다.
+> 원본 강의 자료의 표(학교 서버로 실행)와는 점수가 0.002 안팎으로 다릅니다(예: 0.878864 대 0.880413). 임베딩을 계산한 환경과 인덱스 설정(개념 C1의 양자화)이 달라서이며, 1위 문단은 모두 같습니다.
 
 ## 7. (참고) 미리 계산한 벡터 파일 만들기
 
@@ -690,6 +695,7 @@ from sentence_transformers import SentenceTransformer
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
 OUT = DATA / "embeddings"
 MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 
 
 def read_jsonl(path):
@@ -706,7 +712,7 @@ def encode(model, texts):
 
 passages = read_jsonl(DATA / "corpus.jsonl")
 queries = read_jsonl(DATA / "queries.jsonl")
-model = SentenceTransformer(MODEL_NAME)
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 OUT.mkdir(exist_ok=True)
 
 # 문단 벡터 두 가지. ids의 순서가 vectors의 행 순서다 (corpus.jsonl 순서 그대로)
@@ -802,7 +808,9 @@ uv run labs/16_vector_search/vector_search.py --title --question "이슬람의 �
 3위 9224#2 이슬람교 · 점수 0.802442 (코사인 0.6049)
 4위 167513#0 바위의 돔 · 점수 0.801783 (코사인 0.6036)
 5위 12766#36 이스라엘 · 점수 0.800642 (코사인 0.6013)
+```
 
+```text
 질문: 이슬람의 성지는 어디인가요?
 인덱스: rag-miracl-ko-bge-m3-title-body
 1위 9859#1 무함마드 · 점수 0.832524 (코사인 0.6650)
@@ -846,7 +854,7 @@ uv run labs/16_vector_search/vector_search.py --title --question "이슬람의 �
 | 임베딩이 몇 분이 지나도 끝나지 않는다 | CPU만 쓰는 컴퓨터는 오래 걸립니다. 문단 1,000개를 임베딩하는 동안 메모리도 많이 쓰므로(15장 C5) 다른 프로그램을 닫습니다. `Batches` 진행 막대가 움직이면 기다리고, 급하면 `Ctrl`+`C`로 멈춘 뒤 `--precomputed`로 색인합니다. |
 | Apple Silicon 맥에서 `RuntimeError: MPS backend out of memory`로 멈춘다 | GPU(`mps`)가 쓸 수 있는 메모리 한도를 넘었습니다. 문단 1,000개를 GPU로 임베딩하면 약 6.5GB까지 씁니다(15장 C5). 브라우저 등 다른 프로그램을 닫고 다시 실행합니다. 그래도 같으면 `--precomputed`로 색인합니다. 오류 끝의 `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0` 안내는 따르지 않습니다. 메모리 한도를 없애 컴퓨터 전체가 멈출 수 있기 때문입니다. |
 | `인덱스 rag-miracl-ko-bge-m3가 없습니다.` 또는 `인덱스 rag-miracl-ko-bge-m3-title-body가 없습니다.` | 앞의 것은 2절 색인을 먼저 합니다. 뒤의 것(`--title`로 검색할 때)은 6절처럼 `index_bge_m3.py --title`로 색인합니다. |
-| `…의 문단 순서가 corpus.jsonl과 다릅니다.` | 데이터 파일과 벡터 파일이 서로 다른 판입니다. 저장소를 최신으로 받거나, `--precomputed` 없이 직접 계산합니다. |
+| `…의 문단 순서가 corpus.jsonl과 다릅니다.` | 데이터 파일과 벡터 파일이 서로 다른 판입니다. 저장소를 최신으로 다시 받거나, `--precomputed` 없이 직접 계산합니다. |
 | `zsh: no matches found: …?` 또는 `error: unrecognized arguments` | `--question` 뒤의 질문을 큰따옴표로 감싸지 않았습니다. 따옴표가 없으면 띄어쓰기마다 다른 인자로 나뉘고, macOS 터미널(zsh)은 `?`가 든 낱말을 파일 이름 패턴으로 읽습니다. 교재의 명령처럼 질문 전체를 큰따옴표(`"…"`)로 감쌉니다. |
 | `미리 계산한 벡터는 queries.jsonl의 질문 50개에만 있습니다.` | 직접 지은 질문은 모델로 임베딩해야 합니다. `--precomputed`를 빼고 실행합니다. 모델을 돌릴 수 없는 컴퓨터는 평가 질문 50개 안에서 고릅니다. |
 | `has a different number of dimensions` | 매핑의 `dims`와 넣은 벡터의 길이가 다릅니다. bge-m3는 1,024입니다. |

@@ -24,6 +24,7 @@ from sentence_transformers import SentenceTransformer
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
 OUT = DATA / "embeddings"
 MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 
 
 def read_jsonl(path):
@@ -40,7 +41,7 @@ def encode(model, texts):
 
 passages = read_jsonl(DATA / "corpus.jsonl")
 queries = read_jsonl(DATA / "queries.jsonl")
-model = SentenceTransformer(MODEL_NAME)
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 OUT.mkdir(exist_ok=True)
 
 # 문단 벡터 두 가지. ids의 순서가 vectors의 행 순서다 (corpus.jsonl 순서 그대로)

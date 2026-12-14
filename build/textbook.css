@@ -72,6 +72,8 @@ li > p { margin: 2px 0; }
 ul > li::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--c); margin: 0 7px 0 -12px; vertical-align: .17em; }
 ul ul > li::before { background: #fff; border: 1.4px solid var(--c); }
 ol > li::marker { color: var(--c-ink); font-weight: 800; }
+/* 두 자리 번호(10. 이상)는 왼쪽 여백이 모자라 앞 숫자가 잘리므로 여백을 넓힌다 */
+ol:has(> li:nth-child(10)), ol:is([start="10"], [start="11"], [start="12"], [start="13"], [start="14"], [start="15"], [start="16"], [start="17"], [start="18"], [start="19"]) { padding-left: 26px; }
 li.task { list-style: none; }
 li.task::before { display: none; }
 li.task .box { display: inline-block; width: 11px; height: 11px; border: 1.6px solid var(--c); border-radius: 3px; margin: 0 8px 0 -17px; vertical-align: -1px; }
@@ -181,7 +183,7 @@ body.k-side { page: side; }
 .ccard-h { display: flex; align-items: center; gap: 7px; font-size: 10.6pt; font-weight: 800; color: var(--ink); margin: 0 0 4px; break-after: avoid; }
 .ccard h3 { font-size: 10pt; padding: 3px 9px; margin: 12px 0 6px; background: #fff; }
 .ccard table { font-size: 8.4pt; background: #fff; }
-.ccard .code pre { font-size: 8.2pt; }
+.ccard .code:not([style*="--cols"]) pre { font-size: 8.2pt; }   /* 복사 상자(--cols)는 아래 92행 규칙대로 폭에 맞춰 줄인다 */
 .ccard .alert { font-size: 8.8pt; }
 .ccard figure.diagram { background: #fff; }
 .ccard.again { padding: 6px 10px; border: 1px dashed var(--c-line); border-radius: 8px; background: #fff; }
@@ -230,3 +232,35 @@ h2.sec { break-inside: avoid; }
 .code pre { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 table.long { break-inside: auto; }
 table.long tr { break-inside: avoid; }
+/* 쪽을 넘는 표: 표 전체 테두리 대신 칸마다 테두리를 그린다. 나란히 PDF의 격자 안에서 표가 쪽을 넘으면
+   크롬이 앞 쪽 표 상자를 쪽 끝까지 늘려 빈 테두리 칸이 생기기 때문이다 */
+table.long { border: 0; border-radius: 0; overflow: visible; }
+table.long th, table.long td { border-bottom: 1px solid var(--line); }
+table.long tr > :first-child { border-left: 1px solid var(--line); }
+table.long tr > :last-child { border-right: 1px solid var(--line); }
+table.long thead th { border-top: 1px solid var(--line); }
+table.long thead th:first-child { border-top-left-radius: 9px; }
+table.long thead th:last-child { border-top-right-radius: 9px; }
+table.long tbody tr:last-child > td { border-bottom: 1px solid var(--line); }
+table.long tbody tr:last-child > td:first-child { border-bottom-left-radius: 9px; }
+table.long tbody tr:last-child > td:last-child { border-bottom-right-radius: 9px; }
+/* 같은 까닭으로 카드 안의 긴 표는 흰 배경도 표 전체가 아니라 칸마다 칠한다 */
+.ccard table.long { background: none; }
+.ccard table.long td { background: #fff; }
+
+/* 화면에는 안 보이고 PDF 책갈피·복사한 글에만 들어가는 글자 (절 번호 배지 뒤의 「. 」) */
+.sr { position: absolute; color: transparent; font-size: 2px; white-space: pre; pointer-events: none; }
+
+/* ── 줄바꿈 다듬기 ── */
+/* 코드 속 하이픈 든 낱말(rag-search-textbook, --all-extras 등)은 하이픈에서 줄을 나누지 않는다 (build.mjs codespan) */
+code .nw { white-space: nowrap; }
+.nwt { white-space: nowrap; }
+/* 단, 좁은 개념 카드의 표 칸에서는 긴 이름(23자 이상)이 칸을 넓혀 다른 칸을 누르므로 하이픈에서 나누게 둔다 */
+.ccard td code .nw.l { white-space: normal; }
+/* 머리 첫 칸이 빈 표는 첫 칸(행 이름)을 한 줄로 */
+table:has(thead th:first-child:empty) td:first-child { white-space: nowrap; }
+/* 상자 속 한글은 낱말 가운데서 줄을 나누지 않는다 (긴 영문은 overflow-wrap대로 나눔) */
+.code pre { word-break: keep-all; }
+/* 나란히 PDF의 마지막 묶음은 아래 여백을 없앤다: 긴 표가 쪽을 넘을 때 남은 여백 몇 px 때문에 크롬이 빈 쪽을 하나 더 만든다 */
+main.chap > section.pair:last-child { margin-bottom: 0; }
+main.chap > section.pair:last-child .lab-col > :last-child { margin-bottom: -8px; }   /* 뒤에 아무것도 없으니 겹칠 것이 없다 */

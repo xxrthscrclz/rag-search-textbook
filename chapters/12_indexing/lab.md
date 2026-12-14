@@ -43,7 +43,7 @@ VS Code 탐색기에서 `data/miracl-ko-small/metadata.json`을 엽니다. 실�
 | `passages` | 1,000 | 이 평가셋의 문단 수 (`judged_passages` 711 + `additional_passages` 289) |
 | `judgments` | 716 | 정답지의 판정 수. 그중 관련 있음(1)이 `positive_judgments` 117 |
 
-이번에는 `corpus.jsonl`을 열고 `Ctrl`+`F`(macOS는 `Cmd`+`F`)로 `혼다 미나코`를 찾습니다. 검색 창 오른쪽에 찾은 개수 15가 나옵니다. 제목 12번에 본문 속 이름 3번을 더한 수입니다. 같은 제목의 문단이 여러 줄에 걸쳐 있는 것을 확인합니다. 문단 ID는 `64649#0`, `64649#2`, `64649#3`, …처럼 문서 번호(`64649`)는 같고 문단 번호는 띄엄띄엄합니다. 한 줄이 청크 하나이고, 이 한 줄이 Elasticsearch 문서 하나가 됩니다.
+이번에는 `corpus.jsonl`을 열고 `Ctrl`+`F`(macOS는 `Cmd`+`F`)로 `혼다 미나코`를 찾습니다. 검색 창 오른쪽에 찾은 개수 15가 나옵니다. 제목 12번에 본문 속 이름 3번을 더한 수입니다. 같은 제목의 문단이 여러 줄에 걸쳐 있습니다. 문단 ID는 `64649#0`, `64649#2`, `64649#3`, …처럼 문서 번호(`64649`)는 같고 문단 번호는 띄엄띄엄합니다. 한 줄이 청크 하나이고, Elasticsearch 문서 하나가 됩니다.
 
 ## 2. Kibana에서 문서 한 건 색인해 보기
 
@@ -185,8 +185,8 @@ GET /rag-indexing-demo/_search
     "total": { "value": 2, "relation": "eq" },
     "max_score": 0.13353139,
     "hits": [
-      { "_index": "rag-indexing-demo", "_id": "course-change-01", "_score": 0.13353139 },
-      { "_index": "rag-indexing-demo", "_id": "QH49Y6IBpTgRPSaJYg_c", "_score": 0.13353139 }
+      { "_index": …, "_id": "course-change-01", "_score": 0.13353139 },
+      { "_index": …, "_id": "QH49Y6IBpTgRPSaJYg_c", "_score": 0.13353139 }
     ]
   }
 }
@@ -581,7 +581,7 @@ GET /rag-miracl-ko-bm25/_termvectors/64649%233
 
 - `terms`에서 `산원`(「산원에서」의 조사가 떨어짐)과 `출생`을 찾습니다. 「태어났다」 같은 동사는 없습니다.
 - `나리마스`는 `나리`와 `마스`로 나뉘어 각각 두 번 저장됐습니다. 사전에 없는 고유 명사는 이렇게 엉뚱하게 나뉠 수 있습니다.
-- `field_statistics`는 문단 하나가 아니라 인덱스 전체에 대한 통계입니다. `doc_count`는 `text` 필드가 있는 문서 수, `sum_ttf`는 모든 문서의 토큰 수 합계입니다. 13장의 BM25 점수가 이 값을 씁니다.
+- `field_statistics`는 문단 하나가 아니라 인덱스 전체의 통계입니다. `doc_count`는 `text` 필드가 있는 문서 수, `sum_ttf`는 모든 문서의 토큰 수 합계입니다. 13장의 BM25 점수가 이 값을 씁니다.
 
 `_count`는 1,000건인데 `doc_count`는 1,030입니다. 다음 절에서 그 이유를 확인합니다. 5절을 마친 뒤 색인 없이 5분쯤 지났다면 Elasticsearch가 이미 정리해 1,000으로 보일 수도 있습니다.
 
@@ -744,5 +744,6 @@ GET /rag-miracl-ko-bm25/_count
 | `_doc/64649#3`이 `"found": false`, `_id`가 `64649` | 주소의 `#` 뒤가 잘렸습니다. `64649%233`으로 적습니다. |
 | `BulkIndexError: … document(s) failed to index` | 오류 목록의 `reason`을 봅니다. 매핑과 다른 값(예: `chunk_index`에 글자)이 들어갔거나, 디스크가 가득 차 인덱스가 읽기 전용이 된 경우가 많습니다. |
 | `FileNotFoundError: … corpus.jsonl` | 교재 저장소를 최신으로 받았는지(`git pull`), `data/miracl-ko-small/corpus.jsonl`이 있는지 확인합니다. |
+| `_stats/docs`가 `security_exception`(403)으로 막힌다 | 9장에서 켠 Trial이 끝났습니다. `GET _license`의 `status`가 `expired`이면 9장 12절대로 Basic으로 바꾼 뒤 다시 실행합니다. |
 | 13장에서 점수가 교재와 조금 다르다 (예: 9.2761이 아니라 9.3088) | `GET /rag-miracl-ko-bm25/_stats/docs`의 `deleted`가 0이 아닙니다. 7절대로 인덱스를 지우고 다시 색인합니다. |
 | 색인 직후 `_count`가 1,000보다 조금 적다 | `refresh="wait_for"`를 뺀 코드라면 1초쯤 뒤에 다시 셉니다. |

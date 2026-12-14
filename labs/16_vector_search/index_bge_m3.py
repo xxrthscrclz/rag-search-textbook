@@ -24,6 +24,7 @@ from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
 MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 
 # 색인 방식: 이름 → (인덱스 이름, 미리 계산한 벡터 파일, 임베딩에 넣을 글을 만드는 함수)
 VARIANTS = {
@@ -90,7 +91,7 @@ def compute_vectors(texts):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer(MODEL_NAME)
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
     print(f"계산 장치: {model.device} · 문단 {len(texts):,}개를 임베딩합니다")
     start = time.perf_counter()
     vectors = model.encode(texts, batch_size=16, normalize_embeddings=True, show_progress_bar=True)

@@ -27,6 +27,10 @@ from elasticsearch import AuthenticationException, Elasticsearch, NotFoundError
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
 INDEX = "rag-miracl-ko-bge-m3-title-body"   # 16장 인덱스 하나에 Nori 텍스트와 벡터가 함께 있다
 QUESTION = "혼다 미나코의 출생 병원은 어디인가요?"
 TOP_K = 10           # 각 검색에서 가져올 개수, RRF 결과에서 보여 줄 개수
@@ -84,7 +88,8 @@ def embed_question(question, precomputed):
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer("BAAI/bge-m3").encode(question, normalize_embeddings=True).tolist()
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
+    return model.encode(question, normalize_embeddings=True).tolist()
 
 
 def search_knn(es, question_vector, similarity, filters):
@@ -118,7 +123,7 @@ def rerank(question, hits):
     from sentence_transformers import CrossEncoder
 
     # activation_fn을 Identity로 두면 sigmoid를 씌우기 전의 원점수를 돌려준다
-    reranker = CrossEncoder("BAAI/bge-reranker-v2-m3", activation_fn=torch.nn.Identity())
+    reranker = CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION, activation_fn=torch.nn.Identity())
     pairs = [(question, f"{hit['_source']['title']}\n{hit['_source']['text']}") for hit in hits]
     scores = reranker.predict(pairs)
     return sorted(zip(hits, scores), key=lambda pair: pair[1], reverse=True)

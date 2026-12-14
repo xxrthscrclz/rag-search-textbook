@@ -352,27 +352,30 @@ Spring: logs/spring.log (새로 만듦 1000줄, 500 오류 38건)
   └ 그중 로그인 실패 (198.51.100.23 / admin): 59건
 ```
 
-시간 범위는 실행한 시각을 끝으로 한 최근 60분입니다. 저장소 폴더에 `logs` 폴더가 생기고 두 파일이 만들어집니다. Windows에서는 출력의 경로가 `logs\nginx.log`처럼 `\`로 나옵니다. VS Code에서 두 파일을 열어 첫 줄을 비교해 보세요. 같은 요청이 형식만 달리해 기록되어 있습니다.
+시간 범위는 실행한 시각을 끝으로 한 최근 60분입니다. 저장소 폴더에 `logs` 폴더와 두 파일이 생깁니다. Windows에서는 출력의 경로가 `logs\nginx.log`처럼 `\`로 나옵니다. VS Code에서 두 파일의 첫 줄을 비교해 보세요(아래 JSON은 읽기 쉽게 줄을 나눴습니다). 같은 요청이 형식만 달리해 기록되어 있습니다.
 
 ```text
 10.20.0.11 - - [11/Dec/2026:11:36:26 +0900] "GET /api/customers HTTP/1.1" 200 1328 "https://portal.example.com/" "Mozilla/5.0 (Windows NT 10.0; …) … Edg/128.0.0.0"
 ```
 
 ```text
-{"@timestamp":"2026-12-11T11:36:26.461+09:00","ecs.version":"8.0.0","event.kind":"event","event.dataset":"spring.application","event.category":["web"],…,"source.ip":"10.20.0.11",…,"url.original":"/api/customers",…,"http.response.status_code":200,…,"user.name":"carol"}
+{"@timestamp":"2026-12-11T11:36:26.461+09:00","ecs.version":"8.0.0",
+ "event.kind":"event","event.dataset":"spring.application","event.category":["web"],
+ …,"source.ip":"10.20.0.11",…,"url.original":"/api/customers",…,
+ "http.response.status_code":200,…,"user.name":"carol"}
 ```
 
 | 옵션 | 기본값 | 뜻 |
 | --- | --- | --- |
 | `--count` | `1000` | 로그마다 만들 줄 수 (공격 포함) |
 | `--attack-rate` | `0.25` | 공격 요청 비율. 공격이 100건 이상이어야 합니다 |
-| `--error-rate` | `0.05` | 일반 요청 중 500 오류 비율. 공격에서 나오는 401·403·404·429와는 따로 셉니다 |
+| `--error-rate` | `0.05` | 일반 요청 중 500 오류 비율(공격의 401·403·404·429와 별개) |
 | `--minutes` | `60` | 로그를 퍼뜨릴 최근 시간(분) |
 | `--append` | 꺼짐 | 기존 파일을 지우지 않고 **뒤에 덧붙임** |
 | `--output-dir` | 저장소의 `logs` | 출력 폴더 |
 
 > [!NOTE]
-> `logs/` 폴더는 실습할 때마다 새로 만드는 파일이라 Git에 기록하지 않습니다(저장소의 `.gitignore`에 들어 있습니다). 생성기가 제대로 동작하는지 확인하는 자동 시험도 있습니다. 「직접 해보기」 4번을 보세요.
+> `logs/` 폴더는 실습할 때마다 새로 만드는 파일이라 Git에 기록하지 않습니다(`.gitignore`에 들어 있습니다). 생성기가 제대로 동작하는지 보는 자동 시험도 있습니다. 「직접 해보기」 4번을 보세요.
 
 ## 2. Filebeat 내려받기
 
@@ -789,11 +792,8 @@ GET _data_stream/filebeat*
         {
           "index_name": ".ds-filebeat-8.19.21-2026.12.11-000001",
           …
-          "ilm_policy": "filebeat",
-          …
         }
       ],
-      "generation": 1,
       "status": "YELLOW",
       "template": "filebeat-8.19.21",
       "ilm_policy": "filebeat",
@@ -866,7 +866,7 @@ event.dataset : "nginx.access" and http.response.status_code : 500
 | `source.ip: 198.51.100.0/24 and event.dataset: "spring.application"` | IP 대역으로 찾기 (계정 공격 62 + 요청 폭주 101 = 163건) |
 | `url.original: *actuator* and event.dataset: "nginx.access"` | 경로 스캔 중 `actuator`가 들어간 요청 (10건) |
 
-Spring 로그는 `log.level`, `url.path`, `user.name`, `message` 같은 앱만 아는 필드로도 볼 수 있습니다. 표의 줄 왼쪽 ↗(**Toggle dialog with details**)을 누르면 문서 하나의 모든 필드를 볼 수 있습니다.
+Spring 로그는 `log.level`, `url.path`, `user.name`, `message` 같은 앱만 아는 필드로도 볼 수 있습니다. 표의 줄 왼쪽 ↗(**Toggle dialog with details**)을 누르면 문서 하나의 모든 필드가 보입니다.
 
 ## 10. Nginx 예제 대시보드
 
@@ -1016,7 +1016,7 @@ mv data/registry data/registry-backup
 4. 로그 생성기의 자동 시험을 실행해 보세요. 교재 저장소 폴더에서 `uv run python -m unittest discover -s labs/07_filebeat -v`를 실행하면 [`test_generate_sample_logs.py`](../../labs/07_filebeat/test_generate_sample_logs.py)의 검사 7개가 돌아가고, 모두 통과하면 마지막 줄에 `OK`가 나옵니다.
 
 <details>
-<summary>1~3번 풀이</summary>
+<summary>1·2·3번 풀이</summary>
 
 1. `source.ip: 203.0.113.45 and event.dataset: "nginx.access"` → 50건(12절에서 덧붙인 로그까지 시간 범위에 들어 있으면 두 배인 100건)이고, 모두 `http.response.status_code`가 `404`입니다. `url.original` 열을 보면 `/.env`, `/.git/config` 같은 숨은 경로 10가지를 돌아가며 찔렀습니다.
 2. `url.path: "/api/customers/export" and event.dataset: "spring.application"` → 1건(덧붙인 로그까지 들어 있으면 2건). `user.name`은 `admin`, `http.response.body.bytes`는 `25000000`(약 25MB)입니다. 바로 앞에 같은 IP가 `admin`으로 로그인 실패를 59번 하다 성공했으므로, 계정을 뚫고 데이터를 가져간 흐름으로 읽을 수 있습니다.

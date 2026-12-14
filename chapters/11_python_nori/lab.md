@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> 1장에서 준비한 환경을 그대로 씁니다. Elasticsearch와 Kibana를 켜 두고(1장 8·9절의 실행 명령), 교재 저장소 폴더(`rag-search-textbook`)를 VS Code로 열어 그 터미널에서 명령을 실행합니다. 1장에서 받아 둔 저장소라면 교재 저장소 폴더에서 `git pull`을 실행해 최신 실습 코드와 데이터를 받아 둡니다. `uv run …`처럼 `Windows`·`macOS` 표시가 없는 명령 상자는 두 운영체제에서 똑같이 실행합니다.
+> 1장에서 준비한 환경을 그대로 씁니다. Elasticsearch와 Kibana를 켜 두고(1장 8·9절의 실행 명령), 교재 저장소 폴더(`rag-search-textbook`)를 VS Code로 열어 그 터미널에서 명령을 실행합니다. 1장에서 받아 둔 저장소라면 교재 저장소 폴더에서 `git pull`을 실행해 최신 실습 코드와 데이터를 받아 둡니다. `uv run …`처럼 `Windows`·`macOS` 표시가 없는 명령 상자는 두 운영체제에서 똑같이 실행합니다. 9장에서 켠 Trial이 끝났다면(`GET _license`의 `status`가 `expired`) 9장 12절대로 먼저 Basic으로 바꿉니다. 만료된 채로는 12장의 `_stats` 요청이 막힙니다.
 
 ## 1. 샘플 주문 데이터를 Kibana에서 검색하기
 
@@ -224,9 +224,9 @@ POST /_analyze
 ```text
 {
   "tokens": [
-    { "token": "국민대", "start_offset": 0, "end_offset": 3, "type": "word", "position": 0, "positionLength": 2 },
-    { "token": "국민", "start_offset": 0, "end_offset": 2, "type": "word", "position": 0 },
-    { "token": "대", "start_offset": 2, "end_offset": 3, "type": "word", "position": 1 }
+    { "token": "국민대", … "position": 0, "positionLength": 2 },
+    { "token": "국민", … "position": 0 },
+    { "token": "대", … "position": 1 }
   ]
 }
 ```
@@ -308,7 +308,7 @@ POST /_analyze
 
 > 📘 개념 [C6. 분석기 = 토크나이저 + 토큰 필터](concept.md#c6-분석기--토크나이저--토큰-필터)
 
-3절에서 시험한 부품을 조립해 `korean_text`라는 분석기를 만들고, `title`과 `text` 필드에 붙인 인덱스를 만듭니다. `settings.analysis`에서 분석기를 정의하고, `mappings.properties`에서 필드가 그 분석기를 쓰도록 지정합니다.
+3절에서 시험한 부품을 조립해 `korean_text` 분석기를 만들고, `title`과 `text` 필드에 붙인 인덱스를 만듭니다. `settings.analysis`에서 분석기를 정의하고, `mappings.properties`에서 필드에 지정합니다.
 
 ```http Kibana
 PUT /rag-nori-nouns-kibana
@@ -358,7 +358,7 @@ PUT /rag-nori-nouns-kibana
 
 ### 인덱스의 분석기로 분석해 보기
 
-인덱스를 만들고 나면 `/인덱스/_analyze`에서 그 인덱스에 정의한 부품과 필드 이름을 쓸 수 있습니다. `_analyze`는 3절처럼 `POST`로 보내도, 여기처럼 `GET`으로 보내도 결과가 같습니다. 세 요청을 하나씩 실행합니다.
+인덱스를 만들면 `/인덱스/_analyze`에서 그 인덱스에 정의한 부품과 필드 이름을 쓸 수 있습니다. `_analyze`는 3절처럼 `POST`로 보내도, 여기처럼 `GET`으로 보내도 결과가 같습니다. 세 요청을 하나씩 실행합니다.
 
 ```http Kibana
 GET /rag-nori-nouns-kibana/_analyze
@@ -707,7 +707,7 @@ GET /rag-nori-nouns-kibana/_analyze
 <details>
 <summary>3번 풀이</summary>
 
-`DOCID = "426#4"`로 바꾸면 제목 `불교`, 문서 ID `426`, 문단 번호 `4`가 나오고, 마지막 줄은 `질문 1330 | 불교의 시작은 어디인가? | 관련도 0`입니다. 본문에는 불교가 「현 네팔과 인도 북동부 지방에 있던 마가다(Magadha) 왕국을 중심으로 성립되었다」고 적혀 있습니다. 질문에 답하는 내용인데도 관련 없음(0)으로 판정돼 있습니다. 정답지도 사람이 만든 것이라 틀릴 수 있습니다. 정답지를 검토하고 고치는 방법은 14장에서 다룹니다. 확인했으면 `DOCID`를 `64649#3`으로 되돌려 둡니다.
+`DOCID = "426#4"`로 바꾸면 제목 `불교`, 문서 ID `426`, 문단 번호 `4`가 나오고, 마지막 줄은 `질문 1330 | 불교의 시작은 어디인가? | 관련도 0`입니다. 본문에는 불교가 「현 네팔과 인도 북동부 지방에 있던 마가다(Magadha) 왕국을 중심으로 성립되었다」고 적혀 있습니다. 질문에 답하는 내용인데도 관련 없음(0)으로 판정됐습니다. 정답지도 사람이 만들어 틀릴 수 있습니다. 정답지를 검토해 고치는 방법은 14장에서 다룹니다. 확인했으면 `DOCID`를 `64649#3`으로 되돌립니다.
 
 </details>
 
@@ -722,7 +722,7 @@ GET /rag-nori-nouns-kibana/_analyze
 
 ## 정리
 
-- Kibana Dev Tools에서 요청을 시험하고, 경로는 메서드와 `index` 인자로, 본문은 딕셔너리로 옮겨 Python에서 실행합니다.
+- Kibana에서 요청을 시험하고, 경로는 메서드와 `index` 인자로, 본문은 딕셔너리로 옮겨 Python에서 실행합니다.
 - 한국어 필드는 Nori 토크나이저(`discard`)와 명사 중심 품사 필터로 만든 `korean_text` 분석기로 나눕니다.
 - 분석기는 `settings.analysis`에 정의하고 `mappings`에서 필드에 붙입니다. `_analyze`로 결과를 늘 먼저 확인합니다.
 - ID는 `keyword`, 본문은 분석기를 지정한 `text`로 매핑합니다.

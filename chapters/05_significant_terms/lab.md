@@ -561,7 +561,8 @@ uv run labs/05_significant_terms/compare_tags.py
 영크크    12 ( 60.0%)  15 ( 15.0%)  4.00배      1.800      1.800
 늙크크     8 ( 40.0%)  10 ( 10.0%)  4.00배      1.200      1.200
 
-'-'는 significant_terms가 돌려주지 않은 태그입니다 (점수 0: 전경 비율이 배경보다 높지 않음).
+'-'는 significant_terms가 돌려주지 않은 태그입니다
+(점수 0: 전경 비율이 배경보다 높지 않음).
 ```
 
 5절처럼 배경을 코르티스·BTS 글로 바꿉니다.
@@ -579,7 +580,8 @@ uv run labs/05_significant_terms/compare_tags.py CORTIS CORTIS BTS
 영크크    12 ( 60.0%)  13 ( 32.5%)  1.85배      0.508      0.508
 늙크크     8 ( 40.0%)   9 ( 22.5%)  1.78배      0.311      0.311
 
-'-'는 significant_terms가 돌려주지 않은 태그입니다 (점수 0: 전경 비율이 배경보다 높지 않음).
+'-'는 significant_terms가 돌려주지 않은 태그입니다
+(점수 0: 전경 비율이 배경보다 높지 않음).
 ```
 
 | 코드 | Dev Tools 요청 |
@@ -752,7 +754,8 @@ uv run labs/05_significant_terms/compare_tags.py BTS
 늙크크     1 (  5.0%)  10 ( 10.0%)  0.50배      0.000          -
 영크크     1 (  5.0%)  15 ( 15.0%)  0.33배      0.000          -
 
-'-'는 significant_terms가 돌려주지 않은 태그입니다 (점수 0: 전경 비율이 배경보다 높지 않음).
+'-'는 significant_terms가 돌려주지 않은 태그입니다
+(점수 0: 전경 비율이 배경보다 높지 않음).
 ```
 
 BTS 글에서 영크크·늙크크의 비율(5%)은 전체 비율(15%, 10%)보다 **낮습니다.** 배수가 1보다 작으면 JLH 점수는 0입니다. 「BTS 글에도 나온다」가 아니라 「BTS 글에 **더 많이** 나온다」여야 특징이 됩니다. 문서 수도 1개라 `min_doc_count`(3)에 못 미칩니다.
@@ -783,7 +786,7 @@ BTS 글에서 영크크·늙크크의 비율(5%)은 전체 비율(15%, 10%)보�
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소(`rag-search-textbook`) 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 이 이름으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | `load_idol_data.py`·`compare_tags.py`에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
 | `FileNotFoundError … idol_meme_bulk.ndjson` | 데이터 파일이 `labs/05_significant_terms/` 폴더에 있는지 확인합니다. 없으면 저장소를 최신으로 받습니다. |
 | `_count`가 100이 아니다 | `load_idol_data.py`를 다시 실행합니다. 스크립트가 인덱스를 지우고 새로 만듭니다. |

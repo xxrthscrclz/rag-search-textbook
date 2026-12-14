@@ -8,14 +8,12 @@
 | 질문과 정답지 | 질문의 정답지(관련도)와 해당 청크 본문 읽기 |
 | 검색 비교 | BM25·kNN·RRF·리랭킹의 순위와 지표를 한 화면에서 비교 |
 
-> 📘 개념 [C1. 검색 절차 한눈에 보기](concept.md#c1-검색-절차-한눈에-보기)
-
 > [!NOTE]
 > 17장까지 마친 상태에서 시작합니다. 검색 화면은 16장 6절에서 만든 `rag-miracl-ko-bge-m3-title-body` 인덱스와 저장소의 미리 계산한 질문 벡터를 쓰므로 bge-m3 모델은 띄우지 않고, 리랭킹을 켤 때만 17장의 리랭커를 불러옵니다. 그래서 모델을 돌릴 수 없는 컴퓨터(15장 1절)에서도 **리랭킹** 체크박스를 빼면 모두 따라 할 수 있습니다. Elasticsearch와 Kibana를 켜 두고, 명령은 교재 저장소 폴더의 터미널에서 실행합니다. 표시 없는 명령 상자는 Windows와 macOS에서 같습니다.
 
 ## 1. 검색 절차 체크리스트로 점검하기
 
-> 📘 개념 [C2. 인덱스와 문단 ID — 단계를 잇는 열쇠](concept.md#c2-인덱스와-문단-id--단계를-잇는-열쇠)
+> 📘 개념 [C1. 검색 절차 한눈에 보기](concept.md#c1-검색-절차-한눈에-보기) · [C2. 인덱스와 문단 ID — 단계를 잇는 열쇠](concept.md#c2-인덱스와-문단-id--단계를-잇는-열쇠)
 
 ✅ 표시는 이 교재가 미리 준비해 둔 것입니다. 실제 프로젝트를 처음 시작할 때는 직접 해야 합니다. 빈 칸은 여러분이 11~17장에서 직접 한 작업입니다. 빠진 것이 있으면 해당 장으로 돌아갑니다.
 
@@ -42,7 +40,7 @@
 
 **후보 검색과 정렬**
 
-- [ ] BM25로 겹치는 토큰을 바탕으로 상위 청크를 찾고, 「병원」과 「산원」처럼 표현이 다르면 동의어 적용 전후를 비교한다 (13장).
+- [ ] BM25로 겹치는 토큰으로 상위 청크를 찾고, 「병원」과 「산원」처럼 표현이 다르면 동의어 적용 전후를 비교한다 (13장).
 - [ ] 질문 벡터로 kNN 검색을 하고, 후보 수와 최소 유사도에 따라 남는 청크를 확인한다 (16장, 17장).
 - [ ] 분류 필터를 BM25와 kNN에 같은 조건으로 주고 전후를 비교한다 (17장).
 - [ ] RRF로 두 결과를 청크 ID로 합치고, 리랭커로 상위 후보를 다시 정렬한다 (17장).
@@ -62,7 +60,7 @@ GET /rag-miracl-ko-bge-m3-title-body/_mget?_source=title,text
 }
 ```
 
-응답의 `docs` 목록에서 첫 번째 문서(`64649#0`)는 인물 소개(`혼다 미나코.(, 본명: 구도 미나코(), 1967년 7월 31일 ~ …`), 두 번째 문서(`64649#3`)는 출생 병원 문단(`1967년 7월 31일 오전 11시 17분 … 나리마스 산원에서 체중 2.76kg로 태어났다.`)입니다.
+응답의 `docs`에서 첫 번째 문서(`64649#0`)는 인물 소개(`혼다 미나코.(, 본명: 구도 미나코(), …`), 두 번째 문서(`64649#3`)는 출생 병원 문단(`… 나리마스 산원에서 체중 2.76kg로 태어났다.`)입니다.
 
 ## 2. 검색 화면 실행하기
 
@@ -119,6 +117,8 @@ from dotenv import load_dotenv
 from elasticsearch import ApiError, Elasticsearch, TransportError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
 INDEX = "rag-miracl-ko-bge-m3-title-body"   # 16장 인덱스: Nori 텍스트 + 벡터 + 분류
 TOP_K = 10
 RANK_CONSTANT = 60
@@ -149,7 +149,7 @@ def load_reranker():
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import CrossEncoder
 
-    return CrossEncoder("BAAI/bge-reranker-v2-m3")
+    return CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION)
 
 
 @st.cache_data
@@ -377,7 +377,7 @@ if __name__ == "__main__":
 
 ![검색 비교 탭 — 기본 설정에서 질문 1192의 BM25·kNN·RRF 순위](images/search-compare.png "75%")
 
-4. **리랭킹** 체크박스를 켭니다. 처음에는 리랭커를 불러오느라 시간이 걸립니다(이 교재를 검증한 맥에서 길게는 30초쯤). 리랭킹 열에서 `64649#3`이 1위가 됩니다. `uv sync --extra ui`로 설치한 컴퓨터에서는 `No module named 'sentence_transformers'` 오류가 화면에 나오므로, 체크를 끄고 이 단계는 출력 예시로 읽습니다.
+4. **리랭킹** 체크박스를 켭니다. 처음에는 리랭커를 불러오느라 시간이 걸립니다(Apple M4 맥에서 길게는 30초쯤). 리랭킹 열에서 `64649#3`이 1위가 됩니다. `uv sync --extra ui`로 설치한 컴퓨터에서는 `No module named 'sentence_transformers'` 오류가 화면에 나오므로, 체크를 끄고 이 단계는 출력 예시로 읽습니다.
 5. 지표 표가 17장 `compare_methods.py --question` 결과와 같은지 확인합니다. 화면의 `RR@10`은 터미널의 `MRR@10` 칸과 같은 값이고(질문이 하나라 평균이 곧 RR), 화면의 `리랭킹`은 터미널의 `RRF+리랭킹`입니다. 화면은 `0.2000`을 `0.2`, `1.0000`을 `1`처럼 끝의 0을 빼고 보여 줍니다.
 
 ```text

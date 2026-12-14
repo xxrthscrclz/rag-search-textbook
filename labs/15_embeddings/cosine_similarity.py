@@ -13,6 +13,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 from sentence_transformers import SentenceTransformer
 
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
+
 
 def cosine_similarity(left, right):
     """두 벡터의 내적을 각 벡터 길이의 곱으로 나눈다. 1에 가까울수록 방향이 비슷하다."""
@@ -25,7 +28,7 @@ questions = [
     "인간의 몸에는 몇 개의 뼈가 있는가?",
 ]
 
-model = SentenceTransformer("BAAI/bge-m3")
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 vectors = model.encode(questions, normalize_embeddings=True)
 
 for i, j in combinations(range(len(questions)), 2):

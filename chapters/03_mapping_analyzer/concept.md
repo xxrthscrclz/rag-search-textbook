@@ -47,7 +47,7 @@ PUT index3
 | | `half_float` | 16비트 부동소수점. 공간은 작지만 **유효 숫자가 3자리 남짓**이라 값이 반올림됨 |
 | | `scaled_float` | 정해진 배율(`scaling_factor`)을 곱해 정수로 저장. 가격처럼 소수 자릿수가 정해진 값에 알맞음 |
 | 날짜 | `date` | 날짜·시각. 내부에서는 UTC 기준 밀리초로 저장 |
-| 참·거짓 | `boolean` | `true` / `false` |
+| 참거짓 | `boolean` | `true` / `false` |
 | IP | `ip` | IPv4·IPv6 주소. 대역(`192.168.0.0/16`) 검색 가능 |
 | 위치 | `geo_point` · `geo_shape` | 위도·경도 한 점 / 선·면 같은 도형 |
 | 범위 | `integer_range` · `date_range` 등 | 「10~20」처럼 값의 범위 자체를 저장 |

@@ -130,7 +130,7 @@ DELETE index1
 
 ## 3. 문서 넣기와 다이내믹 매핑
 
-> 📘 개념 [C2. REST 요청으로 하는 CRUD](concept.md#c2-rest-요청으로-하는-crud) · [C5. 매핑과 다이내믹 매핑](concept.md#c5-매핑과-다이내믹-매핑)
+> 📘 개념 [C2. REST 요청으로 하는 CRUD](concept.md#c2-rest-요청으로-하는-crud) · [C5. 매핑과 다이내믹 매핑](concept.md#c5-매핑과-다이내믹-매핑) · [C10. 오류 응답 읽기](concept.md#c10-오류-응답-읽기)
 
 아직 없는 인덱스 `index2`에 아이디 `1`인 문서를 넣습니다. 인덱스가 자동으로 만들어집니다.
 
@@ -206,8 +206,6 @@ PUT index2/_doc/3
 두 요청 모두 `201`로 성공합니다. `GET index2/_mapping`을 다시 실행하면 `country`(text + keyword)가 더해져 있습니다. `"20"`은 숫자로 바꿀 수 있어 `long` 필드에 들어갔습니다.
 
 ### 숫자로 바꿀 수 없는 값
-
-> 📘 개념 [C10. 오류 응답 읽기](concept.md#c10-오류-응답-읽기)
 
 숫자로 바꿀 수 없는 값은 어떻게 될까요?
 
@@ -787,7 +785,7 @@ es.close()
 
 `refresh=True`가 없으면 바로 다음 줄의 검색이 새로 고침 전에 실행되어 모든 건수가 0으로 나올 수 있습니다.
 
-교재 저장소 폴더를 연 VS Code 창에서 **Terminal → New Terminal**로 터미널을 엽니다. 줄 앞(프롬프트)이 Windows는 `C:\workspace\rag-search-textbook>`, macOS는 `rag-search-textbook %`로 끝나면 교재 저장소 폴더입니다. 다른 폴더라면 `cd /d C:\workspace\rag-search-textbook`(macOS는 `cd ~/workspace/rag-search-textbook`)로 옮깁니다. 실행 명령은 Windows와 macOS에서 같습니다. 이 코드는 `term_match_index`를 지우고 새로 만들므로 7·8절을 다시 해도 결과는 같습니다.
+교재 저장소 폴더를 연 VS Code 창에서 **Terminal → New Terminal**로 터미널을 엽니다. 줄 앞(프롬프트)이 Windows는 `C:\workspace\rag-search-textbook>`, macOS는 `rag-search-textbook %`로 끝나면 교재 저장소 폴더입니다. 다른 폴더라면 `cd /d C:\workspace\rag-search-textbook`로 옮깁니다(macOS는 `cd ~/workspace/rag-search-textbook`). 실행 명령은 Windows와 macOS에서 같습니다. 이 코드는 `term_match_index`를 지우고 새로 만들므로 7·8절을 다시 해도 결과는 같습니다.
 
 ```bat
 uv run labs/02_index_search/term_vs_match.py
@@ -1014,7 +1012,7 @@ match  contents.keyword  'beautiful day'  1
 | Dev Tools에서 요청을 실행했는데 다른 요청이 실행된다 | 커서가 다른 요청 위에 있었습니다. 실행할 요청의 첫 줄을 클릭한 뒤 실행합니다. |
 | 실행해도 응답이 그대로이고 `No request selected…`나 `The selected request contains an error…`가 뜬다 | 앞의 것은 커서가 요청 밖(맨 아래 빈 줄 등)에 있을 때라 요청 첫 줄을 클릭하고 실행합니다. 뒤의 것은 JSON 오류라 빨간 물결 표시 근처의 괄호·쉼표·따옴표를 고칩니다. |
 | `_version`이나 건수가 교재와 다르다 | 같은 요청을 두 번 실행했거나, 전에 한 실습의 인덱스가 남아 있습니다. 교재와 똑같이 보려면 10절의 `DELETE`를 실행하고 3절부터 다시 합니다. |
-| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 9절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더(`rag-search-textbook`) 밖에서 실행했습니다. 터미널 줄 앞의 경로가 그 폴더 이름으로 끝나는지 보고, 아니면 9절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | Windows에서 `cd /d`가 오류를 내거나, 줄 앞이 `PS C:\…>`로 시작한다 | PowerShell 창입니다. VS Code 터미널이면 `Ctrl`+`Shift`+`P` → **Terminal: Select Default Profile**(한국어: **터미널: 기본 프로필 선택**) → **Command Prompt**를 고르고 터미널을 새로 엽니다(1장 5절). Elasticsearch·Kibana를 켜려고 연 창이면 시작 메뉴에서 `cmd`를 검색해 **명령 프롬프트**를 엽니다(1장 「문제가 생겼을 때」 첫 줄). |
 | `term_vs_match.py`에서 `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`의 `ES_URL`이 `https://localhost:9200`이고 `ES_PASSWORD`가 맞는지 확인합니다. |
 | 직접 해보기 3번에서 `IndentationError: unexpected indent`나 `'tuple' object is not callable` | 더한 두 줄이 닫는 괄호 `]` 아래로 갔거나, 줄 끝 쉼표가 빠졌습니다. 두 줄을 `]` 위에 두고 줄마다 끝에 `,`를 붙입니다. |

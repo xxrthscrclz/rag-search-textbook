@@ -19,11 +19,11 @@ flowchart LR
 | **Elasticsearch** · **Kibana** | 8.19.21 (둘은 반드시 같은 버전) |
 
 > [!NOTE]
-> 명령어는 **Windows 명령 프롬프트(cmd)**와 **macOS 터미널** 두 가지로 함께 적었습니다. 코드 상자 오른쪽 위의 `Windows`, `macOS` 표시를 보고 자신의 운영체제에 맞는 명령만 실행하세요. 표시가 없는 명령은 두 운영체제에서 똑같이 실행합니다.
+> 명령어는 **Windows 명령 프롬프트(cmd)**와 **macOS 터미널** 두 가지로 적었습니다. 코드 상자 오른쪽 위의 `Windows`, `macOS` 표시를 보고 자신의 운영체제에 맞는 명령만 실행하세요. 표시가 없는 명령은 두 운영체제에서 똑같습니다.
 >
 > Windows에서 「터미널을 연다」고 하면 시작 메뉴에서 `cmd`를 검색해 **명령 프롬프트**를 엽니다. 줄 앞이 `PS C:\…>`로 시작하면 PowerShell이라 일부 명령이 실행되지 않습니다. 이때는 「문제가 생겼을 때」의 첫 줄을 보세요. macOS에서는 `Cmd`+`Space`로 Spotlight를 열고 `터미널`을 검색해 엽니다. 「새 터미널」을 열라고 하면 Windows는 명령 프롬프트를 한 번 더 열고, macOS는 터미널 앱에서 `Cmd`+`N`을 누릅니다.
 >
-> 여러 줄을 한꺼번에 붙여 넣을 때, Windows에서는 「경고」나 「…줄의 텍스트를 터미널에 붙여넣으시겠습니까?」 확인 창이 뜰 수 있습니다. **붙여넣기**를 누르고, **한 줄로 붙여넣기**는 고르지 않습니다. macOS의 터미널 앱과 VS Code 터미널에서는 확인 창 없이 모든 줄이 입력되고 실행을 기다립니다. 어느 쪽이든 입력만 되고 실행되지 않은 줄이 남아 있으면 `Enter`를 누릅니다. macOS 26.4 이후의 터미널 앱이 「멀웨어로 추정되어 붙여넣기가 차단됨」 경고를 띄우면 「문제가 생겼을 때」를 보세요.
+> 여러 줄을 한꺼번에 붙여 넣을 때, Windows에서는 「경고」나 「…줄의 텍스트를 터미널에 붙여넣으시겠습니까?」 확인 창이 뜰 수 있습니다. **붙여넣기**를 누르고, **한 줄로 붙여넣기**는 고르지 않습니다. macOS의 터미널 앱과 VS Code 터미널에서는 확인 창 없이 모든 줄이 입력되고 실행을 기다립니다. 어느 쪽이든 실행되지 않은 줄이 남아 있으면 `Enter`를 누릅니다. macOS 26.4 이후의 터미널 앱이 「멀웨어로 추정되어 붙여넣기가 차단됨」 경고를 띄우면 「문제가 생겼을 때」를 보세요.
 
 ## 1. VS Code 설치
 
@@ -189,7 +189,7 @@ Private 저장소는 내려받을 때부터 로그인이 필요합니다. Window
 
 이 토큰은 연습 저장소 하나에만 30일 동안 쓸 수 있어 새어 나가도 피해가 작습니다. 비밀번호와 같으니 채팅에 붙이거나 화면을 찍어 남에게 보이지 않습니다.
 
-이제 실습 폴더를 만들어 이동한 뒤, 복사한 주소로 저장소를 내려받습니다. 주소의 `YOUR-GITHUB-USERNAME` 자리에는 자신의 GitHub 사용자 이름이 들어가므로, 복사한 주소를 그대로 붙여 넣으면 됩니다. Windows에서 폴더가 이미 있다는 메시지가 나오면 무시하고 다음 줄을 실행합니다.
+실습 폴더를 만들어 이동한 뒤, 복사한 주소로 저장소를 내려받습니다. 주소의 `YOUR-GITHUB-USERNAME` 자리에는 자신의 GitHub 사용자 이름이 들어가므로, 복사한 주소를 그대로 붙여 넣으면 됩니다. Windows에서 폴더가 이미 있다는 메시지가 나오면 무시하고 다음 줄을 실행합니다.
 
 ```bat Windows
 mkdir C:\workspace
@@ -275,7 +275,7 @@ code .
 
 ```text
 rag-search-textbook/
-├─ chapters/        교재 원고 (이 PDF의 원본)
+├─ chapters/        교재 원고 (PDF의 원본)
 │  └─ 01_setup/ …     장마다 concept.md(개념) · lab.md(실습) · images/
 ├─ labs/            장별 실습 코드
 │  └─ 01_setup/       hello.py · check_es.py
@@ -287,7 +287,7 @@ rag-search-textbook/
 └─ .env.example     Elasticsearch 접속 정보 양식
 ```
 
-다음은 `uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 기본으로 설치되는 패키지(Elasticsearch 클라이언트, `.env` 읽기, 9·10장의 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장에서는 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않고, 15장에서 18장용 `ui`와 함께 `uv sync --all-extras`로 설치합니다. Intel 맥과 macOS 13 이하의 맥에는 모델 패키지가 설치되지 않으므로 15장부터 미리 계산한 벡터로 실습합니다. Windows ARM 컴퓨터도 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다(15장 실습 1절 「모델을 돌릴 수 없는 컴퓨터」). 1장은 어느 컴퓨터든 똑같이 진행합니다.
+다음은 `uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 기본으로 설치되는 패키지(Elasticsearch 클라이언트, `.env` 읽기, 9·10장 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장은 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않고, 15장에서 18장용 `ui`와 함께 `uv sync --all-extras`로 설치합니다. Intel 맥과 macOS 13 이하의 맥에는 모델 패키지가 설치되지 않으므로 15장부터 미리 계산한 벡터로 실습합니다. Windows ARM 컴퓨터도 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다(15장 실습 1절 「모델을 돌릴 수 없는 컴퓨터」). 1장은 어느 컴퓨터든 똑같이 진행합니다.
 
 ```toml file=pyproject.toml
 [project]
@@ -343,10 +343,6 @@ Python 개발 환경 준비 완료!
 4. 멈춘 줄이 노란색으로 표시되면 왼쪽 **VARIABLES → Locals**에서 `msg` 값을 확인합니다.
 5. `F10`(Step Over)을 눌러 `print` 줄을 실행하고, 아래 **DEBUG CONSOLE** 또는 터미널에 문장이 출력되는지 확인합니다. `print`가 마지막 줄이므로 프로그램이 끝나고 디버깅도 멈춥니다.
 
-![중단점 설정 (화면 속 코드는 예시)](images/vscode-breakpoint.png "55%")
-
-![디버그 모드에서 변수 확인 (화면 속 코드는 예시)](images/vscode-debug-mode.png "80%")
-
 | 기능 | 단축키 | 하는 일 |
 | --- | --- | --- |
 | Continue | `F5` | 다음 중단점까지 계속 실행 |
@@ -354,6 +350,10 @@ Python 개발 환경 준비 완료!
 | Step Into | `F11` | 현재 줄이 부르는 함수 안으로 |
 | Step Out | `Shift`+`F11` | 현재 함수를 끝내고 부른 곳으로 |
 | Stop | `Shift`+`F5` | 디버깅 종료 |
+
+![중단점 설정 (화면 속 코드는 예시)](images/vscode-breakpoint.png "55%")
+
+![디버그 모드에서 변수 확인 (화면 속 코드는 예시)](images/vscode-debug-mode.png "80%")
 
 macOS에서는 `Fn`+`F11`이 데스크탑을 표시하는 단축키라 Step Into가 되지 않을 수 있습니다. 이때는 디버깅 중 화면 위쪽에 나타나는 도구 모음에서 Step Into 버튼을 누릅니다.
 
@@ -367,9 +367,9 @@ macOS에서는 `Fn`+`F11`이 데스크탑을 표시하는 단축키라 Step Into
 
 | 운영체제 | 내려받을 파일 | 압축을 풀 위치 |
 | --- | --- | --- |
-| Windows | **Windows** (`…-windows-x86_64.zip`) | `C:\elk\elasticsearch-8.19.21`, `C:\elk\kibana-8.19.21` |
-| macOS (Apple Silicon, M1 이후) | **macOS aarch64** (`…-darwin-aarch64.tar.gz`) | `~/elk/elasticsearch-8.19.21`, `~/elk/kibana-8.19.21` |
-| macOS (Intel) | **macOS x86_64** (`…-darwin-x86_64.tar.gz`) | 위와 같음 |
+| Windows | **Windows**<br>(`…-windows-x86_64.zip`) | `C:\elk\elasticsearch-8.19.21`<br>`C:\elk\kibana-8.19.21` |
+| macOS (Apple Silicon, M1 이후) | **macOS aarch64**<br>(`…-darwin-aarch64.tar.gz`) | `~/elk/elasticsearch-8.19.21`<br>`~/elk/kibana-8.19.21` |
+| macOS (Intel) | **macOS x86_64**<br>(`…-darwin-x86_64.tar.gz`) | 위와 같음 |
 
 > [!IMPORTANT]
 > 다른 곳에 풀었다면 이후 명령의 경로를 자신의 실제 경로로 바꿉니다. Windows에서는 경로에 한글이나 공백이 없는 곳을 고르세요.
@@ -440,7 +440,7 @@ cd ~/elk/elasticsearch-8.19.21
 
 ### 메모리가 8GB인 컴퓨터라면 (선택)
 
-Elasticsearch는 켜질 때 컴퓨터의 메모리 크기를 보고, 자신이 쓸 메모리(JVM 힙)를 스스로 정합니다. 메모리가 8GB인 컴퓨터에서는 Kibana와 15장부터 쓰는 AI 모델까지 함께 띄우면 메모리가 모자랄 수 있으므로, 처음 실행하기 전에 힙을 **2GB**로 정해 둡니다. 이 교재의 모든 실습은 힙 2GB에서 확인했습니다. 메모리가 16GB 이상이면 건너뜁니다. 메모리 크기는 Windows **설정 → 시스템 → 정보**, macOS **Apple 메뉴 → 이 Mac에 관하여**에서 봅니다.
+Elasticsearch는 켜질 때 컴퓨터의 메모리 크기를 보고, 자신이 쓸 메모리(JVM 힙)를 스스로 정합니다. 메모리가 8GB인 컴퓨터에서는 Kibana와 15장부터 쓰는 AI 모델까지 함께 띄우면 메모리가 모자랄 수 있으므로, 처음 실행하기 전에 힙을 **2GB**로 정해 둡니다. 힙 2GB로도 이 교재의 모든 실습을 할 수 있습니다. 메모리가 16GB 이상이면 건너뜁니다. 메모리 크기는 Windows **설정 → 시스템 → 정보**, macOS **Apple 메뉴 → 이 Mac에 관하여**에서 봅니다.
 
 VS Code로 `config` 폴더 안 `jvm.options.d` 폴더에 `heap.options` 파일을 만듭니다.
 
@@ -591,17 +591,17 @@ Kibana는 켜지는 데 1~3분 걸립니다. Kibana 터미널에 `Kibana has not
 
 ### 인증 코드 입력
 
-토큰을 넣으면 인증 코드를 묻습니다. Kibana 터미널에 나온 6자리 코드를 확인합니다.
+**Configure Elastic**을 누르면 **Verification required** 창이 열려 인증 코드를 묻습니다. 이때 Kibana 터미널에 나온 6자리 코드를 확인합니다.
 
 ```text
 Your verification code is:  875 425
 ```
 
-브라우저의 입력 칸에 **자신의 터미널에 나온 코드** 여섯 자리를 모두 넣은 뒤 **Verify**를 누릅니다.
+브라우저의 입력 칸에 **자신의 터미널에 나온 코드** 여섯 자리를 모두 넣은 뒤 **Verify**를 누릅니다. 터미널의 `?code=…` 주소를 눌러 열었다면 코드가 주소에 들어 있어 이 창 없이 바로 설정이 진행됩니다.
 
 ![Kibana 설정 진행 화면](images/kibana-verification-code.png "60%")
 
-설정이 진행되는 동안 브라우저를 닫거나 새로고침하지 않습니다. 끝나면 로그인 화면으로 바뀝니다.
+**Starting Elastic** 단계에서 Kibana가 마저 켜지느라 1~3분 걸립니다. 그동안 브라우저를 닫거나 새로고침하지 않습니다. 끝나면 로그인 화면으로 바뀝니다.
 
 ## 10. 비밀번호 바꾸고 Kibana 로그인
 

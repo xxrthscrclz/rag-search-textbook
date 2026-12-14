@@ -14,9 +14,10 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 MAX_CACHE_SIZE = 128  # 저장해 둘 벡터의 최대 개수
 
-model = SentenceTransformer(MODEL_NAME)
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 model.encode("준비 운동")  # 첫 계산에만 드는 준비 시간을 비교에서 빼려고 한 번 미리 돌린다
 
 embedding_cache = OrderedDict()  # 넣은 순서를 기억하는 사전

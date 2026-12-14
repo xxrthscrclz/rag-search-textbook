@@ -7,11 +7,13 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 | PDF | 내용 | 이럴 때 |
 | --- | --- | --- |
-| **개념 정리** | 실습에서 하는 일의 「왜」와 「무엇」만 모음 | 수업 전 예습, 시험·복습 |
+| **개념 정리** | 실습에서 하는 일의 「왜」와 「무엇」만 모음 | 수업 전 예습, 복습과 정리 |
 | **실습** | 따라 할 순서만 모음. 단계마다 관련 개념 번호(📘 C1…) 표시 | 실습 시간에 옆에 띄워 두고 따라 하기 |
 | **실습 + 개념 정리** | 가로 방향 A4. 왼쪽은 실습, 오른쪽은 그 단계의 개념 | 처음 공부할 때, 혼자 복습할 때 |
 
 실습 코드와 설정 파일은 PDF 안에 **전부** 들어 있어 PDF만 보고도 따라 할 수 있습니다. 같은 파일이 `labs/`에 장별로 들어 있습니다.
+
+교재 전체의 구성·원본 강의 자료와의 대응·실습 환경·검증 방법은 [교재 안내 PDF](pdf/00_교재_안내.pdf)(원고 [guide/교재_안내.md](guide/교재_안내.md))에 모았습니다.
 
 ## 차례
 
@@ -100,6 +102,7 @@ Node.js와 Google Chrome이 필요합니다.
 cd build
 npm install
 node build.mjs
+node guide.mjs      # 교재 안내 PDF (pdf/00_교재_안내.pdf) — 장 PDF를 만든 다음에
 ```
 
 `node build.mjs`는 모든 장을, `node build.mjs 01`은 1장만 만듭니다. 장마다 PDF 세 가지가 함께 만들어집니다. Chrome 위치는 macOS 기본 경로를 씁니다. 다른 곳에 있으면 `CHROME` 환경 변수로 알려 줍니다(Windows 예: `set CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe`).

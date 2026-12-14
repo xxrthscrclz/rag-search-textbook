@@ -54,11 +54,11 @@ uv run python -c "import sentence_transformers as st, torch; print(st.__version_
 Windows에서는 torch 버전 끝에 `2.15.0+cpu`처럼 `+cpu`가 붙습니다. Windows용 기본 PyTorch가 CPU로만 계산하는 판이라는 표시입니다. 이 교재의 실습은 CPU로 충분합니다. Windows에서 이 명령이 `Microsoft Visual C++ Redistributable is not installed` 안내와 `[WinError 126]` 오류로 끝나면 「문제가 생겼을 때」를 봅니다.
 
 > [!WARNING]
-> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다**(아래 「모델을 돌릴 수 없는 컴퓨터」에 해당하면 `--extra ui`). 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
+> 앞으로 `uv sync`를 다시 실행할 때도 **`--all-extras`를 붙입니다**(아래 「모델을 돌릴 수 없는 컴퓨터」에 해당하면 그 대신 `--extra ui`). 붙이지 않으면 uv가 「목록에 없는 패키지」로 보고 sentence-transformers와 streamlit을 지웁니다.
 
 ### 모델을 돌릴 수 없는 컴퓨터
 
-모델을 계산하는 패키지 PyTorch(`torch`)에는 정해진 컴퓨터용 설치 파일만 있습니다(개념 C5). 다음 맥에서는 `uv sync --all-extras`가 torch에서 멈추고, 추가 패키지가 **하나도 설치되지 않습니다.**
+모델을 계산하는 패키지 PyTorch(`torch`)에는 정해진 컴퓨터용 설치 파일만 있습니다(개념 C5). 다음 표의 맥에서는 `uv sync --all-extras`가 torch에서 멈추고, 추가 패키지가 **하나도 설치되지 않습니다.**
 
 | 컴퓨터 | 확인하는 곳 |
 | --- | --- |
@@ -84,7 +84,7 @@ uv sync --extra ui
 | 장 | `--precomputed`로 할 수 있는 것 | 할 수 없는 것 (출력 예시로 읽기) |
 | --- | --- | --- |
 | 15장 | 2절 Kibana 사용자 사전 | 3~6절과 직접 해보기 (문장을 모델로 직접 임베딩) |
-| 16장 | Kibana 실습 전부, `index_bge_m3.py --precomputed`·`--title --precomputed`, `vector_search.py --precomputed` | 2절 가)의 직접 계산, 7절 `save_embeddings.py`, 50개 밖의 질문 |
+| 16장 | Kibana 실습 전부, `vector_search.py --precomputed`, `index_bge_m3.py --precomputed`(`--title` 포함) | 2절 가)의 직접 계산, 7절 `save_embeddings.py`, 50개 밖의 질문 |
 | 17장 | Kibana 실습 전부, `rrf.py --precomputed`(필터·가중치·최소 유사도 포함), `es_rrf.py --precomputed`(체험판일 때), `compare_methods.py --no-rerank` | `rerank.py`, `rrf.py --rerank`, `compare_methods.py`의 RRF+리랭킹 줄 |
 | 18장 | 검색 화면 전체 (평가 질문 50개) | 검색 비교 탭의 **리랭킹** 체크박스 |
 
@@ -126,7 +126,7 @@ POST /_analyze
 
 > 📘 개념 [C2. 벡터와 임베딩](concept.md#c2-벡터와-임베딩)
 
-[`labs/15_embeddings/embeddings.py`](../../labs/15_embeddings/embeddings.py) 전체입니다. 한국어 문장과 영어 문장 하나씩을 한 번에 벡터로 바꿉니다.
+[`labs/15_embeddings/embeddings.py`](../../labs/15_embeddings/embeddings.py) 전체입니다. 한국어 문장과 영어 문장을 한 번에 벡터로 바꿉니다.
 
 ```python file=labs/15_embeddings/embeddings.py
 """15장 실습: bge-m3 모델로 문장 두 개를 벡터(임베딩)로 바꾼다.
@@ -140,11 +140,15 @@ POST /_analyze
 import os
 from math import hypot
 
-# bge-m3 저장소에는 .bin 형식의 가중치만 있다. 이 설정이 없으면 transformers가
-# 같은 모델을 safetensors 형식으로 한 번 더(약 2.3GB) 내려받는다. 모델을 불러오기 전에 둔다.
+# bge-m3 저장소에는 .bin 형식의 가중치만 있다. 이 설정이 없으면 transformers가 같은
+# 모델을 safetensors 형식으로 한 번 더(약 2.3GB) 내려받는다. 모델을 불러오기 전에 둔다.
 os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 from sentence_transformers import SentenceTransformer
+
+MODEL_NAME = "BAAI/bge-m3"
+# 모델이 새로 올라와도 교재와 같은 결과가 나오도록 버전(커밋)을 고정한다
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 
 sentences = [
     "서울은 대한민국의 수도이다.",
@@ -152,7 +156,7 @@ sentences = [
 ]
 
 # 처음에는 인터넷에서 내려받고, 다음부터는 내 컴퓨터에 저장된 사본을 읽는다
-model = SentenceTransformer("BAAI/bge-m3")
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 print("계산 장치:", model.device)
 
 # 여러 문장을 목록으로 한 번에 넣는다. normalize_embeddings=True는 벡터 길이를 1로 맞춘다
@@ -200,6 +204,8 @@ The capital of France is Paris.
 
 `model.encode()`에 문장 **목록**을 넣으면 여러 문장을 한 번에 계산합니다. 색인할 때는 이렇게 묶어서 넣고, 검색할 때는 질문 하나를 넣습니다.
 
+코드의 `MODEL_REVISION`은 받을 모델 버전을 커밋으로 고정해, 언제 받아도 교재와 같은 파일을 받게 합니다. 다른 버전을 쓰면 점수가 조금 달라질 수 있습니다(개념 C5).
+
 ## 4. 코사인 유사도 직접 계산하기
 
 > 📘 개념 [C3. 코사인 유사도와 정규화](concept.md#c3-코사인-유사도와-정규화)
@@ -222,6 +228,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 from sentence_transformers import SentenceTransformer
 
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
+
 
 def cosine_similarity(left, right):
     """두 벡터의 내적을 각 벡터 길이의 곱으로 나눈다. 1에 가까울수록 방향이 비슷하다."""
@@ -234,7 +243,7 @@ questions = [
     "인간의 몸에는 몇 개의 뼈가 있는가?",
 ]
 
-model = SentenceTransformer("BAAI/bge-m3")
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 vectors = model.encode(questions, normalize_embeddings=True)
 
 for i, j in combinations(range(len(questions)), 2):
@@ -286,6 +295,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 from sentence_transformers import SentenceTransformer
 
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
+
 original = "난 인위적인 소개팅보다 자만추 스타일이야."
 rewritten = "난 인위적인 소개팅보다 자연스럽게 사람을 만나서 친해지는 방식을 선호해."
 reference = "소개팅처럼 억지로 짜인 자리보다는 학교, 직장, 모임 등 일상에서 자연스럽게 인연이 생기는 것을 좋아한다."
@@ -296,7 +308,7 @@ def cosine_similarity(left, right):
     return sumprod(left, right) / (hypot(*left) * hypot(*right))
 
 
-model = SentenceTransformer("BAAI/bge-m3")
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 
 for sentence in sentences:
     pieces = model.tokenizer.tokenize(sentence)  # 모델이 실제로 읽는 토큰 조각
@@ -317,13 +329,18 @@ uv run labs/15_embeddings/tokenize_demo.py
 
 ```text
 토큰화: 난 인위적인 소개팅보다 자만추 스타일이야.
-  조각 14개: ['▁난', '▁인', '위', '적인', '▁소개', '팅', '보다', '▁자', '만', '추', '▁스타일', '이', '야', '.']
+  조각 14개: ['▁난', '▁인', '위', '적인', '▁소개', '팅', '보다', '▁자', '만', '추',
+    '▁스타일', '이', '야', '.']
 
 토큰화: 난 인위적인 소개팅보다 자연스럽게 사람을 만나서 친해지는 방식을 선호해.
-  조각 20개: ['▁난', '▁인', '위', '적인', '▁소개', '팅', '보다', '▁자연스럽게', '▁사람을', '▁만나', '서', '▁친', '해', '지는', '▁방식', '을', '▁선', '호', '해', '.']
+  조각 20개: ['▁난', '▁인', '위', '적인', '▁소개', '팅', '보다', '▁자연스럽게',
+    '▁사람을', '▁만나', '서', '▁친', '해', '지는', '▁방식', '을', '▁선', '호', '해', '.']
 
-토큰화: 소개팅처럼 억지로 짜인 자리보다는 학교, 직장, 모임 등 일상에서 자연스럽게 인연이 생기는 것을 좋아한다.
-  조각 30개: ['▁소개', '팅', '처럼', '▁', '억', '지로', '▁', '짜', '인', '▁자리', '보다는', '▁학교', ',', '▁직장', ',', '▁모', '임', '▁등', '▁일상', '에서', '▁자연스럽게', '▁인', '연', '이', '▁생기', '는', '▁것을', '▁좋아', '한다', '.']
+토큰화: 소개팅처럼 억지로 짜인 자리보다는 학교, 직장, 모임 등 일상에서 자연스럽게
+        인연이 생기는 것을 좋아한다.
+  조각 30개: ['▁소개', '팅', '처럼', '▁', '억', '지로', '▁', '짜', '인', '▁자리',
+    '보다는', '▁학교', ',', '▁직장', ',', '▁모', '임', '▁등', '▁일상', '에서',
+    '▁자연스럽게', '▁인', '연', '이', '▁생기', '는', '▁것을', '▁좋아', '한다', '.']
 
 코사인 유사도
   원문 ↔ 풀어 쓴 문장: 0.8216
@@ -358,9 +375,10 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
 MAX_CACHE_SIZE = 128  # 저장해 둘 벡터의 최대 개수
 
-model = SentenceTransformer(MODEL_NAME)
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 model.encode("준비 운동")  # 첫 계산에만 드는 준비 시간을 비교에서 빼려고 한 번 미리 돌린다
 
 embedding_cache = OrderedDict()  # 넣은 순서를 기억하는 사전

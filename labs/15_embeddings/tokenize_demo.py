@@ -15,6 +15,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 from sentence_transformers import SentenceTransformer
 
+MODEL_NAME = "BAAI/bge-m3"
+MODEL_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"  # 교재 출력과 같은 모델 버전
+
 original = "난 인위적인 소개팅보다 자만추 스타일이야."
 rewritten = "난 인위적인 소개팅보다 자연스럽게 사람을 만나서 친해지는 방식을 선호해."
 reference = "소개팅처럼 억지로 짜인 자리보다는 학교, 직장, 모임 등 일상에서 자연스럽게 인연이 생기는 것을 좋아한다."
@@ -25,7 +28,7 @@ def cosine_similarity(left, right):
     return sumprod(left, right) / (hypot(*left) * hypot(*right))
 
 
-model = SentenceTransformer("BAAI/bge-m3")
+model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
 
 for sentence in sentences:
     pieces = model.tokenizer.tokenize(sentence)  # 모델이 실제로 읽는 토큰 조각

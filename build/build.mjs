@@ -45,6 +45,8 @@ const stripTags = (s) => s.replace(/<[^>]+>/g, '');
 const WIDE = /[ᄀ-ᅟ①-⓿☀-➿⺀-〾぀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{1F000}-\u{1FAFF}]/u;
 const cols = (s) => [...s].reduce((n, c) => n + (WIDE.test(c) ? 2 : 1), 0);
 const fail = (msg) => { throw new Error(msg); };
+// 첫 쪽 정보 상자의 하이픈 든 영문 이름(rag-miracl-ko-bm25, --all-extras 등)이 하이픈에서 갈리지 않게 묶는다
+const keepWords = (s) => esc(s).replace(/[\w./]+(?:-[\w./]+)+/g, (m) => (m.length > 22 ? m : `<span class="nwt">${m}</span>`));   // 긴 이름은 좁은 상자에서 줄을 늘리므로 그대로
 
 // GitHub이 제목에 붙이는 앵커 규칙 (github-slugger 와 같음)
 export function ghSlug(text) {
@@ -162,10 +164,13 @@ function makeMarked(ctx) {
         const id = `${ctx.prefix}h${++ctx.hid}`;
         if (depth === 2) {
           const n = inner.match(/^(C?\d+)\.\s+/);
-          if (n) return `<h2 id="${id}" class="sec"><span class="no">${n[1]}</span><span>${inner.slice(n[0].length)}</span></h2>\n`;
+          if (n) return `<h2 id="${id}" class="sec"><span class="no">${n[1]}</span><span class="sr">. </span><span>${inner.slice(n[0].length)}</span></h2>\n`;
           return `<h2 id="${id}" class="sec plain">${inner}</h2>\n`;
         }
         return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
+      },
+      codespan({ text }) {   // 코드 속 낱말(인덱스 이름·옵션 등)은 하이픈에서 줄이 갈리지 않게 낱말마다 한 덩어리로 묶는다 (빈칸에서만 줄을 나눔)
+        return `<code>${text.split(/( +)/).map((w) => (/^ +$/.test(w) || w.length > 40 || !/-/.test(w) ? esc(w) : `<span class="nw${w.length > 22 ? ' l' : ''}">${esc(w)}</span>`)).join('')}</code>`;
       },
       code({ text, lang }) {
         const info = (lang || '').trim();
@@ -242,8 +247,8 @@ function fixBold(src) {
     if (i % 2) return p;
     const codes = [];
     const held = p.replace(/`[^`\n]+`/g, (m) => `\u0000${codes.push(m) - 1}\u0000`);   // 코드 표시는 잠시 빼 두고
-    return held.replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, '<strong>$1</strong>')       // **…`코드`…** 도 굵게
-      .replace(/(?<!~)~(?!~)/g, '\\~')                                                    // 1~6장 같은 범위가 취소선이 되지 않게
+    return held.replace(/^(?!\s*<).*$/gm, (ln) => ln.replace(/(?<!~)~(?!~)/g, '\\~'))   // 1~6장 같은 범위가 취소선이 되지 않게 (날 HTML 줄은 그대로: 거기선 \~가 그대로 찍힘)
+      .replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, '<strong>$1</strong>')                // **…`코드`…** 도 굵게
       .replace(/\u0000(\d+)\u0000/g, (_, n) => codes[n]);
   }).join('');
 }
@@ -279,9 +284,9 @@ function opener(ch, kind, tocItems) {
     : kind === 'lab' ? `<div class="op-label">이 장에서 할 것</div>${goalList(meta.lab_goals)}`
     : `<div class="op-goals2"><div><div class="op-label">이 장에서 할 것</div>${goalList(meta.lab_goals)}</div><div><div class="op-label">이 장에서 이해할 것</div>${goalList(meta.concept_goals)}</div></div>`;
   const chips = [
-    meta.prereq && `<div><b>먼저 볼 장</b><span>${esc(meta.prereq)}</span></div>`,
+    meta.prereq && `<div><b>먼저 볼 장</b><span>${keepWords(meta.prereq)}</span></div>`,
     kind !== 'concept' && meta.lab && `<div><b>실습 코드</b><span><code>${esc(meta.lab)}</code></span></div>`,
-    meta.data && `<div><b>사용 데이터</b><span>${esc(meta.data)}</span></div>`,
+    meta.data && `<div><b>사용 데이터</b><span>${keepWords(meta.data)}</span></div>`,
   ].filter(Boolean).join('');
   const how = {
     concept: '실습에서 하는 일의 「왜」와 「무엇」을 모았습니다. 각 절 제목 아래에 이 개념을 쓰는 실습 단계가 적혀 있습니다.',
@@ -320,6 +325,7 @@ function page(ch, kind, body) {
 <style>${hlcss}</style><style>${css}</style>
 <style>:root{--c:${part.color}}</style>
 <script src="${mermaid}"></script>
+<script>mermaid.initialize({ startOnLoad: false });   // 곧바로 끈다: 켜 두면 mermaid가 load 때 기본 테마로 첫 그림을 먼저 그려 버린다</script>
 </head><body class="k-${kind}">
 ${body}
 <script>
@@ -418,7 +424,15 @@ async function toPdf(browser, ch, kind, body) {
   fs.mkdirSync(path.join(OUT_PDF, k.dir), { recursive: true });
   const out = path.join(OUT_PDF, k.dir, `${name}.pdf`);
   await tab.pdf({ path: out, preferCSSPageSize: true, printBackground: true, outline: true, tagged: true });
+  // 쪽 폭을 넘는 표·상자가 있으면 크롬이 PDF 전체를 줄여 찍으므로(글자가 작아지고 잘림) 인쇄 폭으로 다시 재어 막는다
+  const width = Math.floor((kind === 'side' ? 271 : 176) * 96 / 25.4);   // 쪽 폭 − 좌우 여백 (textbook.css @page)
+  await tab.setViewport({ width, height: 1000 });
+  await tab.emulateMediaType('print');
+  const wide = await tab.evaluate((w) => [...document.querySelectorAll('main *')]
+    .filter((el) => el.getBoundingClientRect().right > w + 1 && !(el.parentElement.getBoundingClientRect().right > w + 1))
+    .map((el) => `${el.tagName.toLowerCase()} 「${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}」`), width);
   await tab.close();
+  if (wide.length) { fs.rmSync(out); fail(`${ch.dir} ${kind}: 쪽 폭을 넘는 요소가 있어 PDF가 줄어듭니다 — ${wide.slice(0, 3).join(', ')}`); }
   console.log(`✓ ${path.relative(ROOT, out)}`);
 }
 

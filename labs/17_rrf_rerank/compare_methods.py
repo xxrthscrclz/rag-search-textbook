@@ -26,6 +26,8 @@ from elasticsearch import AuthenticationException, Elasticsearch, NotFoundError
 from elasticsearch import ConnectionError as ESConnectionError
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "miracl-ko-small"
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
 INDEX = "rag-miracl-ko-bge-m3-title-body"
 TOP_K = 10
 RANK_CONSTANT = 60
@@ -62,7 +64,8 @@ def load_reranker():
     os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")   # 15장: safetensors 사본을 또 받지 않게
     from sentence_transformers import CrossEncoder
 
-    return CrossEncoder("BAAI/bge-reranker-v2-m3")   # 순서만 보므로 기본값(sigmoid) 그대로 쓴다
+    # 순서만 보므로 기본값(sigmoid) 그대로 쓴다
+    return CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION)
 
 
 def rank_lists(es, reranker, question, question_vector):

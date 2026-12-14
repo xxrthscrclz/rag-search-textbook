@@ -56,14 +56,18 @@ flowchart LR
         F1 --> P1["교수 A"]
         F1 --> P2["교수 B"]
     end
+```
+
+리버스 프록시를 쓰면 사용자는 뒤에 어떤 서버가 몇 대 있는지 몰라도 됩니다. 접수 창구 하나에만 요청하면 됩니다. 그리고 **모든 요청이 접수 창구를 지나가므로**, 이곳의 기록(접근 로그)만 모아도 서비스 전체에 들어온 요청을 볼 수 있습니다.
+
+```mermaid
+flowchart LR
     subgraph R["리버스 프록시"]
         S2["학생"] --> R1["접수 창구"]
         R1 -->|수학 질문| P3["수학 교수"]
         R1 -->|영어 질문| P4["영어 교수"]
     end
 ```
-
-리버스 프록시를 쓰면 사용자는 뒤에 어떤 서버가 몇 대 있는지 몰라도 됩니다. 접수 창구 하나에만 요청하면 됩니다. 그리고 **모든 요청이 접수 창구를 지나가므로**, 이곳의 기록(접근 로그)만 모아도 서비스 전체에 들어온 요청을 볼 수 있습니다.
 
 ## C3. Nginx와 Kubernetes Ingress — 여러 앱 앞의 입구
 
@@ -77,7 +81,7 @@ flowchart LR
     N <-->|요청 · 응답| U["사용자"]
 ```
 
-그림은 앱을 왼쪽, 사용자를 오른쪽에 두었습니다. 요청은 오른쪽에서 왼쪽으로, 응답은 그 반대로 오가므로 선 하나에 양쪽 화살표로 그렸습니다.
+요청은 사용자에서 Nginx를 거쳐 앱으로, 응답은 그 반대로 흐릅니다.
 
 **Kubernetes**(컨테이너로 만든 앱을 여러 서버에 나눠 띄우고 관리하는 플랫폼)에서는 같은 구조를 다음 부품으로 만듭니다([Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/), [Service](https://kubernetes.io/docs/concepts/services-networking/service/)).
 
@@ -259,7 +263,7 @@ flowchart LR
 
 Elasticsearch는 스스로 만든 CA로 HTTPS 인증서를 발급합니다(1장 C10). Python 실습에서는 내 컴퓨터 안에서만 통신하므로 `verify_certs=False`로 확인을 껐지만(1장 C13), Filebeat에는 **그 CA의 인증서 파일** `http_ca.crt`를 알려 주어 제대로 확인하게 합니다. 같은 폴더의 `http.p12`는 서버 자신의 인증서와 비밀 키 묶음이라 여기에 쓰는 파일이 아닙니다.
 
-Filebeat의 기본 확인 방식(`ssl.verification_mode`의 기본값 `full`)은 인증서가 이 CA에서 발급됐는지와 함께, 접속한 주소의 이름(`localhost`)이 인증서에 적혀 있는지도 봅니다([SSL 설정](https://www.elastic.co/guide/en/beats/filebeat/8.19/configuration-ssl.html#client-verification-mode)). 인터넷의 예제에서 `ssl.verification_mode: none`으로 확인을 끄는 설정을 볼 수 있지만, 그러면 서버인 척하는 상대에게도 비밀번호를 보내게 되므로 쓰지 않습니다.
+Filebeat의 기본 확인 방식(`ssl.verification_mode`의 기본값 `full`)은 인증서가 이 CA에서 발급됐는지와 함께, 접속한 주소의 이름(`localhost`)이 인증서에 적혀 있는지도 봅니다([SSL 설정](https://www.elastic.co/guide/en/beats/filebeat/8.19/configuration-ssl.html#client-verification-mode)). 인터넷의 예제에서 `ssl.verification_mode: none`으로 확인을 끄는 설정을 볼 수 있지만, 그러면 가짜 서버에도 비밀번호를 보내게 되므로 쓰지 않습니다.
 
 ### 키스토어 — 설정 파일에 비밀번호를 적지 않기
 
@@ -273,7 +277,7 @@ flowchart LR
 
 - 설정 파일의 `${이름}`은 실행할 때 **키스토어 → 환경 변수** 순서로 찾아 바꿉니다.
 - macOS 설정 파일의 `${HOME}`도 같은 방법으로 환경 변수 `HOME`(내 홈 폴더, `/Users/내이름`)으로 바뀝니다. 그래서 설정 파일에 내 계정 이름을 적지 않아도 됩니다.
-- 키스토어 파일은 Filebeat 폴더 안에만 있습니다. 교재 저장소에는 비밀번호가 들어가지 않습니다.
+- 키스토어 파일은 Filebeat 폴더에만 있어 교재 저장소에는 비밀번호가 들어가지 않습니다.
 - 값은 `keystore add` 명령 뒤에 적지 않고, 명령이 `Enter value for …:`로 물을 때 입력합니다. 명령줄에 적으면 터미널의 명령 기록(위 화살표로 다시 부르는 목록)에 비밀번호가 남기 때문입니다.
 - 키스토어는 값을 알아보기 어렵게 바꿔(난독화) 저장할 뿐 강한 암호는 아닙니다([키스토어](https://www.elastic.co/guide/en/beats/filebeat/8.19/keystore.html)). 그래서 Filebeat 폴더, 특히 `data` 폴더를 남에게 주거나 공개 저장소에 올리지 않습니다.
 

@@ -65,7 +65,7 @@ xpack.reporting.encryptionKey: 3d4e5f…(64자)
 xpack.security.encryptionKey: 6a7b8c…(64자)
 ```
 
-이 명령은 키를 **보여 주기만** 하고 파일에는 쓰지 않습니다. VS Code로 `kibana.yml`을 열어 **맨 아래에 세 줄을 그대로 붙여 넣고** 저장합니다.
+이 명령은 키를 **보여 주기만** 합니다. VS Code로 `kibana.yml`을 열어 **맨 아래에 세 줄을 그대로 붙여 넣고** 저장합니다.
 
 ```bat Windows
 code C:\elk\kibana-8.19.21\config\kibana.yml
@@ -92,7 +92,7 @@ cd ~/elk/kibana-8.19.21
 ./bin/kibana
 ```
 
-1~3분 뒤 브라우저에서 `http://localhost:5601`에 다시 로그인합니다. 세션 키가 바뀌었으므로 로그인 화면이 다시 나오는 것이 정상입니다.
+1~3분 뒤 `http://localhost:5601`에 다시 로그인합니다. 세션 키가 바뀌었으므로 로그인 화면이 나오는 것이 정상입니다.
 
 ### 적용 확인
 
@@ -126,7 +126,7 @@ GET _license/trial_status
 첫 응답의 `"type"`이 `"basic"`, 둘째 응답이 `{"eligible_to_start_trial": true}`이면 켤 수 있습니다. 첫 응답의 `"type"`이 이미 `"trial"`이고 `"status"`가 `"active"`이면 Trial이 켜져 있는 것이므로 이 절을 건너뜁니다.
 
 > [!IMPORTANT]
-> Trial은 **같은 메이저 버전(8.x)에서 한 번만** 켤 수 있고, 켠 순간부터 30일이 흐릅니다. 10장까지 이어서 할 수 있는 날에 켭니다. `eligible_to_start_trial`이 `false`이고 `type`이 `basic`이면 이미 Trial을 쓴 것이므로, 5절(경보 확인)까지 진행하고 12절의 「Trial이 끝난 뒤 복습할 때」를 따릅니다.
+> Trial은 **같은 메이저 버전(8.x)에서 한 번만** 켤 수 있고, 켠 순간부터 30일이 흐릅니다. 10장까지 이어서 할 수 있는 날에 켭니다. `eligible_to_start_trial`이 `false`이고 `type`이 `basic`이거나 `status`가 `expired`이면 이미 Trial을 쓴 것이므로, 5절(경보 확인)까지 진행하고 12절의 「Trial이 끝난 뒤 복습할 때」를 따릅니다.
 
 다음 두 방법 중 **하나만** 합니다.
 
@@ -183,10 +183,10 @@ Kibana 왼쪽 메뉴에서 **Security → Rules**를 열고 **Detection rules (S
 event.dataset: "spring.application" and event.category: "authentication" and event.outcome: "failure"
 ```
 
-4. **Group by**: `source.ip`를 입력하고 목록에서 **정확히 `source.ip`**를 누릅니다. 이어서 `user.name`도 같은 방법으로 추가합니다.
+4. **Group by**: `source.ip`를 입력하고 목록에서 **정확히 `source.ip`**를 누릅니다. `user.name`도 같은 방법으로 추가합니다.
 5. **Threshold**: 기본값 `200`을 지우고 `10`을 넣습니다.
 
-![Define rule 단계 — 인덱스 패턴, Group by 두 필드, Threshold 10](images/rule-define.png "80%")
+![Define rule 단계 — 인덱스 패턴, Group by 두 필드, Threshold 10](images/rule-define.png "77%")
 
 > [!WARNING]
 > Group by에 `user.name`을 입력하면 `client.user.name`, `destination.user.name`처럼 이름이 비슷한 필드가 여럿 나옵니다. `Enter`를 누르면 아무것도 들어가지 않아 칸을 벗어날 때 빨간 경고가 뜨거나, 마우스가 올라가 있던 다른 줄의 필드가 들어갑니다. 목록에서 **`user.name`만 있는 줄을 마우스로** 누릅니다.
@@ -378,7 +378,7 @@ INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
 
 ### 직접 보내 보기
 
-Kibana를 연결하기 전에 앱 혼자 잘 받는지 시험합니다. 브라우저에서 `http://127.0.0.1:8081/docs`를 열면 FastAPI가 만든 API 문서 화면이 나옵니다. **POST /webhook/siem**을 펼치고 **Try it out**을 누른 뒤, **Request body**를 다음 JSON으로 바꾸고 **Execute**를 누릅니다.
+Kibana를 연결하기 전에 앱 혼자 잘 받는지 시험합니다. `http://127.0.0.1:8081/docs`를 열면 FastAPI가 만든 API 문서 화면이 나옵니다. **POST /webhook/siem**을 펼치고 **Try it out**을 누른 뒤, **Request body**를 다음 JSON으로 바꿉니다.
 
 ```json
 {
@@ -390,7 +390,7 @@ Kibana를 연결하기 전에 앱 혼자 잘 받는지 시험합니다. 브라�
 }
 ```
 
-**Response body**에 `{"received": true, "alert_id": "connector-test-001"}`가 나오고, 수신 앱 터미널에 받은 내용이 찍힙니다. 보내지 않은 `source_ip`·`user_name`은 `null`(없음)입니다.
+**Execute**를 누르면 **Response body**에 `{"received": true, "alert_id": "connector-test-001"}`가, 수신 앱 터미널에 받은 내용이 나옵니다. 보내지 않은 `source_ip`·`user_name`은 `null`(없음)입니다.
 
 ```text
 INFO:     SIEM 경보 수신:
@@ -406,7 +406,7 @@ INFO:     SIEM 경보 수신:
 INFO:     127.0.0.1:60626 - "POST /webhook/siem HTTP/1.1" 200 OK
 ```
 
-이번에는 `"severity": "low"`를 `"severity": "unknown"`으로 바꿔 **Execute**를 누릅니다. 응답 코드가 **422**이고, 어느 필드가 왜 틀렸는지 알려 줍니다. 터미널에는 「SIEM 경보 수신」이 찍히지 않습니다. 검사에서 걸려 함수가 실행되지 않았기 때문입니다.
+이번에는 `"severity"`를 `"low"`에서 `"unknown"`으로 바꿔 **Execute**를 누릅니다. 응답 코드가 **422**이고, 어느 필드가 왜 틀렸는지 알려 줍니다. 터미널에는 「SIEM 경보 수신」이 찍히지 않습니다. 검사에서 걸려 함수가 실행되지 않았기 때문입니다.
 
 ```text
 {
@@ -553,7 +553,7 @@ Kibana를 실행한 터미널에는 실패 원인이 찍힙니다. `ECONNREFUSED
 
 ### Trial이 끝난 뒤 복습할 때
 
-Trial이 끝나면 라이선스는 자동으로 Basic이 되고, 같은 8.x 버전에서는 다시 켤 수 없습니다. 이때 이 장에서 되는 것과 안 되는 것은 다음과 같습니다.
+Trial이 끝나도 라이선스는 저절로 Basic이 되지 않습니다. `GET _license`의 `type`이 `trial`, `status`가 `expired`이면 Kibana가 규칙과 커넥터를 모두 멈추므로, **License Management**에서 **Revert to Basic** → **Confirm**을 눌러 Basic으로 바꿉니다(Dev Tools에서는 `POST _license/start_basic?acknowledge=true`). Trial은 같은 8.x 버전에서 다시 켤 수 없습니다. Basic으로 바꾼 뒤 이 장에서 되는 것과 안 되는 것은 다음과 같습니다.
 
 | 실습 | Trial이 끝난 뒤 |
 | --- | --- |
@@ -613,7 +613,7 @@ Kibana 안에서 「경보가 생기면 어딘가로 보내기」를 연습하�
 | 1절 키 생성 명령이 `No keys to write` | `kibana.yml`에 이미 키가 있습니다. 새로 만들지 말고 그대로 씁니다. |
 | Kibana를 다시 켰더니 `kibana.yml` 오류로 꺼짐 | 붙여 넣은 줄 앞에 공백이 생겼거나 같은 설정이 두 번 들어갔는지 확인합니다. 각 줄은 맨 앞에서 시작해야 합니다. |
 | `start_trial`이 `"trial_was_started": false` | 이 8.x 버전에서 이미 Trial을 쓴 적이 있습니다. 12절의 「Trial이 끝난 뒤 복습할 때」를 따릅니다. |
-| Webhook 커넥터를 만들 때 라이선스 오류 | 라이선스가 `trial`인지 확인하고, 켠 지 얼마 안 됐으면 1분쯤 뒤 새로 고칩니다. |
+| **Webhook** 카드가 흐리고 눌리지 않음 | 라이선스가 `trial`인지 확인하고, 켠 지 얼마 안 됐으면 1분쯤 뒤 새로 고칩니다. |
 | `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | Group by에 빨간 경고나 다른 필드 | `Enter`로 넣으려 했습니다. 남은 글자나 잘못 들어간 항목(×)을 지우고, 목록에서 정확한 이름을 마우스로 누릅니다. |
 | 5절에서 경보가 안 생김 | 로그를 덧붙인 지 6분이 지났으면 다시 덧붙입니다. 규칙 화면의 Last response, Index Patterns(`filebeat-*`), KQL 오타를 봅니다. |

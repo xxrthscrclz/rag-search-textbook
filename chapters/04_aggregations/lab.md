@@ -2,8 +2,6 @@
 
 Kibana에 들어 있는 샘플 주문 데이터(주문 4,675건)를 넣고, 주문을 요일·가격대별로 나눠 세고 더해 봅니다. 요청은 **Kibana Dev Tools**에서 보내고, 마지막에 같은 집계를 **Python**으로 실행해 요일별 보고서를 출력합니다.
 
-> 📘 개념 [C1. 집계 요청과 응답](concept.md#c1-집계-요청과-응답)
-
 | 이 장에서 쓰는 것 | 이름 |
 | --- | --- |
 | 인덱스 | `kibana_sample_data_ecommerce` (Kibana 샘플 데이터) |
@@ -337,7 +335,7 @@ GET kibana_sample_data_ecommerce/_search
 }
 ```
 
-버킷은 문서 수가 많은 순서입니다. 일곱 버킷의 합은 4,675로 전체와 같습니다. 주문 하나에 요일은 하나뿐이기 때문입니다.
+버킷은 문서 수가 많은 순서입니다. 주문마다 요일은 하나라서 일곱 버킷의 합(4,675)이 전체와 같습니다.
 
 ### 버킷 수 줄이기와 오차 보기
 
@@ -476,7 +474,7 @@ GET kibana_sample_data_ecommerce/_search
 | histogram | 4672 + 263 + 12 + 1 + 1 + 1 = 4950 | 4675 |
 | range | 4341 + 1902 + 263 + 13 = 6519 | 4675 |
 
-`products.base_price`는 주문마다 상품 수만큼 값이 있는 배열입니다. 상품 가격이 20과 70인 주문(개념 C5의 주문 A)은 histogram에서는 `0~100` 구간 하나에 한 번 세어지지만, range에서는 `0~50`과 `50~100` 두 구간에 한 번씩 세어집니다. 그래서 구간을 잘게 나눌수록 합이 커질 수 있습니다. range에는 1000 이상 구간이 없어 1079.98짜리 상품 가격은 어느 range 버킷에도 들어가지 않습니다. 다만 그 주문(739290)에는 349.98·399.98·419.98짜리 상품도 함께 있어, 주문 자체는 `200.0-1000.0` 버킷에 세어집니다.
+`products.base_price`는 주문마다 상품 수만큼 값이 있는 배열입니다. 상품 가격이 20과 70인 주문(개념 C5의 주문 A)은 histogram에서는 `0~100` 구간 하나에 한 번 세어지지만, range에서는 `0~50`과 `50~100` 두 구간에 한 번씩 세어집니다. 그래서 구간을 잘게 나눌수록 합이 커질 수 있습니다. range에는 1000 이상 구간이 없어 1079.98짜리 상품 가격은 어느 range 버킷에도 들어가지 않습니다. 다만 그 주문(739290)에는 349.98·399.98·419.98짜리 상품도 함께 들어 있어, 주문 자체는 `200.0-1000.0` 버킷에 세어집니다.
 
 ## 8. 집계 겹치기
 
@@ -928,6 +926,6 @@ GET kibana_sample_data_ecommerce/_search
 | terms 결과가 10개만 나온다 | `size` 기본값이 10입니다. 더 필요하면 `size`를 늘립니다. |
 | `buckets_path` 오류(`No aggregation … found for path [경로]`) | 경로의 집계 이름이 요청의 이름과 같은지, 형제 파이프라인 집계면 `버킷집계>메트릭` 꼴인지 확인합니다. |
 | `cumulative_sum aggregation [이름] must have a histogram, date_histogram or auto_date_histogram as parent` | 부모 파이프라인 집계(`cumulative_sum`, `derivative`)를 `terms` 안에 넣었습니다. `histogram`이나 `date_histogram` 안에 넣습니다. |
-| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더(`rag-search-textbook`) 밖에서 실행했습니다. 터미널 줄 앞의 경로가 그 폴더 이름으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | `weekday_report.py`에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
 | `weekday_report.py`에서 `인덱스가 없습니다` | 샘플 데이터를 넣지 않았거나 지웠습니다. 1절을 합니다. |

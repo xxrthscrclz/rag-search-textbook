@@ -116,11 +116,11 @@ Elastic Stack은 기능마다 필요한 **구독 등급**(라이선스)이 다�
 | **Webhook 커넥터** (유료 등급 Gold 이상 기능) | ❌ | ✅ |
 | Elasticsearch 내장 RRF `retriever.rrf` (17장 C6) | ❌ | ✅ |
 
-Basic에서 Webhook 커넥터를 만들려고 하면 `Action type .webhook is disabled because your basic license does not support it.` 오류로 거절됩니다. 그래서 이번 장은 **Trial** 라이선스를 켭니다. Trial은 유료 기능을 모두 써 볼 수 있는 체험 라이선스입니다([Trial 시작 API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/start-trial.html)).
+Basic에서는 커넥터를 고르는 화면의 **Webhook** 카드가 흐리게 막혀 있고, 마우스를 올리면 `This connector requires a Gold license.`가 나옵니다. 그래서 이번 장은 **Trial** 라이선스를 켭니다. Trial은 유료 기능을 모두 써 볼 수 있는 체험 라이선스입니다([Trial 시작 API](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/start-trial.html)).
 
 - 기간은 **30일**입니다. 켠 시각부터 셉니다.
 - **같은 메이저 버전(8.x)에서 한 번만** 켤 수 있습니다. 한 번 켠 뒤에는 `GET _license/trial_status`의 `eligible_to_start_trial`이 `false`가 됩니다.
-- 기간이 끝나면 **자동으로 Basic으로 돌아갑니다.** 데이터·규칙·경보는 그대로 남고 수집·검색·탐지는 계속 되지만, Webhook 커넥터는 다시 쓸 수 없게 되어 경보가 앱으로 전달되지 않습니다.
+- 기간이 끝나도 **저절로 Basic이 되지 않고** 만료된 Trial(`status`가 `expired`)로 남습니다. 이때는 규칙·커넥터가 모두 멈추고 인덱스 통계(`_stats`) 요청도 막히므로 **Revert to Basic**으로 Basic으로 바꿉니다(실습 12절). 데이터·규칙·경보는 그대로 남지만 Webhook 커넥터는 다시 쓸 수 없습니다.
 - 더 써야 하면 Elastic에 [Trial 연장](https://www.elastic.co/trialextension)을 신청하거나 유료 라이선스를 등록합니다.
 
 > [!IMPORTANT]
@@ -192,7 +192,7 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 | `{{context.rule.id}}` | `8e61f17e-bfcd-…` (규칙 ID) |
 | `{{context.rule.name}}` | `반복 로그인 실패 탐지` |
 | `{{context.rule.severity}}` | `high` |
-| `{{date}}` | `2026-12-11T05:15:46.659Z` (규칙이 액션을 보내기로 정한 시각, UTC) |
+| `{{date}}` | `2026-12-11T05:15:46.659Z` (액션을 보내기로 정한 시각, UTC) |
 | `{{#context.alerts}}{{source.ip}}{{/context.alerts}}` | `198.51.100.23` |
 | `{{#context.alerts}}{{user.name}}{{/context.alerts}}` | `admin` |
 
@@ -216,15 +216,16 @@ Kibana는 받는 쪽의 **응답 코드**로 성공과 실패를 판단합니다
 | `alert_id` | ✅ | 빈 문자열 안 됨 | `{{alert.id}}` |
 | `rule_id` | ✅ | 빈 문자열 안 됨 | `{{context.rule.id}}` |
 | `rule_name` | ✅ | 빈 문자열 안 됨 | `{{context.rule.name}}` |
-| `severity` | ✅ | `low`·`medium`·`high`·`critical` 중 하나 | `{{context.rule.severity}}` |
+| `severity` | ✅ | `low`, `medium`, `high`, `critical` 중 하나 | `{{context.rule.severity}}` |
 | `action_time` | ✅ | 빈 문자열 안 됨 | `{{date}}` |
-| `source_ip`, `user_name` | | 없어도 됨 | `{{#context.alerts}}…{{/context.alerts}}` |
+| `source_ip`, `user_name` | | 없어도 됨 | `{{#context.alerts}}` … `{{/context.alerts}}` |
 
 수신 앱은 이 계약을 **Pydantic 모델**로 적어 둡니다. Pydantic은 Python 클래스로 데이터의 모양을 선언하면, 들어온 데이터가 그 모양에 맞는지 자동으로 검사하는 라이브러리입니다([Pydantic 모델](https://docs.pydantic.dev/latest/concepts/models/)). **FastAPI**는 요청 본문을 받으면 이 모델로 먼저 검사하고, 맞지 않으면 함수를 실행하지도 않고 `422 Unprocessable Entity`(처리할 수 없는 내용)로 돌려보냅니다([FastAPI 요청 본문](https://fastapi.tiangolo.com/tutorial/body/)).
 
 ```text
-Kibana ──POST JSON──▶ FastAPI ──▶ Pydantic 검사 ──맞음──▶ 함수 실행 → 200 {"received": true, …}
-                                       └──틀림──▶ 422 {"detail": [어디가 왜 틀렸는지]}
+Kibana ──POST JSON──▶ FastAPI ──▶ Pydantic 검사
+                      ├──맞음──▶ 함수 실행 → 200 {"received": true, …}
+                      └──틀림──▶ 422 {"detail": [어디가 왜 틀렸는지]}
 ```
 
 검사를 입구에서 하면 좋은 점이 셋입니다.
@@ -251,6 +252,9 @@ block-beta
     E --> F
 ```
 
+> [!TIP]
+> 끊긴 곳을 찾을 때는 **가운데부터** 봅니다. Alerts에 경보가 있으면 앞쪽(수집·규칙)은 정상이므로 뒤쪽(액션·수신)만 보면 됩니다. 커넥터 Test가 성공하면 「Kibana → 수신 앱」 연결도 정상이므로, 남은 것은 규칙의 액션 설정입니다.
+
 | 끊긴 곳 | 흔적을 볼 곳 | 흔한 원인 |
 | --- | --- | --- |
 | 로그 → Elasticsearch | `GET filebeat-*/_count`, Filebeat 터미널 | Filebeat가 꺼짐 |
@@ -260,15 +264,12 @@ block-beta
 | 보냈지만 실패 | **Connectors → Logs** 탭(Failed), Kibana 터미널 | 수신 앱이 꺼짐(ECONNREFUSED), 계약 위반(422), Trial 끝남 |
 | 받았지만 이상함 | 수신 앱 터미널의 JSON | 빈도가 Summary of alerts, Body 변수 오타 |
 
-> [!TIP]
-> 끊긴 곳을 찾을 때는 **가운데부터** 봅니다. Alerts에 경보가 있으면 앞쪽(수집·규칙)은 정상이므로 뒤쪽(액션·수신)만 보면 됩니다. 커넥터 Test가 성공하면 「Kibana → 수신 앱」 연결도 정상이므로, 남은 것은 규칙의 액션 설정입니다.
-
 ## 핵심 정리
 
 - 탐지 규칙은 조건을 저장해 두고 정해진 주기로 실행하는 검색이며, 조건에 맞으면 처리 상태가 있는 경보 문서를 만듭니다(C1·C5).
 - Threshold 규칙은 조건에 맞는 이벤트를 Group by 필드의 조합별로 세어 기준 이상이면 경보를 만들고, 이미 경보에 쓴 이벤트는 다시 세지 않습니다(C2·C3).
 - 한 번 실행에 보는 구간은 실행 주기 + 추가 조회 시간이고, 추가 조회 시간은 수집 지연을 덮기 위한 것입니다(C4).
-- Webhook 커넥터는 Gold 이상 기능이라 30일 Trial이 필요하고, Trial은 메이저 버전마다 한 번뿐이며 끝나면 Basic으로 돌아갑니다. 규칙·커넥터의 비밀은 `kibana.yml`의 고정 암호화 키로 지킵니다(C6·C7).
+- Webhook 커넥터는 Gold 이상 기능이라 30일 Trial이 필요하고, Trial은 메이저 버전마다 한 번뿐이며 끝나면 Basic으로 되돌립니다. 규칙·커넥터의 비밀은 `kibana.yml`의 고정 암호화 키로 지킵니다(C6·C7).
 - 커넥터는 어디로, 액션은 무엇을 언제 보낼지 정하고, Body의 Mustache 변수는 보내는 순간 실제 값으로 바뀝니다. 경보마다 ID를 보내려면 For each alert를 씁니다(C8~C10).
 - 보내는 쪽과 받는 쪽은 JSON 계약을 맞추고, 받는 쪽은 Pydantic으로 입구에서 검사해 어긋나면 422로 거절합니다. 문제가 생기면 연결마다 흔적을 보고 끊긴 곳을 찾습니다(C11·C12).
 
@@ -287,6 +288,6 @@ block-beta
 2. `source.ip` 하나면 그 IP의 모든 계정 실패를 합쳐 셉니다. 이번 데이터에서는 경보가 생기지만 어느 계정을 노렸는지가 경보에서 빠집니다. `user.name` 하나면 계정별로 셉니다. 공격자가 여러 IP를 돌아가며 써도 잡을 수 있지만, 한 IP가 계정마다 9번씩 시도하는 공격(여러 계정에 비밀번호 대입)은 놓칩니다. 이런 공격은 Group by `source.ip`, Count `user.name`으로 찾습니다(C3).
 3. Test 성공은 「Kibana → 수신 앱」 연결이 정상이라는 뜻입니다. Alerts에 새 경보가 생겼는지, 규칙의 Actions 탭에 Webhook 액션이 붙어 저장됐는지, 빈도가 For each alert인지 확인합니다(C12).
 4. 수신 앱이 요청을 받긴 했지만 Pydantic 검사에서 거절했습니다(422는 함수 실행 전에 돌려보내므로 「SIEM 경보 수신」이 찍히지 않습니다). Body 끝의 `}` 중복, 필드 이름 오타, `severity` 값 등을 봅니다. 수신 앱 터미널의 `POST /webhook/siem … 422` 줄로도 확인할 수 있습니다(C11).
-5. 탐지 규칙과 Alerts는 Basic에서도 되므로 그대로 확인할 수 있습니다. Webhook 커넥터는 쓸 수 없으므로, 수신 앱의 `/docs` 화면이나 명령줄에서 같은 JSON을 직접 보내 시험합니다. Kibana 안에서 경보를 밖으로 내보내는 연습은 Basic에서도 되는 Index·Server log 커넥터로 할 수 있습니다(C6).
+5. **Revert to Basic**으로 Basic으로 바꾸면 탐지 규칙과 Alerts는 그대로 확인할 수 있습니다. Webhook 커넥터는 쓸 수 없으므로, 수신 앱의 `/docs` 화면이나 명령줄에서 같은 JSON을 직접 보내 시험합니다. Kibana 안에서 경보를 밖으로 내보내는 연습은 Basic에서도 되는 Index·Server log 커넥터로 할 수 있습니다(C6).
 
 </details>

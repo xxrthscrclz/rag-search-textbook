@@ -15,6 +15,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 import torch
 from sentence_transformers import CrossEncoder
 
+RERANKER_NAME = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # 교재 출력과 같은 모델 버전
+
 
 def sigmoid(score):
     """원점수(-∞~∞)를 0~1 사이 값으로 바꾼다. 원점수가 클수록 1에 가깝다."""
@@ -30,7 +33,7 @@ documents = [
 
 # CrossEncoder는 기본으로 sigmoid를 씌운 0~1 값을 돌려준다.
 # activation_fn=Identity()는 아무것도 씌우지 않게 해서 모델의 원점수를 그대로 받는다.
-reranker = CrossEncoder("BAAI/bge-reranker-v2-m3", activation_fn=torch.nn.Identity())
+reranker = CrossEncoder(RERANKER_NAME, revision=RERANKER_REVISION, activation_fn=torch.nn.Identity())
 
 pairs = [(query, document) for document in documents]   # (질문, 문장) 쌍을 함께 넣는다
 scores = reranker.predict(pairs)

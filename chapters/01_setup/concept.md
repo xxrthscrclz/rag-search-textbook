@@ -130,9 +130,7 @@ HTTPS 주소로 Git을 쓸 때 **GitHub은 계정 비밀번호를 받지 않습�
 | 브라우저 로그인 (Git Credential Manager) | Git이 브라우저를 열고, GitHub 로그인 후 받은 권한을 저장 | Git for Windows에 함께 설치됨 |
 | 개인 액세스 토큰 (Personal Access Token) | GitHub에서 만든 긴 문자열을 비밀번호 칸에 입력 | macOS 기본 Git 등 브라우저 로그인이 없는 환경 |
 
-한 번 인증하면 운영체제의 자격 증명 저장소(Windows 자격 증명 관리자, macOS 키체인)에 저장되어 다음부터는 묻지 않습니다.
-
-토큰은 비밀번호와 같으므로, 쓸 저장소와 권한은 필요한 만큼만 주고 기간은 짧게 정해 새어 나가도 피해를 줄입니다.
+한 번 인증하면 운영체제의 자격 증명 저장소(Windows 자격 증명 관리자, macOS 키체인)에 저장되어 다시 묻지 않습니다. 토큰은 비밀번호와 같으므로, 쓸 저장소와 권한은 필요한 만큼만 주고 기간은 짧게 정해 새어 나가도 피해를 줄입니다.
 
 ## C7. 디버거와 중단점
 
@@ -233,7 +231,7 @@ Elasticsearch 8부터는 **처음 실행할 때 보안 기능이 자동으로 �
 
 ### 비밀번호와 토큰을 다시 만드는 도구
 
-| 명령 | 하는 일 |
+| 명령어 | 하는 일 |
 | --- | --- |
 | `elasticsearch-reset-password -u elastic` | `elastic` 비밀번호를 새 무작위 값으로 바꿈 |
 | `elasticsearch-reset-password -u elastic -i` | 새 비밀번호를 직접 입력 (`-i` = interactive) |
@@ -274,7 +272,7 @@ GET /_cluster/health
 | 부분 | 예 | 뜻 |
 | --- | --- | --- |
 | 메서드 | `GET` `PUT` `POST` `DELETE` | 읽기 · 만들기 · 보내기(검색 등) · 지우기 |
-| 경로 | `/`, `/_cat/plugins`, `/내인덱스/_search` | 무엇에 대한 요청인지. `_`로 시작하면 Elasticsearch가 정해 둔 기능 |
+| 경로 | `/`, `/_cat/plugins`,<br>`/내인덱스/_search` | 무엇에 대한 요청인지. `_`로 시작하면 Elasticsearch가 정해 둔 기능 |
 | 쿼리 문자열 | `?v` | 경로 뒤에 붙는 옵션. `_cat` API에서 `v`는 열 제목을 함께 보여 달라는 뜻 |
 | 본문 | `{ "query": … }` | 검색 조건이나 저장할 문서 (JSON) |
 

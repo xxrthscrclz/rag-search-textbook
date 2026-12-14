@@ -1145,7 +1145,7 @@ POST _analyze
 | `failed to find global analyzer [nori]`, `failed to find global tokenizer under [nori_tokenizer]`, `Unknown tokenizer type [nori_tokenizer]` | Nori가 설치되지 않았습니다. Elasticsearch를 `Ctrl`+`C`로 끄고(Windows에서 `(Y/N)?`가 나오면 `Y`) 1장 8절 「한국어 분석기(Nori) 설치」를 따라 설치한 뒤 다시 켭니다. `GET _cat/plugins?v`에 `analysis-nori`가 보여야 합니다. |
 | 클러스터 상태가 `yellow` | 노드가 하나라 복제본을 둘 곳이 없을 뿐입니다(1장 C15). 실습에는 문제없습니다. |
 | `_bulk`에서 `Malformed action/metadata line` 오류 | 동작 줄(`{"index":{"_id":"1"}}`)과 문서 줄이 짝을 이루지 않습니다. 동작 줄 다음에 문서 줄이 하나씩 있는지 확인합니다(2장 「문제가 생겼을 때」). |
-| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 2장 9절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
+| `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더(`rag-search-textbook`) 밖에서 실행했습니다. 터미널 줄 앞의 경로가 그 폴더 이름으로 끝나는지 보고, 아니면 2장 9절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | `analyze_text.py`에서 `연결 실패`·`인증 실패`·`내 컴퓨터(localhost)에만 접속합니다` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`의 `ES_URL`이 `https://localhost:9200`이고 `ES_PASSWORD`가 맞는지 확인합니다. |
 | `analyze_text.py`가 문장의 첫 낱말만 분석한다 | 문장을 따옴표로 감싸지 않았습니다. 띄어 쓴 문장은 큰따옴표로 감쌉니다(11절). |
 | macOS에서 `dquote>`가 나오며 멈추거나, `zsh: event not found`·`zsh: no matches found`가 나온다 | zsh는 큰따옴표 안의 `!`와 따옴표 밖의 `?`·`*`를 특수 문자로 봅니다. `Ctrl`+`C`로 빠져나와 문장 전체를 작은따옴표로 감싸 다시 실행합니다(11절). |

@@ -4,7 +4,7 @@
 
 ## C1. 집계 요청과 응답
 
-집계는 검색 요청(`_search`)의 본문에 `aggs`를 더해 요청합니다. SQL의 `GROUP BY`와 `SUM()`·`AVG()` 같은 통계 함수를 합친 것과 비슷합니다.
+집계는 검색 요청(`_search`) 본문에 `aggs`를 더합니다. SQL의 `GROUP BY`와 `SUM()`·`AVG()` 같은 통계 함수를 합친 셈입니다.
 
 ```json
 GET kibana_sample_data_ecommerce/_search
@@ -29,9 +29,7 @@ GET kibana_sample_data_ecommerce/_search
 ```json
 {
   "hits": { "total": { "value": 4675, "relation": "eq" }, "max_score": null, "hits": [] },
-  "aggregations": {
-    "stats_aggs": { "value": 34.88652318578368 }
-  }
+  "aggregations": { "stats_aggs": { "value": 34.88652318578368 } }
 }
 ```
 
@@ -86,7 +84,7 @@ GET kibana_sample_data_ecommerce/_search
 | `cardinality`, `precision_threshold: 40000` | 4,674 | −1 |
 | `terms`로 값마다 버킷을 만들어 세기 | 4,675 | 정확 |
 
-- 기준(3000)보다 고유 값이 많으면 오차가 커집니다. 기준 안쪽이어도 해시가 우연히 겹치면 하나쯤 덜 셀 수 있습니다(위 표의 4,674).
+- 기준(3000)보다 고유 값이 많으면 오차가 커집니다. 기준 안쪽이어도 해시가 우연히 겹치면 덜 셀 수 있습니다(표의 4,674).
 - 요일(`day_of_week`)처럼 종류가 7개뿐이면 정확히 7이 나옵니다.
 - 정확한 값이 꼭 필요하고 종류가 많지 않으면 `terms`로 버킷 수를 세지만, 버킷을 모두 만들어야 해서 비용이 큽니다.
 
@@ -208,7 +206,7 @@ flowchart LR
 이름은 입력을 어디서 받는지에 따라 붙었습니다. 자기를 감싼 **부모** 버킷 집계의 결과를 받으면 부모 파이프라인, 같은 높이에 나란히 있는 **형제** 집계의 결과를 받으면 형제 파이프라인입니다.
 
 - 부모 파이프라인 집계의 `buckets_path`는 같은 버킷 안의 메트릭 이름(`"sum_aggs"`)입니다.
-- 형제 파이프라인 집계의 `buckets_path`는 `버킷집계이름>메트릭이름`(`"term_aggs>sum_aggs"`)처럼 `>`로 경로를 씁니다.
+- 형제 파이프라인 집계의 `buckets_path`는 `버킷집계이름>메트릭이름`(`"term_aggs>sum_aggs"`) 경로입니다.
 - `cumulative_sum`·`derivative`는 「일별 매출의 누적 합계」, 「전날 대비 증감」처럼 앞 버킷의 값을 이어 받는 부모 파이프라인 집계입니다. 그래서 순서가 있는 버킷(histogram, date_histogram) 안에서만 쓸 수 있습니다. `terms` 안에 넣으면 `must have a histogram, date_histogram or auto_date_histogram as parent` 오류가 납니다.
 
 ## 핵심 정리
@@ -216,7 +214,7 @@ flowchart LR
 - 집계는 `_search` 본문의 `aggs`로 요청하고, 결과는 응답의 `aggregations`에 내가 붙인 이름으로 옵니다. `size: 0`이면 집계만 받습니다(C1).
 - 메트릭 집계는 숫자를 계산하고, 집계는 `_source`가 아니라 색인된 값(doc values)으로 하므로 `half_float` 필드는 반올림된 값으로 계산됩니다(C2).
 - `cardinality`와 `percentiles`는 근삿값입니다. `cardinality`는 `precision_threshold`, `percentiles`는 `compression`으로 정확도와 메모리를 맞바꿉니다(C2·C3).
-- terms는 기본 10개 버킷을 문서 수 순서로 주고, 샤드가 여럿이면 오차가 생길 수 있습니다. range의 `to`는 미만입니다(C4).
+- terms는 기본 10개 버킷을 문서 수 순서로 주고, 샤드가 여럿이면 오차가 날 수 있습니다. range의 `to`는 미만입니다(C4).
 - 배열 필드는 문서가 여러 버킷에 들어가므로 버킷 문서 수의 합이 전체보다 커질 수 있습니다(C5).
 - `query`로 집계 대상을 좁히고, 버킷 안에 집계를 겹쳐 그룹별 통계를 구합니다(C6·C7).
 - 파이프라인 집계는 다른 집계의 결과를 `buckets_path`로 받아 누적·합계 등을 다시 계산합니다(C8).
@@ -235,7 +233,7 @@ flowchart LR
 1. `"size": 0`을 주었기 때문입니다. 문서 목록은 받지 않고 집계 결과만 받지만, 조건에 맞는 전체 문서 수는 `hits.total`에 그대로 나옵니다.
 2. `cardinality`는 HyperLogLog++로 계산한 근삿값이고, 기본 `precision_threshold`(3000)보다 고유 값이 많아 오차가 커졌습니다. `precision_threshold`를 40000까지 올리면 거의 정확해지고(4,674), 꼭 정확해야 하면 `terms` 버킷 수를 셉니다.
 3. `to`는 미만, `from`은 이상이므로 50은 두 번째 버킷(`50~100`)에 들어갑니다.
-4. 주문 하나에 상품이 여러 개라 가격이 배열이고, 가격이 서로 다른 구간에 걸친 주문은 각 구간 버킷에 한 번씩 세어지기 때문입니다.
+4. 주문 하나에 상품이 여럿이라 가격이 배열이고, 가격이 여러 구간에 걸친 주문은 구간마다 한 번씩 세어지기 때문입니다.
 5. 하위 집계로 `avg`를 두고, terms에 `"order": {"하위집계이름": "desc"}`를 줍니다.
 
 </details>
