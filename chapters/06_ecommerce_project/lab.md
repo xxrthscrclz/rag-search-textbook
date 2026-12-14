@@ -23,7 +23,7 @@ Kibana의 샘플 주문 데이터로 주문을 검색하고, 통계를 계산하
 
 ### 연습문제 한눈에 보기
 
-연습문제는 1번부터 6번까지(작은 문제 12개)입니다. 앞 문제의 결과를 이어 쓰는 곳은 1-1 → 1-2(같은 템플릿), 5-1 → 5-2(같은 대시보드), 6-1 → 6-2(`orders.jsonl`) 세 군데뿐입니다. 2번부터 6번까지는 모두 1절의 공통 분석 기간을 씁니다.
+연습문제는 1번부터 6번까지(작은 문제 12개)입니다. 앞 문제에서 만든 것을 이어 쓰는 곳은 <span class="nwt">1-1 → 1-2</span>(같은 템플릿), <span class="nwt">5-1 → 5-2</span>(같은 대시보드), <span class="nwt">6-1 → 6-2</span>(`orders.jsonl`) 세 군데입니다. 2번부터 6번까지는 모두 1절의 공통 분석 기간을 씁니다.
 
 | 절 · 문제 | 연습할 것 | 개념 | 실습 코드 |
 | --- | --- | --- | --- |
@@ -2602,9 +2602,9 @@ GET orders-001,orders-004/_mapping/field/products._id
 | 실습 코드에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
 | `ex1_copy_orders.py`에서 `orders-001 인덱스가 없습니다` | 2절 풀이의 템플릿과 `PUT orders-001`, `PUT orders-002`를 먼저 실행합니다. |
 | `PUT orders-001`에서 `resource_already_exists_exception` | 이미 만든 인덱스입니다. 1-1을 처음부터 다시 하려면 11절의 `DELETE` 두 요청을 실행한 뒤 템플릿부터 다시 만듭니다. |
-| 다시 넣을 때 `Field [_source] is a metadata field and cannot be added inside a document` | `"_source":`라는 이름까지, 또는 응답 전체를 붙여 넣었습니다. `"_source":` 뒤의 `{`부터 짝인 `}`까지만 본문으로 넣습니다. |
+| 다시 넣을 때 `Field [_source] is a metadata field and cannot be added inside a document`(또는 `Field [_index]` …) | `"_source":`라는 이름까지(`[_index]`이면 응답 전체를) 붙여 넣었습니다. `"_source":` 뒤의 `{`부터 짝인 `}`까지만 본문으로 넣습니다. |
 | `orders-001`의 `taxful_total_price`가 `double`이 아니라 `float` | 템플릿을 등록하기 **전에** 인덱스를 만들어 다이내믹 매핑이 적용되었습니다. 인덱스를 지우고 템플릿 등록 뒤 다시 만듭니다. |
-| 1-2에서 `GET orders-003/_mapping`에 `order_id`, `taxful_total_price` 등 1-1의 필드가 없음 | `PUT _index_template`에 `dynamic_templates`만 보냈습니다. `properties`까지 전체를 다시 보냅니다. |
+| 1-2에서 `GET orders-003/_mapping`에 `order_id`, `taxful_total_price` 등 <span class="nwt">1-1</span>의 필드가 없음 | `PUT _index_template`에 `dynamic_templates`만 보냈습니다. `properties`까지 전체를 다시 보냅니다. |
 | 다시 넣은 직후 `_count`가 9 | 새로 고침 전입니다. 1초 뒤 다시 셉니다. |
 | `request does not support [runtime_mappings]` | `_count`에는 런타임 필드를 쓸 수 없습니다. `_search`에 `"size": 0`, `"track_total_hits": true`를 주고 `hits.total`을 봅니다. |
 | `Result window is too large … 10000` | `from + size`가 10,000을 넘었습니다. PIT와 `search_after`를 씁니다. |

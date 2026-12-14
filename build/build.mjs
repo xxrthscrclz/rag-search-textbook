@@ -185,7 +185,7 @@ function makeMarked(ctx) {
         const head = file ? `<div class="file"><span>파일</span>${esc(file)}</div>` : '';
         const kind = l === 'text' || !l ? 'out' : 'src';
         const long = text.split('\n').length > 24 ? ' long' : '';   // 긴 상자는 쪽을 넘겨 이어지게 (앞 쪽에 큰 빈칸이 남지 않게)
-        // 학생이 PDF에서 복사해 붙이는 상자(file= 없는 명령·요청·코드 조각)는 한 줄이 접히면 복사했을 때 깨진다.
+        // PDF에서 복사해 붙이는 상자(file= 없는 명령·요청·코드 조각)는 한 줄이 접히면 복사했을 때 깨진다.
         // 가장 긴 줄의 칸 수를 --cols로 넘기면 CSS가 상자 너비에 맞춰 글자를 줄인다.
         // Dev Tools 요청은 JSON 본문이 띄어쓰기 자리에서 접혀도 그대로 동작하므로, 요청 줄(GET·PUT …)과
         // 띄어쓰기가 든 문자열 값이 있는 줄(문자열 안에서 접히면 요청이 깨짐)만 센다.

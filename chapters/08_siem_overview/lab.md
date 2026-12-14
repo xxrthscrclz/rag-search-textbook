@@ -90,7 +90,7 @@ event.dataset: "nginx.access" and source.ip: 198.51.100.23 and http.response.sta
 3. 첫 줄 왼쪽의 ↗(**Toggle dialog with details**)을 눌러 오른쪽에 **Document** 창을 엽니다.
 4. 창의 **Search field names or values** 칸에 `event.`을 적어 `event`로 시작하는 필드만 봅니다.
 
-![Discover의 Document 창 — 원본(event.original)과 정규화된 필드, 세 가지 시각 (시간 범위를 2시간으로 넓혀 찍은 화면)](images/discover-event-fields.png)
+![Discover의 Document 창 — 원본(event.original)과 정규화된 필드, 세 가지 시각 (그림의 시간 범위는 Last 2 hours)](images/discover-event-fields.png)
 
 `event.original`에 Nginx가 남긴 한 줄이 그대로 남아 있고, 나머지 필드는 ingest pipeline이 그 줄에서 꺼내거나 덧붙인 것입니다. 원본과 필드를 나란히 놓으면 다음과 같습니다.
 

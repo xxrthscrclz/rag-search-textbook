@@ -253,7 +253,7 @@ GitHub 저장소 화면을 새로고침해 `README.md`가 바뀌었는지 확인
 
 > 📘 개념 [C4. 패키지와 가상환경 — uv](concept.md#c4-패키지와-가상환경--uv)
 
-이 교재의 실습 코드와 데이터는 모두 교재 저장소에 들어 있습니다. 연습 저장소와 같은 `workspace` 폴더에 내려받고 실습 환경을 준비합니다. 교재 저장소는 공개 저장소라 로그인 없이 내려받을 수 있습니다.
+이 교재의 실습 코드와 데이터 파일은 교재 저장소에 들어 있습니다. 연습 저장소와 같은 `workspace` 폴더에 내려받고 실습 환경을 준비합니다. 교재 저장소는 공개 저장소라 로그인 없이 내려받을 수 있습니다.
 
 ```bat Windows
 cd /d C:\workspace
@@ -271,12 +271,12 @@ uv sync
 code .
 ```
 
-`uv sync`는 저장소의 `pyproject.toml`을 읽어 Python 3.12 환경(`.venv` 폴더)을 만들고 필요한 패키지를 설치합니다. `Installed … packages` 줄과 `+ elasticsearch==8.19.…` 같은 설치 목록이 나오면 성공입니다. 마지막 `code .`은 교재 저장소를 VS Code 새 창으로 엽니다. 작성자를 신뢰하는지 물으면 5절처럼 **Yes, I trust the authors**를 누릅니다. 이후 실습 명령은 모두 **`rag-search-textbook` 폴더 안에서**, 이 VS Code 창의 터미널로 실행합니다.
+`uv sync`는 저장소의 `pyproject.toml`을 읽어 Python 3.12 환경(`.venv` 폴더)을 만들고 필요한 패키지를 설치합니다. `Installed … packages` 줄과 `+ elasticsearch==8.19.…` 같은 설치 목록이 나오면 성공입니다. 마지막 `code .`은 교재 저장소를 VS Code 새 창으로 엽니다. 작성자를 신뢰하는지 물으면 5절처럼 **Yes, I trust the authors**를 누릅니다. 이후 `uv run`·`git` 같은 실습 명령은 **`rag-search-textbook` 폴더 안에서**, 이 VS Code 창의 터미널로 실행합니다.
 
 ```text
 rag-search-textbook/
 ├─ chapters/        교재 원고 (PDF의 원본)
-│  └─ 01_setup/ …     장마다 concept.md(개념) · lab.md(실습) · images/
+│  └─ 01_setup/ …     장마다 concept.md(개념) · lab.md(실습)
 ├─ labs/            장별 실습 코드
 │  └─ 01_setup/       hello.py · check_es.py
 ├─ data/            3부(11장~) 실습 데이터

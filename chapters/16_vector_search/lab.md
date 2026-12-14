@@ -407,7 +407,7 @@ GET /rag-miracl-ko-bge-m3/_doc/64649%233?_source_excludes=embedding
 }
 ```
 
-`_id`가 12장 BM25 인덱스와 같은 문단 ID이고, 제목·본문·분류가 들어 있습니다. `_seq_no`는 색인 순서라 실행마다 다를 수 있습니다. 이어서 두 분류에 어떤 값이 몇 문단씩 들어갔는지 집계합니다.
+`_id`가 12장 BM25 인덱스와 같은 문단 ID이고, 제목·본문·분류가 들어 있습니다. `_seq_no`는 이 문단이 색인된 순서(0부터)입니다. 이어서 두 분류에 어떤 값이 몇 문단씩 들어갔는지 집계합니다.
 
 ```http Kibana
 GET /rag-miracl-ko-bge-m3/_search

@@ -15,7 +15,7 @@ chapters/01_setup/
 
 ```yaml
 chapter: 1                 # 장 번호
-part: 1                    # 1 기초 · 2 검색 · 3 생성 · A 부록 (부마다 색이 다름)
+part: 1                    # 1 기초 · 2 로그와 보안 관제 · 3 RAG 검색 · A 부록 (부마다 색이 다름)
 name: 실습_환경_준비         # PDF 이름 가운데 부분
 title: 실습 환경 준비
 subtitle: 한 줄 소개

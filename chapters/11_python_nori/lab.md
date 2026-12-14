@@ -742,5 +742,5 @@ GET /rag-nori-nouns-kibana/_analyze
 | `PUT /rag-nori-nouns-kibana`에서 `resource_already_exists_exception` | 같은 이름의 인덱스가 이미 있습니다. 설정을 고쳐 다시 만들려면 `DELETE /rag-nori-nouns-kibana`를 먼저 실행합니다. 인덱스의 분석기 설정은 만든 뒤에 그대로 바꿀 수 없습니다. |
 | Kibana에 `The selected request contains errors.`가 뜬다 | 본문 JSON의 쉼표·괄호·따옴표가 틀려 요청을 보내지 않은 것입니다. 빨간 물결 밑줄이 그어진 곳 근처를 고칩니다. |
 | `nori_index.py`를 고쳐 다시 실행했는데 매핑이 그대로다 | 인덱스가 이미 있으면 새로 만들지 않습니다. Kibana에서 `DELETE /rag-nori-nouns-python`을 실행한 뒤 다시 실행합니다. |
-| `read_corpus.py`에서 `FileNotFoundError` | 교재 저장소 폴더에서 실행했는지, `data/miracl-ko-small/corpus.jsonl`이 있는지 확인합니다. 없으면 `git pull`로 최신 저장소를 받습니다. |
+| `read_corpus.py`에서 `FileNotFoundError` | 교재 저장소를 최신으로 받았는지(`git pull`), `data/miracl-ko-small/corpus.jsonl`이 있는지 확인합니다. |
 | `ModuleNotFoundError: No module named 'dotenv'`(또는 `'elasticsearch'`), macOS에서 `zsh: command not found: python` | `python`(macOS는 `python3`)으로 바로 실행하면 저장소의 `.venv`에 설치한 패키지를 쓰지 못합니다. `uv run …`으로 실행합니다. 그래도 나오면 저장소 폴더에서 `uv sync`를 실행합니다. 15장 1절에서 추가 패키지를 설치했다면 `uv sync` 대신 그때와 같은 `uv sync --all-extras`(모델을 돌릴 수 없는 컴퓨터는 `uv sync --extra ui`)를 실행합니다. 그래야 추가 패키지가 지워지지 않습니다. |

@@ -13,7 +13,7 @@ concept_goals:                 # 개념 정리 PDF 첫 쪽
 lab_goals:                     # 실습 PDF 첫 쪽
   - 질문 1192의 검색 결과를 원본 정답지와 교재 정답지로 각각 채점해 차이를 확인한다
   - 문단 본문을 읽고 관련도를 다시 판정한다
-  - 동의어 검색의 지표를 계산하고 _rank_eval 결과와 맞춰 본다
+  - 동의어 검색의 지표를 계산하고, 기본 검색의 nDCG를 _rank_eval로 검산한다
   - 질문 50개 전체로 검색 방식 세 가지를 비교하고, 정답을 못 찾은 질문을 살펴본다
 prereq: 13장 (rag-miracl-ko-bm25 인덱스와 동의어 검색 분석기 korean_search_synonyms)
 lab: labs/14_evaluation

@@ -31,7 +31,7 @@ Kibana에서 넣는 방법과 명령으로 넣는 방법 중 하나를 고릅니
 
 ### 명령으로 넣기
 
-Elasticsearch·Kibana를 켜 둔 두 터미널은 그대로 두고, 새 터미널(VS Code의 **Terminal → New Terminal** 등)을 열어 Kibana API를 부릅니다. Windows 10 이후와 macOS에는 `curl`이 처음부터 들어 있습니다. 명령은 Windows와 macOS에서 같습니다.
+Elasticsearch·Kibana를 켜 둔 두 터미널은 그대로 두고, 새 터미널(VS Code의 **Terminal → New Terminal** 등)을 열어 Kibana API를 부릅니다. Windows 10(1803 버전) 이후와 macOS에는 `curl`이 처음부터 들어 있습니다. 명령은 Windows와 macOS에서 같습니다.
 
 ```bat
 curl -u elastic -X POST -H "kbn-xsrf: true" http://localhost:5601/api/sample_data/ecommerce

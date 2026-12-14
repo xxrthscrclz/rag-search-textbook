@@ -24,7 +24,7 @@ flowchart LR
 | 두 결과를 합치고 순서 다듬기 | **RRF**, **리랭커(reranker)** |
 | 잘 찾았는지 숫자로 확인하기 | 정답지를 두고 **nDCG·MRR·Recall** 계산 |
 
-이 표의 모든 단계가 **Elasticsearch 하나** 위에서 돌아갑니다. 1장은 그 바탕인 Elasticsearch와, 그것을 다룰 Python·Kibana를 준비하는 장입니다.
+색인과 검색은 **Elasticsearch**가 맡고, 임베딩·리랭커 계산과 평가는 Python이 맡습니다. 1장은 그 바탕인 Elasticsearch와, 그것을 다룰 Python·Kibana를 준비하는 장입니다.
 
 ## C2. 개발 도구의 역할 나누기
 
@@ -354,7 +354,7 @@ Elasticsearch는 디스크가 차면 데이터가 깨지지 않도록, **샤드*
 
 ## C16. 주소와 포트 — localhost와 VPN
 
-**localhost**(`127.0.0.1`)는 「지금 이 컴퓨터 자신」을 가리키는 특별한 주소입니다. `https://localhost:9200`은 「이 컴퓨터의 9200번 포트」라는 뜻입니다. **포트**는 한 컴퓨터 안에서 프로그램을 구분하는 번호로, Elasticsearch는 9200, Kibana는 5601을 씁니다. 한 포트는 프로그램 하나만 쓸 수 있어서 같은 프로그램을 두 번 켜면 「이미 사용 중(already in use)」 오류가 납니다.
+**localhost**(`127.0.0.1`)는 「지금 이 컴퓨터 자신」을 가리키는 특별한 주소입니다. `https://localhost:9200`은 「이 컴퓨터의 9200번 포트」라는 뜻입니다. **포트**는 한 컴퓨터 안에서 프로그램을 구분하는 번호로, Elasticsearch는 9200, Kibana는 5601을 씁니다. 한 포트는 프로그램 하나만 쓸 수 있어서, 이미 쓰이는 포트를 다른 프로그램이 쓰려 하면 「이미 사용 중(already in use)」 오류가 납니다.
 
 Elasticsearch 8은 첫 실행 때 `config/elasticsearch.yml`에 다음 줄을 넣습니다.
 

@@ -7,11 +7,11 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 | PDF | 내용 | 이럴 때 |
 | --- | --- | --- |
-| **개념 정리** | 실습에서 하는 일의 「왜」와 「무엇」만 모음 | 수업 전 예습, 복습과 정리 |
-| **실습** | 따라 할 순서만 모음. 단계마다 관련 개념 번호(📘 C1…) 표시 | 실습 시간에 옆에 띄워 두고 따라 하기 |
+| **개념 정리** | 실습에서 하는 일의 「왜」와 「무엇」만 모음 | 실습 전에 읽기, 복습과 정리 |
+| **실습** | 따라 할 순서만 모음. 단계마다 관련 개념 번호(📘 C1…) 표시 | 실습할 때 옆에 띄워 두고 따라 하기 |
 | **실습 + 개념 정리** | 가로 방향 A4. 왼쪽은 실습, 오른쪽은 그 단계의 개념 | 처음 공부할 때, 혼자 복습할 때 |
 
-실습 코드와 설정 파일은 PDF 안에 **전부** 들어 있어 PDF만 보고도 따라 할 수 있습니다. 같은 파일이 `labs/`에 장별로 들어 있습니다.
+실습에서 다루는 코드와 설정은 PDF에 실려 있고, 실행하는 파일과 데이터는 저장소의 `labs/`·`data/`에 장별로 들어 있습니다.
 
 교재 전체의 구성·원본 강의 자료와의 대응·실습 환경은 [교재 안내 PDF](pdf/00_교재_안내.pdf)(원고 [guide/교재_안내.md](guide/교재_안내.md))에 모았습니다.
 
@@ -63,7 +63,7 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 - **2부 · 로그와 보안 관제 (7~10장)**: Filebeat로 로그를 모아 대시보드로 보고, SIEM 탐지 규칙으로 경보를 만들어 대응 앱까지 연결합니다. 경보를 Webhook으로 보내려면 9장에서 Elastic의 30일 무료 체험판(Trial)을 켭니다. 같은 메이저 버전(8.x)에서 한 번만 켤 수 있으므로 9장 전에는 켜지 않습니다.
 - **3부 · RAG 검색 (11~18장)**: 한국어 위키백과 문단 1,000개와 질문 50개로 색인 → BM25 → 검색 평가(nDCG·MRR·Recall) → 임베딩과 벡터 검색 → RRF·리랭커 → 검색 화면까지 RAG의 검색 단계를 만듭니다.
 
-모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 학교 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 실행할 때 모두 약 4.6GB를 내려받습니다(bge-m3는 15장, 리랭커는 17장).
+모든 실습은 **내 컴퓨터 한 대**에서 돌아갑니다. 외부 서버나 유료 서비스가 필요 없습니다. 임베딩·리랭커 모델(bge-m3, bge-reranker-v2-m3)도 내 컴퓨터에서 돌리며, 처음 실행할 때 모두 약 4.6GB를 내려받습니다(bge-m3는 15장, 리랭커는 17장).
 
 ## 실습 시작하기
 
@@ -87,10 +87,11 @@ uv run labs/01_setup/check_es.py
 ## 폴더
 
 ```text
-chapters/   교재 원고 (Markdown) — 장마다 폴더 하나: chapter.yml · concept.md · lab.md · images/
+chapters/   교재 원고 (Markdown) — 장마다 폴더 하나: chapter.yml · concept.md · lab.md (그림은 images/)
 labs/       장별 실습 코드
 data/       3부 실습 데이터 (MIRACL 한국어 소규모 평가셋, 본문은 위키백과 CC BY-SA 3.0)
-pdf/        장별 PDF — 개념정리/ · 실습/ · 실습과_개념정리/
+pdf/        PDF — 장별 개념정리/ · 실습/ · 실습과_개념정리/, 교재 안내(00_교재_안내.pdf)
+guide/      교재 안내 원고
 build/      원고 → PDF 변환 도구
 ```
 
@@ -114,3 +115,5 @@ node guide.mjs      # 교재 안내 PDF (pdf/00_교재_안내.pdf) — 장 PDF�
 국민대학교 2026학년도 2학기 실전프로젝트 강의 자료([jinrang2/2609_kookmin_rag](https://github.com/jinrang2/2609_kookmin_rag))를 바탕으로 다시 구성했습니다.
 
 3부 실습 데이터는 MIRACL([project-miracl/miracl](https://github.com/project-miracl/miracl), 데이터 카드 Apache-2.0)의 한국어 평가셋에서 골랐습니다. 문단 본문은 한국어 위키백과(2019년 2월 덤프) 기여자들이 쓴 글이라 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)을 따릅니다. 자세한 출처와 다시 공개할 때의 조건은 [data/miracl-ko-small/README.md](data/miracl-ko-small/README.md)의 「출처와 라이선스」에 있습니다.
+
+PDF에 쓴 글꼴 Pretendard와 D2Coding은 SIL Open Font License 1.1을 따릅니다. 라이선스 전문은 글꼴 파일과 함께 [build/assets/fonts](build/assets/fonts)에 있습니다.
