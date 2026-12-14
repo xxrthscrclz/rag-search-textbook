@@ -13,7 +13,7 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 실습 코드와 설정 파일은 PDF 안에 **전부** 들어 있어 PDF만 보고도 따라 할 수 있습니다. 같은 파일이 `labs/`에 장별로 들어 있습니다.
 
-교재 전체의 구성·원본 강의 자료와의 대응·실습 환경·검증 방법은 [교재 안내 PDF](pdf/00_교재_안내.pdf)(원고 [guide/교재_안내.md](guide/교재_안내.md))에 모았습니다.
+교재 전체의 구성·원본 강의 자료와의 대응·실습 환경은 [교재 안내 PDF](pdf/00_교재_안내.pdf)(원고 [guide/교재_안내.md](guide/교재_안내.md))에 모았습니다.
 
 ## 차례
 
@@ -52,7 +52,7 @@ Elasticsearch로 RAG(Retrieval-Augmented Generation)의 검색 단계를 처음�
 
 ## 준비물
 
-- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지(torch)가 설치되지 않아, 15장부터 18장까지는 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다. Windows ARM(Snapdragon 등)은 x64용 Python·Elasticsearch·Kibana를 에뮬레이션으로 돌리므로 Windows 11이어야 하고, 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다)
+- Windows 10 이상 또는 macOS 컴퓨터 (Apple Silicon·Intel 모두 가능. 단 Intel 맥과 macOS 13 이하에서는 15장의 AI 모델 패키지(torch)가 설치되지 않아, 15장의 모델 실습은 출력 예시로 읽고 16장부터 18장까지는 교재 저장소에 들어 있는 미리 계산한 벡터(`--precomputed`)로 실습합니다. Windows ARM(Snapdragon 등)은 x64용 Python·Elasticsearch·Kibana를 에뮬레이션으로 돌리므로 Windows 11이어야 하고, 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다)
 - 메모리 8GB 이상 권장 (Elasticsearch·Kibana·AI 모델을 함께 띄웁니다. 8GB라면 1장 8절에서 Elasticsearch 힙을 2GB로 정합니다)
 - 디스크 사용률 85% 아래 (256GB 디스크라면 약 40GB 이상 여유)
 - GitHub 계정

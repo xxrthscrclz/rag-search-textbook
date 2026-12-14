@@ -479,7 +479,7 @@ GET filebeat-*/_search
 
 1. **경로 스캔 탐지 조건 미리 계산하기.** 「최근 6분 동안 Nginx에서 404를 10번 이상 받은 IP」를 찾는 집계를 8절처럼 만들어 보세요. 몇 개의 IP가 나오고 각각 몇 건인가요?
 2. **고객 데이터 감시에 필요한 기록 점검하기.** 개념 정리 C3 표의 「고객 데이터」 줄(내려받기 이벤트, 대상, 결과, 건수·크기)을 기준으로, Spring 로그의 `/api/customers/export` 문서에 무엇이 있고 무엇이 없는지 확인해 보세요.
-3. **LGTM으로 바꾼다면.** 1절 표의 수집·저장·조회·탐지·경보 역할을 LGTM 스택에서는 무엇이 맡는지, 그리고 필드 이름의 기준으로 무엇을 쓸 수 있는지 적어 보세요. Microsoft Sentinel이라면 공통 필드 규격은 무엇인가요?
+3. **LGTM으로 바꾼다면.** 1절 표의 수집·저장·조사·탐지·경보 역할을 LGTM 스택에서는 무엇이 맡는지, 그리고 필드 이름의 기준으로 무엇을 쓸 수 있는지 적어 보세요. Microsoft Sentinel이라면 공통 필드 규격은 무엇인가요?
 
 <details>
 <summary>직접 해보기 풀이</summary>
@@ -506,7 +506,7 @@ GET filebeat-*/_search
 경로 스캔 IP `203.0.113.45` 하나가 50건입니다(6분 안에 로그를 두 번 넣었다면 두 배인 100건). 일반 요청에는 404가 없으므로 다른 IP는 나오지 않습니다. 9장 「직접 해보기」에서 이 조건으로 규칙을 만들어 봅니다.
 
 2. `url.path: "/api/customers/export" and event.dataset: "spring.application"`으로 찾으면 `event.action: customer_export`(내려받기 이벤트), `event.outcome: success`(결과), `http.response.body.bytes: 25000000`(크기), `user.name: admin`(누가)이 있습니다. **어떤 고객 데이터를 몇 건** 가져갔는지(대상·건수)는 없습니다. 앱만 아는 값이므로 앱이 기록하도록 개발팀과 정해야 합니다.
-3. 수집은 Grafana Alloy, 로그 저장은 Loki, 조회는 Grafana(Explore·LogQL), 탐지·경보는 Grafana Alerting과 Webhook 연락처가 맡습니다. 필드 이름은 OpenTelemetry Semantic Conventions를 따를 수 있고, 계정·IP처럼 값이 많은 항목은 Loki 라벨 대신 본문이나 structured metadata에 둡니다. Sentinel의 공통 규격은 ASIM입니다.
+3. 수집은 Grafana Alloy, 로그 저장은 Loki, 조사(조회)는 Grafana(Explore·LogQL), 탐지·경보는 Grafana Alerting과 Webhook 연락처가 맡습니다. 필드 이름은 OpenTelemetry Semantic Conventions를 따를 수 있고, 계정·IP처럼 값이 많은 항목은 Loki 라벨 대신 본문이나 structured metadata에 둡니다. Sentinel의 공통 규격은 ASIM입니다.
 
 </details>
 

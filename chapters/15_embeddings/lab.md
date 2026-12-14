@@ -79,7 +79,7 @@ error: Distribution `torch==2.15.0 @ registry+https://pypi.org/simple` can't be 
 uv sync --extra ui
 ```
 
-그다음 15~18장은 저장소의 **미리 계산한 bge-m3 벡터**(`data/miracl-ko-small/embeddings/`, 16장 개념 C5)로 진행합니다. Python 실습에 `--precomputed`를 붙이면 모델 대신 이 파일을 읽습니다. 질문 벡터는 평가 질문 50개(`queries.jsonl`)에만 있어서, 교재에 나오는 질문은 모두 들어 있지만 직접 지은 질문은 검색할 수 없습니다. 리랭커는 질문과 문단을 함께 넣어 그때그때 계산하므로(17장 C7) 미리 계산한 파일이 없습니다.
+그다음 15장은 2절만 따라 하고, 16~18장은 저장소의 **미리 계산한 bge-m3 벡터**(`data/miracl-ko-small/embeddings/`, 16장 개념 C5)로 진행합니다. Python 실습에 `--precomputed`를 붙이면 모델 대신 이 파일을 읽습니다. 질문 벡터는 평가 질문 50개(`queries.jsonl`)에만 있어서, 교재에 나오는 질문은 모두 들어 있지만 직접 지은 질문은 검색할 수 없습니다. 리랭커는 질문과 문단을 함께 넣어 그때그때 계산하므로(17장 C7) 미리 계산한 파일이 없습니다.
 
 | 장 | `--precomputed`로 할 수 있는 것 | 할 수 없는 것 (출력 예시로 읽기) |
 | --- | --- | --- |
@@ -512,7 +512,7 @@ uv run labs/15_embeddings/embedding_cache.py
 | --- | --- |
 | `uv sync`에서 `… found in current directory or any parent directory`, 또는 `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더 밖에서 실행했습니다. 터미널 줄 앞의 경로가 `rag-search-textbook`으로 끝나는지 보고, 아니면 1절처럼 `cd`로 그 폴더로 옮기거나 교재 저장소를 연 VS Code 창의 터미널에서 다시 실행합니다. |
 | `ModuleNotFoundError: No module named 'sentence_transformers'` | 추가 패키지가 설치되지 않았습니다. 교재 저장소 폴더에서 `uv sync --all-extras`를 실행합니다. 예전에 `uv sync`만 다시 실행했다면 그때 지워진 것입니다. |
-| `uv sync --all-extras`가 torch에서 실패한다 (`doesn't have a source distribution or wheel for the current platform`) | torch 2.15에는 **Intel 맥**과 **macOS 13 이하**용 설치 파일이 없습니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고, 15~18장은 `--precomputed`로 진행합니다. 할 수 있는 것과 없는 것은 1절 「모델을 돌릴 수 없는 컴퓨터」의 표에 있습니다. |
+| `uv sync --all-extras`가 torch에서 실패한다 (`doesn't have a source distribution or wheel for the current platform`) | torch 2.15에는 **Intel 맥**과 **macOS 13 이하**용 설치 파일이 없습니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고, 16~18장은 `--precomputed`로 진행합니다. 할 수 있는 것과 없는 것은 1절 「모델을 돌릴 수 없는 컴퓨터」의 표에 있습니다. |
 | Windows에서 `Microsoft Visual C++ Redistributable is not installed` 안내 뒤 `OSError: [WinError 126] … c10.dll …`로 끝난다 | torch를 실행하는 데 필요한 Microsoft C++ 파일(`msvcp140.dll`)이 컴퓨터에 없습니다. Microsoft의 [지원되는 최신 Visual C++ 재배포 가능 패키지 다운로드](https://learn.microsoft.com/ko-kr/cpp/windows/latest-supported-vc-redist) 페이지에서 **X64** 줄의 링크(`vc_redist.x64.exe`)로 내려받아 설치하고, 새 터미널에서 다시 실행합니다. Windows ARM 컴퓨터도 x64 Python을 쓰므로 같은 X64 파일을 설치합니다. |
 | Windows ARM(Snapdragon 등)에서 모델 계산이 매우 느리거나 실패한다 | 1장에서 설치한 x64 Python이 에뮬레이션으로 돌아가기 때문입니다. `uv sync --extra ui`로 검색 화면 패키지만 설치하고 `--precomputed`로 진행합니다(1절 「모델을 돌릴 수 없는 컴퓨터」). |
 | 모델을 내려받다가 멈추거나 `ConnectionError`, `SSL` 오류가 난다 | 인터넷 연결을 확인하고 다시 실행합니다. 받다 만 파일은 이어서 받습니다. 회사·학교 네트워크에서 `huggingface.co` 접속이 막혀 있다면 다른 네트워크에서 한 번 받아 둡니다. 그 뒤에는 인터넷 없이도 실행됩니다. |

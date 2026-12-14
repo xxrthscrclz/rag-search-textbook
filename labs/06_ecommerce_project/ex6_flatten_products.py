@@ -73,5 +73,6 @@ print(pad("   펼친 결과의 고유 주문번호", 30) + f"{unique_in_rows:>12
 print(pad("2. 주문 단위 금액 합계", 30) + f"{order_total:>12,.2f}")
 print(pad("3. 상품 행 단순 합계", 30) + f"{naive_total:>12,.2f}  (2번보다 {naive_total - order_total:,.2f} 많음)")
 print(pad("4. 주문번호별 한 번만 합계", 30) + f"{dedup_total:>12,.2f}  (2번과 같은가: {abs(dedup_total - order_total) < 0.01})")
-print(f"\n상품 행 수 {len(rows)}, 상품 수량 합계 {qty_total}, 차이 {qty_total - len(rows)} (수량이 2 이상인 상품 행이 있으면 차이가 생긴다)")
+print(f"\n상품 행 수 {len(rows)}, 상품 수량 합계 {qty_total}, 차이 {qty_total - len(rows)}")
+print("(수량이 2 이상인 상품 행이 있으면 차이가 생긴다)")
 print(f"상품 목록이 빈 주문: {len(empty_orders)}건 {empty_orders[:5]}")

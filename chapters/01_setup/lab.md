@@ -287,7 +287,7 @@ rag-search-textbook/
 └─ .env.example     Elasticsearch 접속 정보 양식
 ```
 
-다음은 `uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 기본으로 설치되는 패키지(Elasticsearch 클라이언트, `.env` 읽기, 9·10장 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장은 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않고, 15장에서 18장용 `ui`와 함께 `uv sync --all-extras`로 설치합니다. Intel 맥과 macOS 13 이하의 맥에는 모델 패키지가 설치되지 않으므로 15장부터 미리 계산한 벡터로 실습합니다. Windows ARM 컴퓨터도 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다(15장 실습 1절 「모델을 돌릴 수 없는 컴퓨터」). 1장은 어느 컴퓨터든 똑같이 진행합니다.
+다음은 `uv sync`가 읽는 패키지 목록 파일입니다. `dependencies`는 기본으로 설치되는 패키지(Elasticsearch 클라이언트, `.env` 읽기, 9·10장 웹 앱용 FastAPI·uvicorn·httpx)이고, 1장은 앞의 두 개만 씁니다. `[project.optional-dependencies]`는 필요한 장에서만 따로 설치하는 묶음입니다. 15장부터 쓰는 AI 모델 패키지(`models`)는 크기가 커서 1장에서는 설치하지 않고, 15장에서 18장용 `ui`와 함께 `uv sync --all-extras`로 설치합니다. Intel 맥과 macOS 13 이하의 맥에는 모델 패키지가 설치되지 않으므로 15장의 모델 실습은 출력 예시로 읽고, 16장부터 미리 계산한 벡터로 실습합니다. Windows ARM 컴퓨터도 모델 계산이 매우 느리거나 실패하면 같은 방법으로 진행합니다(15장 실습 1절 「모델을 돌릴 수 없는 컴퓨터」). 1장은 어느 컴퓨터든 똑같이 진행합니다.
 
 ```toml file=pyproject.toml
 [project]

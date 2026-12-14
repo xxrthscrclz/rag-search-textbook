@@ -150,7 +150,7 @@ uv run labs/06_ecommerce_project/es.py
 - `query` 값을 바꾸면 다른 검색 조건을 실행할 수 있습니다. 예: `query = {"term": {"geoip.country_iso_code": "US"}}`.
 - `size=10`은 이번 요청으로 가져올 최대 문서 수이고, 조건에 맞는 전체 주문 수는 `track_total_hits=True` 덕분에 따로 정확히 나옵니다.
 - 주문 날짜와 첫 문서 ID(`_id`)는 샘플 데이터를 넣을 때 정해지므로 컴퓨터마다 다릅니다. 주문번호와 금액은 같습니다.
-- 접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 1장 `check_es.py`와 같고, 이 장의 다른 스크립트에도 똑같이 들어 있습니다. 인증서 확인을 끄는 코드라 `.env`의 `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
+- 접속 부분(`.env` 읽기, `localhost` 확인, `verify_certs=False`)은 1장 `check_es.py`와 같고, 이 장에서 Elasticsearch에 접속하는 다른 스크립트에도 똑같이 들어 있습니다. 인증서 확인을 끄는 코드라 `.env`의 `ES_URL`이 `localhost`가 아니면 접속하지 않고 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 `ca_certs`로 인증서를 확인합니다(1장 C13).
 
 ### 필드 참고표
 
@@ -2375,7 +2375,8 @@ print(pad("   펼친 결과의 고유 주문번호", 30) + f"{unique_in_rows:>12
 print(pad("2. 주문 단위 금액 합계", 30) + f"{order_total:>12,.2f}")
 print(pad("3. 상품 행 단순 합계", 30) + f"{naive_total:>12,.2f}  (2번보다 {naive_total - order_total:,.2f} 많음)")
 print(pad("4. 주문번호별 한 번만 합계", 30) + f"{dedup_total:>12,.2f}  (2번과 같은가: {abs(dedup_total - order_total) < 0.01})")
-print(f"\n상품 행 수 {len(rows)}, 상품 수량 합계 {qty_total}, 차이 {qty_total - len(rows)} (수량이 2 이상인 상품 행이 있으면 차이가 생긴다)")
+print(f"\n상품 행 수 {len(rows)}, 상품 수량 합계 {qty_total}, 차이 {qty_total - len(rows)}")
+print("(수량이 2 이상인 상품 행이 있으면 차이가 생긴다)")
 print(f"상품 목록이 빈 주문: {len(empty_orders)}건 {empty_orders[:5]}")
 ```
 
