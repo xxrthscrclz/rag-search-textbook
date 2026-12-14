@@ -542,7 +542,7 @@ for tag, count in fg_counts.items():  # terms 순서 = 전경 문서 수가 많�
         f" {ratio:>5.2f}배 {jlh(fg_pct, bg_pct):>10.3f} {es_score:>10}"
     )
 
-print("\n'-'는 significant_terms가 돌려주지 않은 태그입니다 (점수 0: 전경 비율이 배경보다 높지 않음).")
+print("\n'-'는 significant_terms가 돌려주지 않은 태그입니다\n(점수 0: 전경 비율이 배경보다 높지 않음).")
 es.close()
 ```
 

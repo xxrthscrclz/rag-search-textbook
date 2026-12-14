@@ -381,7 +381,7 @@ Spring: logs/spring.log (새로 만듦 1000줄, 500 오류 38건)
 
 > 📘 개념 [C5. Filebeat — 파일을 읽어 보내는 수집기](concept.md#c5-filebeat--파일을-읽어-보내는-수집기)
 
-Filebeat도 Elasticsearch와 **같은 버전(8.19.21)**을 씁니다. 1장에서 Elasticsearch를 푼 `C:\elk`(macOS는 `~/elk`)에 함께 풉니다. 이번에는 Windows도 터미널에서 내려받습니다(Windows 10 이후에는 `curl`이 들어 있습니다). 압축 파일은 약 50MB입니다.
+Filebeat도 Elasticsearch와 **같은 버전(8.19.21)**을 씁니다. 1장에서 Elasticsearch를 푼 `C:\elk`(macOS는 `~/elk`)에 함께 풉니다. 이번에는 Windows도 터미널에서 내려받습니다(Windows 10의 1803 버전 이후에는 `curl`이 들어 있습니다). 압축 파일은 약 50MB입니다.
 
 ```bat Windows
 cd /d C:\elk
