@@ -72,8 +72,8 @@ li > p { margin: 2px 0; }
 ul > li::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--c); margin: 0 7px 0 -12px; vertical-align: .17em; }
 ul ul > li::before { background: #fff; border: 1.4px solid var(--c); }
 ol > li::marker { color: var(--c-ink); font-weight: 800; }
-/* 두 자리 번호(10. 이상)는 왼쪽 여백이 모자라 앞 숫자가 잘리므로 여백을 넓힌다 */
-ol:has(> li:nth-child(10)), ol:is([start="10"], [start="11"], [start="12"], [start="13"], [start="14"], [start="15"], [start="16"], [start="17"], [start="18"], [start="19"]) { padding-left: 26px; }
+/* 두 자리 번호(10. 이상)는 왼쪽 여백이 모자라 앞 숫자가 잘리므로 여백을 넓힌다 (7부터 시작해 10까지 가는 목록 포함) */
+ol:has(> li:nth-child(10)), ol[start="2"]:has(> li:nth-child(9)), ol[start="3"]:has(> li:nth-child(8)), ol[start="4"]:has(> li:nth-child(7)), ol[start="5"]:has(> li:nth-child(6)), ol[start="6"]:has(> li:nth-child(5)), ol[start="7"]:has(> li:nth-child(4)), ol[start="8"]:has(> li:nth-child(3)), ol[start="9"]:has(> li:nth-child(2)), ol:is([start="10"], [start="11"], [start="12"], [start="13"], [start="14"], [start="15"], [start="16"], [start="17"], [start="18"], [start="19"]) { padding-left: 26px; }
 li.task { list-style: none; }
 li.task::before { display: none; }
 li.task .box { display: inline-block; width: 11px; height: 11px; border: 1.6px solid var(--c); border-radius: 3px; margin: 0 8px 0 -17px; vertical-align: -1px; }
@@ -186,7 +186,7 @@ body.k-side { page: side; }
 .ccard .code:not([style*="--cols"]) pre { font-size: 8.2pt; }   /* 복사 상자(--cols)는 아래 92행 규칙대로 폭에 맞춰 줄인다 */
 .ccard .alert { font-size: 8.8pt; }
 .ccard figure.diagram { background: #fff; }
-.ccard.again { padding: 6px 10px; border: 1px dashed var(--c-line); border-radius: 8px; background: #fff; }
+.ccard.again { break-inside: avoid; padding: 6px 10px; border: 1px dashed var(--c-line); border-radius: 8px; background: #fff; }
 .ccard.again p { margin: 2px 0 0; font-size: 8.6pt; color: var(--mute); }
 .k-side h2.sec { font-size: 14pt; }
 .pair.cont { border-top: 0; padding-top: 2px; }

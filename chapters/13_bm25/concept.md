@@ -21,9 +21,12 @@ Elasticsearch가 쓰는 식은 다음과 같습니다. `_explain` 응답에도 �
   idf   = ln(1 + (N − n + 0.5) / (n + 0.5))
   tf    = freq / (freq + k1 × (1 − b + b × dl / avgdl))
 
-  N     : 그 필드가 있는 문서 수         n     : 그 토큰이 들어 있는 문서 수
-  freq  : 이 문서에서 토큰이 나온 횟수   dl    : 이 문서 필드의 토큰 수
-  avgdl : 필드의 평균 토큰 수            k1 = 1.2, b = 0.75 (기본값)
+  N     : 그 필드가 있는 문서 수
+  n     : 그 토큰이 들어 있는 문서 수
+  freq  : 이 문서에서 토큰이 나온 횟수
+  dl    : 이 문서 필드의 토큰 수
+  avgdl : 필드의 평균 토큰 수
+  k1 = 1.2, b = 0.75 (기본값)
 ```
 
 정보 검색 교과서의 Okapi BM25 식 `idf × freq × (k1 + 1) ÷ (freq + k1 × (1 − b + b × dl ÷ avgdl))`과 같은 식입니다. 분자의 `k1 + 1`(= 2.2)을 `boost`로 따로 떼어 적었을 뿐입니다. 쿼리에 `boost`를 따로 주면 그 값이 2.2에 곱해집니다(이 교재의 쿼리는 주지 않습니다). `idf`는 원래 식 `ln((N − n + 0.5) ÷ (n + 0.5))`의 **로그 안**에 1을 더한 꼴이라, 절반이 넘는 문서에 나오는 낱말도 idf가 음수가 되지 않습니다. 점수 설정은 [Elasticsearch 8.19 유사도 모듈 문서](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/index-modules-similarity.html)에 있습니다.

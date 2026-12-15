@@ -126,12 +126,16 @@ Kibana Dev Tools의 요청과 Python 클라이언트의 메서드는 일대일�
 
 ```python
 body = {"size": 3, "query": {"match": {"category": "Clothing"}}}
-es.search(index="kibana_sample_data_ecommerce", body=body)                 # ① 본문을 통째로
+
+# ① 본문을 통째로
+es.search(index="kibana_sample_data_ecommerce", body=body)
+
+# ② 본문의 맨 위 항목을 인자로
 es.search(index="kibana_sample_data_ecommerce", size=3,
-          query={"match": {"category": "Clothing"}})                        # ② 본문의 맨 위 항목을 인자로
+          query={"match": {"category": "Clothing"}})
 ```
 
-두 줄은 같은 요청입니다. ①은 Dev Tools의 JSON을 그대로 옮겨 붙일 수 있어서, 이 교재의 실습 코드는 주로 ①을 씁니다. JSON의 `true`·`false`·`null`은 Python에서 `True`·`False`·`None`으로 바꿔 적습니다.
+①과 ②는 같은 요청입니다. ①은 Dev Tools의 JSON을 그대로 옮겨 붙일 수 있어서, 이 교재의 실습 코드는 주로 ①을 씁니다. JSON의 `true`·`false`·`null`은 Python에서 `True`·`False`·`None`으로 바꿔 적습니다.
 
 ### 검색 응답의 구조
 

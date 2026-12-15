@@ -324,8 +324,11 @@ flowchart LR
 C10에서 본 것처럼 Elasticsearch의 인증서는 스스로 만든 것이라 Python이 믿지 못합니다. `verify_certs=False`는 **「접속한 서버가 진짜인지 확인하지 않는다」**는 설정입니다. 통신은 여전히 암호화되지만, 중간에서 누군가 서버인 척해도 알아채지 못합니다. 이 실습은 내 컴퓨터 안(`localhost`)에서만 통신하므로 이 설정을 허용합니다. 그래서 실습 코드는 `ES_URL`이 `localhost`가 아니면 멈춥니다. 다른 컴퓨터의 서버에 접속할 때는 다음처럼 검증합니다.
 
 ```python
-Elasticsearch(url, basic_auth=(...), ca_certs="…/config/certs/http_ca.crt")   # CA 파일로 검증
-Elasticsearch(url, basic_auth=(...), ssl_assert_fingerprint="인증서 지문")      # 지문으로 검증
+# CA 파일로 검증
+Elasticsearch(url, basic_auth=(...), ca_certs="…/config/certs/http_ca.crt")
+
+# 지문으로 검증
+Elasticsearch(url, basic_auth=(...), ssl_assert_fingerprint="인증서 지문")
 ```
 
 ## C14. 디스크 워터마크
