@@ -48,6 +48,12 @@ const fail = (msg) => { throw new Error(msg); };
 // 첫 쪽 정보 상자의 하이픈 든 영문 이름(rag-miracl-ko-bm25, --all-extras 등)이 하이픈에서 갈리지 않게 묶는다
 const keepWords = (s) => esc(s).replace(/[\w./]+(?:-[\w./]+)+/g, (m) => (m.length > 22 ? m : `<span class="nwt">${m}</span>`));   // 긴 이름은 좁은 상자에서 줄을 늘리므로 그대로
 
+// 제목 속 `코드`는 본문 제목처럼 코드 글꼴로 (차례·개념 번호 표시·카드 제목에서 백틱이 그대로 보이지 않게)
+const escTitle = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+// 좁은 카드에서 긴 이름(kibana_sample_data_ecommerce, labs/…/파일)이 낱말 한가운데서 끊기지 않게 _ 와 / 뒤에서 줄을 바꿀 수 있게 한다
+const softBreaks = (html) => html.replace(/[A-Za-z0-9_./-]{20,}/g, (m) => m.replace(/([_/])/g, '$1<wbr>'));
+
 // GitHub이 제목에 붙이는 앵커 규칙 (github-slugger 와 같음)
 export function ghSlug(text) {
   return text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\- _]/gu, '').replace(/ /g, '-');
@@ -198,7 +204,7 @@ function makeMarked(ctx) {
           fit = Math.max(0, ...lines.map((s, i) => (['http', 'json'].includes(l) && !risky(s) ? 0 : cols(s)) + (i === 0 ? tagCols : 0)));
         }
         const style = fit > 60 ? ` style="--cols:${fit}"` : '';
-        return `<div class="code ${kind}${file ? ' has-file' : ''}${long}"${style}>${head}${tag}<pre><code>${body}</code></pre></div>\n`;
+        return `<div class="code ${kind}${file ? ' has-file' : ''}${long}"${style}>${head}${tag}<pre><code>${hangLines(body, text)}</code></pre></div>\n`;
       },
       blockquote({ tokens }) {
         const inner = this.parser.parse(tokens);
@@ -253,8 +259,91 @@ function fixBold(src) {
   }).join('');
 }
 
+// HTML 조각을 맨 위 단계의 요소들로 나눈다 (요소 사이의 빈칸은 버림)
+const VOID = new Set(['br', 'img', 'input', 'hr', 'wbr', 'meta', 'link', 'col', 'source']);
+function topBlocks(html) {
+  const out = []; let depth = 0, start = -1;
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g)) {
+    const [tag, close, name, self] = m; const n = name.toLowerCase();
+    if (VOID.has(n) || self) { if (depth === 0) out.push(tag); continue; }
+    if (!close) { if (depth === 0) start = m.index; depth++; }
+    else { depth--; if (depth === 0) out.push(html.slice(start, m.index + tag.length)); }
+  }
+  return out;
+}
+const isLong = (b) => /^<(div class="code[^"]*\blong|table class="[^"]*\blong)/.test(b);
+// 머리(카드 제목·풀이 제목)와 첫 덩어리를 쪽 경계에서 나뉘지 않는 한 덩어리로 묶는다.
+// 첫 덩어리가 문단이면 그다음 덩어리(표·코드·그림)까지 묶어, 머리와 한두 줄만 쪽 끝에 남지 않게 한다. 한 쪽에 들어가지 않는 긴 상자·표는 묶지 않는다.
+const shortCode = (b) => /^<div class="code/.test(b) && !isLong(b) && (b.match(/class="ln"/g) || []).length <= 3;
+// 목록이면 첫 항목만 떼어 머리와 묶고, 나머지 항목은 이어지는 번호로 새 목록에 둔다 (두 자리 번호의 들여쓰기는 원래 목록 기준)
+function splitFirstItem(list) {
+  const m = list.match(/^<(ol|ul)((?:\s[^>]*)?)>([\s\S]*)<\/\1>$/);
+  if (!m) return null;
+  const [, tag, attrs, inner] = m;
+  const items = topBlocks(inner);
+  if (items.length < 2 || items.some((x) => !x.startsWith('<li'))) return null;
+  const start = Number((attrs.match(/start="(\d+)"/) || [])[1] || 1);
+  const wide = tag === 'ol' && start + items.length - 1 >= 10 ? ' style="padding-left: 26px"' : '';
+  const base = attrs.replace(/\s*start="\d+"/, '');
+  const startA = tag === 'ol' && start !== 1 ? ` start="${start}"` : '';
+  const startB = tag === 'ol' ? ` start="${start + 1}"` : '';
+  return [`<${tag}${base}${startA} class="split-a"${wide}>${items[0]}</${tag}>`, `<${tag}${base}${startB} class="split-b"${wide}>${items.slice(1).join('\n')}</${tag}>`];
+}
+// 코드 상자가 화면에서 차지할 줄 수(넘쳐 접히는 줄 포함)
+function codeRows(b) {
+  const cols = Number((b.match(/--cols:(\d+)/) || [])[1] || 0);
+  const lines = b.split('<span class="ln"').slice(1);
+  let rows = 0;
+  for (const l of lines) {
+    const ind = Number((l.match(/^ style="--i:(\d+)"/) || [])[1] || 0);
+    const t = l.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, '_');
+    const w = [...t].reduce((n, c) => n + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 2 : 1), 0);
+    rows += cols && w > cols ? 1 + Math.ceil((w - cols) / Math.max(10, cols - ind - 6)) : 1;
+  }
+  return rows;
+}
+// 긴 상자라도 머리·문단과 함께 한 쪽(단)에 들어갈 만하면 묶는다
+const fitsKeep = (b) => !isLong(b) || (/^<div class="code/.test(b) && codeRows(b) <= 34) || (/^<table/.test(b) && (b.match(/<tr>/g) || []).length <= 9);
+const isList = (b) => /^<(ol|ul)\b/.test(b);
+function keepHead(head, body) {
+  const bl = topBlocks(body);
+  // 맨 앞의 소제목은 그 아래 내용과 떨어지지 않게 함께 묶는다
+  let k = 0;
+  while (k < bl.length - 1 && /^<h[2-6]\b/.test(bl[k])) k++;
+  if (k >= bl.length || !fitsKeep(bl[k])) return k ? keepWrap(head, bl, k, body) : head + body;
+  if (isList(bl[k])) {
+    const sp = splitFirstItem(bl[k]);
+    if (sp) bl.splice(k, 1, ...sp);
+  }
+  const first = bl[k++];
+  // 첫 덩어리가 문단·짧은 명령 상자·목록 항목 하나면 그다음 덩어리(결과·표·코드)까지 묶는다
+  if ((first.startsWith('<p') || shortCode(first) || isList(first)) && k < bl.length && fitsKeep(bl[k]) && !isList(bl[k])) k++;
+  return keepWrap(head, bl, k, body);
+}
+function keepWrap(head, bl, k, body) {
+  const out = `<div class="keep">${head}${bl.slice(0, k).join('')}</div>${bl.slice(k).join('\n')}`;
+  const text = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+  if (text(out) !== text(head + body)) throw new Error('머리 묶기에서 글자가 빠졌습니다: ' + text(head).slice(0, 30));   // 요소 밖 글자가 있으면 멈춘다
+  return out;
+}
+function keepAnswers(html) {
+  // 풀이 상자는 여는 줄과 닫는 줄이 따로 나오므로, 완성된 HTML에서 상자마다 안쪽을 찾아 묶는다
+  return html.replace(/<div class="answer"><div class="answer-t">([\s\S]*?)<\/div>/g, '\u0001$1\u0002').split('\u0001').map((part, i) => {
+    if (i === 0) return part;
+    const [title, after] = part.split('\u0002');
+    // 상자 안쪽 = 상자를 닫는 </div>까지 (안쪽의 div 짝을 맞춰 찾는다)
+    let depth = 1, end = -1;
+    for (const m of after.matchAll(/<(\/?)div\b[^>]*>/g)) {
+      depth += m[1] ? -1 : 1;
+      if (depth === 0) { end = m.index; break; }
+    }
+    const inner = after.slice(0, end), rest = after.slice(end);
+    return `<div class="answer">${keepHead(`<div class="answer-t">${title}</div>`, inner)}${rest}`;
+  }).join('');
+}
+
 function render(md, ctx) {
-  return makeMarked(ctx).parse(fixBold(md))
+  return keepAnswers(makeMarked(ctx).parse(fixBold(md)))
     .replace(/<table>(\s*<thead>\s*<tr>\s*<th[^>]*>(?:증상|명령)<\/th>)/g, '<table class="wide1">$1')   // 첫 칸이 긴 표
     .replace(/<table( class="[^"]*")?>([\s\S]*?<\/table>)/g, (m, cls, rest) =>              // 줄이 많은 표는 쪽을 넘겨 이어지게
       (rest.match(/<tr>/g) || []).length > 5 ? `<table class="${((cls || '').replace(/ class="|"/g, '') + ' long').trim()}">${rest}` : m);
@@ -269,7 +358,7 @@ function replaceMarks(md, ch, mode) {
     if (fence || !MARK.test(line)) return line;
     if (mode === 'drop') return '';
     const ids = [...line.matchAll(/\[(C\d+)\./g)].map((m) => m[1]);
-    const chips = ids.map((id) => `<span class="cchip"><b>${id}</b>${esc(ch.concepts.get(id).title)}</span>`).join('');
+    const chips = ids.map((id) => `<span class="cchip"><b>${id}</b>${escTitle(ch.concepts.get(id).title)}</span>`).join('');
     return `<div class="cref"><span class="cref-t">📘 개념 정리</span>${chips}</div>`;
   }).join('\n');
 }
@@ -286,14 +375,14 @@ function opener(ch, kind, tocItems) {
   const chips = [
     meta.prereq && `<div><b>먼저 볼 장</b><span>${keepWords(meta.prereq)}</span></div>`,
     kind !== 'concept' && meta.lab && `<div><b>실습 코드</b><span><code>${esc(meta.lab)}</code></span></div>`,
-    meta.data && `<div><b>사용 데이터</b><span>${keepWords(meta.data)}</span></div>`,
+    meta.data && `<div><b>사용 데이터</b><span>${softBreaks(keepWords(meta.data))}</span></div>`,
   ].filter(Boolean).join('');
   const how = {
     concept: '실습에서 하는 일의 「왜」와 「무엇」을 모았습니다. 각 절 제목 아래에 이 개념을 쓰는 실습 단계가 적혀 있습니다.',
     lab: '따라 할 순서만 모았습니다. 📘 표시는 그 단계와 관련된 개념 정리 번호입니다. 개념 정리 PDF나 「실습 + 개념 정리」 PDF에서 찾아볼 수 있습니다.',
     side: '왼쪽은 따라 할 실습, 오른쪽은 그 부분에서 알아 둘 개념입니다. 앞에서 이미 나온 개념은 번호·제목과 처음 설명한 절만 다시 적었습니다.',
   }[kind];
-  const toc = tocItems.map((t) => `<li><span class="n">${esc(t.no)}</span><a href="#${t.id}">${esc(t.title)}</a></li>`).join('');
+  const toc = tocItems.map((t) => `<li><span class="n">${esc(t.no)}</span><a href="#${t.id}">${escTitle(t.title)}</a></li>`).join('');
   return `
 <section class="opener">
   <div class="op-band">
@@ -391,16 +480,16 @@ function sideBody(ch) {
       const cards = k.refs.map((id) => {
         const c = ch.concepts.get(id);
         if (shown.has(id)) {
-          return `<div class="ccard again"><div class="ccard-h"><b>${id}</b>${esc(c.title)}</div><p>앞의 ${esc(shown.get(id))} 오른쪽에서 이미 설명했습니다.</p></div>`;
+          return `<div class="ccard again"><div class="ccard-h"><b>${id}</b>${escTitle(c.title)}</div><p>앞의 ${esc(shown.get(id))} 오른쪽에서 이미 설명했습니다.</p></div>`;
         }
         shown.set(id, s.label);
         let body = render(c.md.replace(/^## .*\n/, ''), ctx);
         // 그림은 좁은 칸에서 글자가 너무 작아지므로, 카드에는 안내만 두고 이 줄 아래 전체 너비로 옮긴다
         body = body.replace(/<figure class="diagram">[\s\S]*?<\/figure>/g, (fig) => {
-          figs.push(fig.replace('<figure class="diagram">', `<figure class="diagram wide"><figcaption class="fig-from"><b>${id}</b>${esc(c.title)} 그림</figcaption>`));
+          figs.push(fig.replace('<figure class="diagram">', `<figure class="diagram wide"><figcaption class="fig-from"><b>${id}</b>${escTitle(c.title)} 그림</figcaption>`));
           return `<p class="fig-note">▼ 그림은 왼쪽 실습의 이 부분이 끝나는 곳에 크게 실었습니다.</p>`;
         });
-        return `<div class="ccard"><div class="ccard-h"><b>${id}</b>${esc(c.title)}</div>${body}</div>`;
+        return `<div class="ccard">${keepHead(`<div class="ccard-h"><b>${id}</b>${escTitle(c.title)}</div>`, body)}</div>`;
       }).join('');
       const cls = ['pair', k.refs.length ? '' : 'solo', ki ? 'cont' : ''].filter(Boolean).join(' ');
       html += `<section class="${cls}"><div class="lab-col">${left}</div>${k.refs.length ? `<aside class="concept-col"><div class="concept-col-t">📘 개념 정리</div>${cards}</aside>` : ''}</section>`;
@@ -434,6 +523,33 @@ async function toPdf(browser, ch, kind, body) {
   await tab.close();
   if (wide.length) { fs.rmSync(out); fail(`${ch.dir} ${kind}: 쪽 폭을 넘는 요소가 있어 PDF가 줄어듭니다 — ${wide.slice(0, 3).join(', ')}`); }
   console.log(`✓ ${path.relative(ROOT, out)}`);
+}
+
+// 코드 줄이 상자 폭을 넘어 접히면 넘어간 조각(주석·문자열)이 다음 줄 맨 앞에서 시작해 코드처럼 보인다.
+// 줄마다 블록(.ln)으로 감싸고 그 줄의 들여쓰기 칸 수를 --i로 넘기면, CSS가 접힌 부분을 그 줄보다 여섯 칸 더 들여 이어 준다.
+// 강조 표시(span)가 여러 줄에 걸치면(여러 줄 문자열 등) 줄 끝에서 닫고 다음 줄 앞에서 다시 연다.
+function hangLines(html, raw) {
+  const rawLines = raw.split('\n');
+  const htmlLines = html.split('\n');
+  if (rawLines.length !== htmlLines.length) throw new Error('코드 줄 수가 강조 결과와 다릅니다');
+  const open = [];
+  const out = htmlLines.map((h, i) => {
+    const prefix = open.join('');
+    for (const m of h.matchAll(/<span[^>]*>|<\/span>/g)) {
+      if (m[0] === '</span>') open.pop(); else open.push(m[0]);
+    }
+    const indent = rawLines[i].match(/^ */)[0].length;
+    return `<span class="ln" style="--i:${indent}">${prefix}${h}${'</span>'.repeat(open.length)}</span>`;
+  });
+  // 상자가 쪽을 넘을 때 앞뒤에 글자가 있는 줄이 세 줄 이상 남도록, 첫 세 줄과 끝 세 줄(빈 줄은 세지 않음)을 한 덩어리로 묶는다.
+  // (줄마다 break-after를 거는 방식은 Chrome이 지키지 않는 곳이 있었다)
+  const filled = rawLines.map((l) => l.trim() !== '');
+  let head = 0, seen = 0;
+  while (head < out.length && seen < 3) seen += filled[head++] ? 1 : 0;
+  let tail = out.length; seen = 0;
+  while (tail > head && seen < 3) seen += filled[--tail] ? 1 : 0;
+  if (tail <= head) return `<span class="lg">${out.join('')}</span>`;
+  return `<span class="lg">${out.slice(0, head).join('')}</span>${out.slice(head, tail).join('')}<span class="lg">${out.slice(tail).join('')}</span>`;
 }
 
 const want = process.argv.slice(2);

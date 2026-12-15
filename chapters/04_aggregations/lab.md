@@ -914,7 +914,7 @@ GET kibana_sample_data_ecommerce/_search
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| `index_not_found_exception … kibana_sample_data_ecommerce` | 샘플 데이터를 넣지 않았습니다. 1절을 합니다. |
+| `index_not_found_exception … kibana_sample_data_ecommerce`, 또는 `weekday_report.py`에서 `인덱스가 없습니다` | 샘플 데이터를 넣지 않았거나 지웠습니다. 1절을 합니다. |
 | Windows에서 샘플 데이터를 넣는 `curl`이 `Invoke-WebRequest`로 시작하는 빨간 오류를 낸다 | 줄 앞이 `PS C:\…>`로 시작하는 PowerShell 창에서 실행했습니다. Windows PowerShell에서는 `curl`이 다른 명령(`Invoke-WebRequest`)의 별칭이라 옵션을 알아듣지 못합니다. 명령 프롬프트(cmd)를 열어 다시 실행합니다(1장 「문제가 생겼을 때」 첫 줄). |
 | Windows에서 `'curl'은(는) 내부 또는 외부 명령…이 아닙니다` | `curl`이 들어 있지 않은 오래된 Windows입니다. 1절의 「Kibana 화면에서 넣기」로 넣습니다. |
 | 샘플 데이터를 넣는 `curl`이 `401` 오류를 낸다 | 비밀번호가 틀렸습니다. 명령을 다시 실행해 1장 10절에서 정한 비밀번호를 입력합니다. |
@@ -928,4 +928,3 @@ GET kibana_sample_data_ecommerce/_search
 | `cumulative_sum aggregation [이름] must have a histogram, date_histogram or auto_date_histogram as parent` | 부모 파이프라인 집계(`cumulative_sum`, `derivative`)를 `terms` 안에 넣었습니다. `histogram`이나 `date_histogram` 안에 넣습니다. |
 | `uv run`에서 `Failed to spawn: labs/…` | 교재 저장소 폴더(`rag-search-textbook`) 밖에서 실행했습니다. 터미널 줄 앞의 경로가 그 폴더 이름으로 끝나는지 보고, 아니면 1장 6절처럼 그 폴더로 옮긴 뒤 다시 실행합니다. |
 | `weekday_report.py`에서 `연결 실패`·`인증 실패` | 1장 「문제가 생겼을 때」의 `check_es.py` 항목과 같습니다. Elasticsearch가 켜져 있는지, `.env`가 맞는지 확인합니다. |
-| `weekday_report.py`에서 `인덱스가 없습니다` | 샘플 데이터를 넣지 않았거나 지웠습니다. 1절을 합니다. |

@@ -65,7 +65,9 @@ flowchart LR
 
 ### 쓸 수 있는 필드
 
-`significant_terms`는 4장의 `terms`처럼 keyword 필드나 정수 필드(`integer`, `long` 등)에 씁니다. `terms`와 달리 `float`·`half_float`·`double` 같은 실수 필드는 지원하지 않아 `No support for examining floating point numerics` 오류가 납니다. 실수는 대개 금액처럼 「양」을 나타내서, 값 하나하나가 얼마나 자주 나오는지 비교할 일이 적기 때문입니다. 긴 본문(text 필드)에서 특징적인 단어를 찾을 때는 `significant_text`라는 별도 집계가 있습니다.
+`significant_terms`는 4장의 `terms`처럼 keyword 필드나 정수 필드(`integer`, `long` 등)에 씁니다. `terms`와 달리 `float`·`half_float`·`double` 같은 실수 필드는 지원하지 않아 `No support for examining floating point numerics` 오류가 납니다. 실수는 대개 금액처럼 「양」을 나타내서, 값 하나하나가 얼마나 자주 나오는지 비교할 일이 적기 때문입니다.
+
+긴 본문(text 필드)에서 특징적인 단어를 찾을 때는 `significant_text`라는 별도 집계가 있습니다.
 
 ## C3. 점수 계산 — JLH
 

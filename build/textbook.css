@@ -86,7 +86,7 @@ a code { color: inherit; }
 /* ── 코드 ── */
 .code { position: relative; margin: 8px 0 13px; border-radius: 9px; break-inside: avoid; }
 .code pre { margin: 0; padding: 10px 14px; font-family: 'D2Coding', Menlo, monospace; font-size: 8.9pt; line-height: 1.5; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; orphans: 3; widows: 3; }
-.code pre code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
+.code pre code { display: block; background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }   /* 블록이어야 줄(.ln) 사이의 쪽 나눔 규칙이 먹는다 */
 /* 복사해 쓰는 상자: 가장 긴 줄(--cols 칸, 한 칸 = 0.5em)이 상자 안에 들어가도록 글자를 줄인다. 6.6pt보다 작게는 줄이지 않는다 */
 .code[style*="--cols"] { container-type: inline-size; }
 .code[style*="--cols"] pre { font-size: max(6.6pt, min(8.9pt, calc((100cqw - 30px) / (var(--cols) * 0.5)))); }
@@ -125,6 +125,20 @@ th + th, td + td { border-left: 1px solid var(--line); }
 thead th { background: var(--c-soft2); color: var(--c-ink); font-weight: 800; font-size: 8.9pt; }
 tbody tr:nth-child(even) > td { background: #fafbfc; }
 tbody tr:last-child > td { border-bottom: 0; }
+/* 문단·목록 항목이 쪽을 넘을 때 앞뒤에 한 줄만 남지 않게 (기본값 2로는 Chrome이 마지막 한 줄을 넘기는 곳이 있었다) */
+/* 문단과 (안에 상자가 없는) 목록 항목은 쪽 경계에서 나누지 않는다.
+   orphans·widows만으로는 제목 바로 뒤 문단 등에서 Chrome이 마지막 한 줄을 다음 쪽으로 넘기는 곳이 있었다 */
+p, li:not(:has(div, pre, table, ul, ol, figure, p)) { break-inside: avoid; }
+/* 카드·풀이 상자의 머리와 첫 덩어리 (build.mjs keepHead) */
+.keep { break-inside: avoid; }
+/* 첫 항목을 떼어 머리와 묶은 목록: 두 목록이 한 목록처럼 붙어 보이게 */
+ol.split-a, ul.split-a { margin-bottom: 0; }
+ol.split-b, ul.split-b { margin-top: 0; }
+/* 목록의 마지막 항목 하나만 다음 쪽으로 넘어가지 않게 */
+li:last-child:not(:first-child) { break-before: avoid; }
+/* 표가 쪽을 넘을 때 머리행과 한 행만 남거나 한 행만 넘어가지 않게 */
+tbody tr:first-child:not(:last-child) { break-after: avoid; }
+tbody tr:last-child:not(:first-child) { break-before: avoid; }
 td strong { background: none; }
 
 /* ── 그림 ── */
@@ -208,11 +222,13 @@ table.wide1 td:first-child { width: 40%; }
 
 /* 나란히 PDF: 개념 카드의 그림은 줄 아래 전체 너비로 */
 .fig-note { font-size: 8.2pt; color: var(--c-ink); font-weight: 650; }
-.pair-figs { margin: 4px 0 10px; }
+.pair-figs { margin: 2px 0 6px; }
 .pair-figs figure.diagram.wide { background: var(--c-soft); border-color: var(--c-soft2); }
 .fig-from { display: flex; align-items: center; gap: 7px; justify-content: flex-start; font-size: 8.6pt; font-weight: 800; color: var(--ink2); margin-bottom: 6px; }
 .fig-from b { background: var(--c); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 7.8pt; }
-.pair-figs figure.diagram svg { max-height: 120mm; }
+.pair-figs figure.diagram.wide { margin: 6px 0 8px; padding: 10px; }
+/* 큰 그림이 앞 내용 아래 남은 자리에 들어가도록 (안 들어가면 쪽 대부분이 비고 그림만 다음 쪽으로 간다) */
+.pair-figs figure.diagram svg { max-height: 110mm; }
 h2.sec { break-inside: avoid; }
 /* 가로판 표지: 목표 두 목록 + 정보 + 차례가 한 쪽에 들어가도록 촘촘하게 */
 .k-side .op-band { padding: 12px 22px; }
@@ -261,6 +277,11 @@ code .nw { white-space: nowrap; }
 table:has(thead th:first-child:empty) td:first-child { white-space: nowrap; }
 /* 상자 속 한글은 낱말 가운데서 줄을 나누지 않는다 (긴 영문은 overflow-wrap대로 나눔) */
 .code pre { word-break: keep-all; }
+/* 줄마다 블록: 접힌 부분은 그 줄의 들여쓰기보다 여섯 칸 더 들어가 이어진다 (build.mjs hangLines).
+   네 칸이면 블록을 여는 줄의 접힌 주석이 다음 본문 줄(네 칸 들여쓰기)과 같은 칸에 놓여 코드처럼 보인다 */
+.code pre .ln { display: block; min-height: 1lh; padding-left: calc((var(--i) + 6) * 1ch); text-indent: calc((var(--i) + 6) * -1ch); }
+/* 줄이 블록으로 나뉘어도 쪽을 넘길 때 앞뒤에 글자 줄이 세 줄 이상 남게: 첫 세 줄과 끝 세 줄을 묶은 덩어리(build.mjs hangLines) */
+.code pre .lg { display: block; break-inside: avoid; }
 /* 나란히 PDF의 마지막 묶음은 아래 여백을 없앤다: 긴 표가 쪽을 넘을 때 남은 여백 몇 px 때문에 크롬이 빈 쪽을 하나 더 만든다 */
 main.chap > section.pair:last-child { margin-bottom: 0; }
 main.chap > section.pair:last-child .lab-col > :last-child { margin-bottom: -8px; }   /* 뒤에 아무것도 없으니 겹칠 것이 없다 */

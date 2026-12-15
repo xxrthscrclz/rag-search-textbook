@@ -23,7 +23,7 @@ sequenceDiagram
     participant S as 대응 앱 :8081
     participant A as 인증 앱 :8082
     K->>S: POST /webhook/siem (경보 JSON)
-    S->>S: 계약 검사 · 심각도 확인
+    Note right of S: 계약 검사 · 심각도 확인
     S->>A: POST /block {"username": "admin"}
     A-->>S: {"username": "admin", "blocked": true}
     S-->>K: 200 {"received": true, "action": {…}}
