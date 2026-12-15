@@ -118,8 +118,8 @@ bge-m3의 토크나이저는 다국어 모델 XLM-RoBERTa에서 물려받은 **S
 ```mermaid
 flowchart LR
     H[("Hugging Face Hub")] -- "처음 한 번" --> C[("모델 캐시<br/>.cache/huggingface")]
-    C -- "불러오기" --> M["메모리의 모델"]
-    T["글"] --> M
+    C -- "불러오기" --- JM@{ shape: f-circ } --> M["메모리의 모델"]
+    T["글"] --- JM
     M --> V["벡터<br/>숫자 1,024개"]
 ```
 
@@ -182,8 +182,9 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 ```mermaid
 flowchart LR
     P["문단 1,000개"] -- "색인할 때 · 여러 개를 묶어서" --> M1["bge-m3"] --> ES[("Elasticsearch<br/>원문 + 벡터")]
-    Q["질문 하나"] -- "검색할 때 · 바로" --> M2["bge-m3<br/>(같은 모델)"] --> K["가까운 벡터 찾기"]
-    ES --> K --> R["근거 문단"]
+    Q["질문 하나"] -- "검색할 때 · 바로" --> M2["bge-m3<br/>(같은 모델)"] --- JK@{ shape: f-circ } --> K["가까운 벡터 찾기"]
+    ES --- JK
+    K --> R["근거 문단"]
 ```
 
 - 질문과 문단은 반드시 **같은 모델, 같은 정규화**로 만들어야 합니다. 모델이 다르면 숫자 1,024개의 뜻이 서로 달라 비교할 수 없습니다. 모델을 바꾸면 문단 벡터도 모두 다시 만들어야 합니다.

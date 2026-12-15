@@ -95,9 +95,9 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph K["Kubernetes"]
-        A["Spring 앱 A Pod"] <--> SA["Service A"]
-        B["Spring 앱 B Pod"] <--> SB["Service B"]
-        C["Spring 앱 C Pod"] <--> SC["Service C"]
+        A["Spring 앱 A Pod"] --- SA["Service A"]
+        B["Spring 앱 B Pod"] --- SB["Service B"]
+        C["Spring 앱 C Pod"] --- SC["Service C"]
         SA <-->|shop.example.com| I["Ingress Controller"]
         SB <-->|api.example.com| I
         SC <-->|admin.example.com| I

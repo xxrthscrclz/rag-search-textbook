@@ -276,18 +276,23 @@ const isLong = (b) => /^<(div class="code[^"]*\blong|table class="[^"]*\blong)/.
 // 첫 덩어리가 문단이면 그다음 덩어리(표·코드·그림)까지 묶어, 머리와 한두 줄만 쪽 끝에 남지 않게 한다. 한 쪽에 들어가지 않는 긴 상자·표는 묶지 않는다.
 const shortCode = (b) => /^<div class="code/.test(b) && !isLong(b) && (b.match(/class="ln"/g) || []).length <= 3;
 // 목록이면 첫 항목만 떼어 머리와 묶고, 나머지 항목은 이어지는 번호로 새 목록에 둔다 (두 자리 번호의 들여쓰기는 원래 목록 기준)
+const simpleItem = (li) => !/<(div|pre|table|figure|ol|ul)\b/.test(li.replace(/^<li[^>]*>/, ''));
+const simpleList = (b) => topBlocks(b.replace(/^<(ol|ul)[^>]*>|<\/(ol|ul)>$/g, '')).every(simpleItem);
 function splitFirstItem(list) {
+  // 항목이 셋 이상이면 앞의 두 항목을, 아니면 첫 항목을 뗀다
   const m = list.match(/^<(ol|ul)((?:\s[^>]*)?)>([\s\S]*)<\/\1>$/);
   if (!m) return null;
   const [, tag, attrs, inner] = m;
   const items = topBlocks(inner);
   if (items.length < 2 || items.some((x) => !x.startsWith('<li'))) return null;
+  if (!simpleItem(items[0])) return null;   // 안에 상자·표가 든 항목은 떼어 끌어오지 않는다
   const start = Number((attrs.match(/start="(\d+)"/) || [])[1] || 1);
   const wide = tag === 'ol' && start + items.length - 1 >= 10 ? ' style="padding-left: 26px"' : '';
   const base = attrs.replace(/\s*start="\d+"/, '');
   const startA = tag === 'ol' && start !== 1 ? ` start="${start}"` : '';
-  const startB = tag === 'ol' ? ` start="${start + 1}"` : '';
-  return [`<${tag}${base}${startA} class="split-a"${wide}>${items[0]}</${tag}>`, `<${tag}${base}${startB} class="split-b"${wide}>${items.slice(1).join('\n')}</${tag}>`];
+  const n = items.length >= 3 && simpleItem(items[1]) ? 2 : 1;
+  const startB = tag === 'ol' ? ` start="${start + n}"` : '';
+  return [`<${tag}${base}${startA} class="split-a"${wide}>${items.slice(0, n).join('\n')}</${tag}>`, `<${tag}${base}${startB} class="split-b"${wide}>${items.slice(n).join('\n')}</${tag}>`];
 }
 // 코드 상자가 화면에서 차지할 줄 수(넘쳐 접히는 줄 포함)
 function codeRows(b) {
@@ -303,28 +308,63 @@ function codeRows(b) {
   return rows;
 }
 // 긴 상자라도 머리·문단과 함께 한 쪽(단)에 들어갈 만하면 묶는다
-const fitsKeep = (b) => !isLong(b) || (/^<div class="code/.test(b) && codeRows(b) <= 34) || (/^<table/.test(b) && (b.match(/<tr>/g) || []).length <= 9);
+// 쪽을 넘겨 이어지는 긴 코드 상자·긴 표는 통째로 끌어오지 않는다(통째로 넘어가면 앞 쪽이 크게 빈다)
+const fitsKeep = (b) => !isLong(b);
+// 그 대신 긴 상자·표의 첫 몇 줄이 들어갈 자리를 묶음 끝에 잡아 둔다: 자리가 없으면 제목·문단도 다음 쪽으로 함께 간다
+const reserveFor = (b) => (b && !fitsKeep(b) ? (/^<table/.test(b) ? 150 : 100) : 0);
 const isList = (b) => /^<(ol|ul)\b/.test(b);
-function keepHead(head, body) {
+// 제목과 함께 끌어올 수 있는 덩어리: 문단·목록·코드·표·그림·짧은 알림 (풀이 상자처럼 큰 덩어리는 끌어오지 않는다)
+const smallBlock = (b) => /^<(p|ol|ul|div class="code|table|figure)\b/.test(b) || (/^<(blockquote|aside)\b/.test(b) && b.replace(/<[^>]+>/g, '').length < 600);
+function keepHead(head, body, strict = false) {
   const bl = topBlocks(body);
   // 맨 앞의 소제목은 그 아래 내용과 떨어지지 않게 함께 묶는다
   let k = 0;
   while (k < bl.length - 1 && /^<h[2-6]\b/.test(bl[k])) k++;
-  if (k >= bl.length || !fitsKeep(bl[k])) return k ? keepWrap(head, bl, k, body) : head + body;
+  if (k >= bl.length || !fitsKeep(bl[k]) || (strict && !smallBlock(bl[k]))) return k || reserveFor(bl[k]) ? keepWrap(head, bl, k, body) : head + body;
   if (isList(bl[k])) {
     const sp = splitFirstItem(bl[k]);
     if (sp) bl.splice(k, 1, ...sp);
+    else if (!simpleList(bl[k])) return k ? keepWrap(head, bl, k, body) : head + body;   // 상자가 든 목록은 끌어오지 않는다
   }
   const first = bl[k++];
-  // 첫 덩어리가 문단·짧은 명령 상자·목록 항목 하나면 그다음 덩어리(결과·표·코드)까지 묶는다
-  if ((first.startsWith('<p') || shortCode(first) || isList(first)) && k < bl.length && fitsKeep(bl[k]) && !isList(bl[k])) k++;
+  // 문단 다음이 목록이면 목록의 앞 항목까지 묶는다
+  if (first.startsWith('<p') && k < bl.length && isList(bl[k])) {
+    const sp = splitFirstItem(bl[k]);
+    if (sp) { bl.splice(k, 1, ...sp); return keepWrap(head, bl, k + 1, body); }
+  }
+  // 첫 덩어리가 문단·짧은 명령 상자·목록 앞 항목이면 그다음 덩어리(결과·표·코드)까지 묶는다
+  if ((first.startsWith('<p') || shortCode(first) || isList(first)) && k < bl.length && fitsKeep(bl[k]) && !isList(bl[k]) && (!strict || smallBlock(bl[k]))) k++;
   return keepWrap(head, bl, k, body);
 }
 function keepWrap(head, bl, k, body) {
-  const out = `<div class="keep">${head}${bl.slice(0, k).join('')}</div>${bl.slice(k).join('\n')}`;
+  // 묶음이 문단·제목으로 끝날 때만 다음 긴 덩어리의 첫 조각 자리를 잡는다 (상자·표로 끝나면 이미 덩어리가 끝난 것)
+  const last = k ? bl[k - 1] : topBlocks(head).pop() || '';
+  const r = /^<(p|h[2-6]|ol|ul|div class="(cref|answer-t|ccard-h))\b/.test(last) ? reserveFor(bl[k]) : 0;
+  const spacer = r ? `<div class="reserve" style="height:${r}px;margin-bottom:-${r}px"></div>` : '';
+  const out = `<div class="keep">${head}${bl.slice(0, k).join('')}${spacer}</div>${bl.slice(k).join('\n')}`;
   const text = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
   if (text(out) !== text(head + body)) throw new Error('머리 묶기에서 글자가 빠졌습니다: ' + text(head).slice(0, 30));   // 요소 밖 글자가 있으면 멈춘다
   return out;
+}
+// 제목만(또는 제목과 한두 줄만) 쪽 끝에 남지 않게, 제목마다 그 아래 첫 덩어리(문단이면 그다음 상자·표까지)와 묶는다
+// 한 문단 전체가 굵은 글씨인 짧은 줄(원고의 **소제목**)도 제목처럼 아래 덩어리와 묶는다
+const isHeading = (b) => /^<h[2-5]\b/.test(b) || /^<p><strong>[^<]{1,40}<\/strong><\/p>$/.test(b);
+const headPart = (b) => isHeading(b) || /^<div class="cref"/.test(b) || /^<p class="used-in"/.test(b);
+function keepHeadings(html) {
+  const bl = topBlocks(html), out = [];
+  let i = 0;
+  while (i < bl.length) {
+    if (!isHeading(bl[i])) { out.push(bl[i++]); continue; }
+    let j = i;
+    while (j < bl.length && headPart(bl[j])) j++;
+    let e = j;
+    while (e < bl.length && !isHeading(bl[e])) e++;
+    out.push(j < e ? keepHead(bl.slice(i, j).join('\n'), bl.slice(j, e).join('\n'), true) : bl.slice(i, j).join('\n'));
+    i = e;
+  }
+  const text = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+  if (text(out.join('')) !== text(html)) throw new Error('제목 묶기에서 글자가 빠졌습니다');
+  return out.join('\n');
 }
 function keepAnswers(html) {
   // 풀이 상자는 여는 줄과 닫는 줄이 따로 나오므로, 완성된 HTML에서 상자마다 안쪽을 찾아 묶는다
@@ -338,7 +378,7 @@ function keepAnswers(html) {
       if (depth === 0) { end = m.index; break; }
     }
     const inner = after.slice(0, end), rest = after.slice(end);
-    return `<div class="answer">${keepHead(`<div class="answer-t">${title}</div>`, inner)}${rest}`;
+    return `<div class="answer">${keepHead(`<div class="answer-t">${title}</div>`, keepHeadings(inner))}${rest}`;
   }).join('');
 }
 
@@ -429,6 +469,8 @@ ${body}
       const els = [...document.querySelectorAll('.mermaid')];
       const seq = (el) => /^\s*sequenceDiagram/.test(el.textContent);
       for (const el of [...els.filter((e) => !seq(e)), ...els.filter(seq)]) await mermaid.run({ nodes: [el] });
+      // mermaid가 점선 선의 무늬를 「실선 + 끝 2단위 틈」으로 잘못 계산하는 때가 있어, 무늬가 짧은 점선은 2단위 점선으로 맞춘다
+      document.querySelectorAll('path.edge-pattern-dotted').forEach((p) => { if (getComputedStyle(p).strokeDasharray.split(',').length < 6) p.style.strokeDasharray = '2 2'; });
       const isBad = (f) => { const g = f.querySelector('svg'); return !g || !g.getAttribute('viewBox'); };
       for (let i = 0; i < 30 && [...document.querySelectorAll('figure.diagram')].some(isBad); i++) await new Promise((r) => setTimeout(r, 100));   // 크기 계산이 늦게 끝나는 그림을 기다린다
       const bad = [...document.querySelectorAll('figure.diagram')].filter(isBad);
@@ -452,7 +494,7 @@ function conceptBody(ch) {
     toc.push({ no: c.plain ? '·' : c.id, title: c.title, id });
     html += c.plain ? h : h.replace(/(<\/h2>\n)/, `$1${usedLine(c)}`);
   }
-  return opener(ch, 'concept', toc) + `<main class="chap">${html}</main>`;
+  return opener(ch, 'concept', toc) + `<main class="chap">${keepHeadings(html)}</main>`;
 }
 
 function labBody(ch) {
@@ -464,7 +506,7 @@ function labBody(ch) {
     if (s.head) toc.push({ no: s.num || '·', title: s.title, id: h.match(/id="([^"]+)"/)[1] });
     html += h;
   }
-  return opener(ch, 'lab', toc) + `<main class="chap">${html}</main>`;
+  return opener(ch, 'lab', toc) + `<main class="chap">${keepHeadings(html)}</main>`;
 }
 
 function sideBody(ch) {
@@ -474,7 +516,7 @@ function sideBody(ch) {
   let html = '';
   for (const s of ch.labs) {
     s.chunks.forEach((k, ki) => {
-      const left = render(replaceMarks(k.md, ch, 'drop'), ctx);
+      const left = keepHeadings(render(replaceMarks(k.md, ch, 'drop'), ctx));
       if (ki === 0 && s.head) toc.push({ no: s.num || '·', title: s.title, id: left.match(/id="([^"]+)"/)[1] });
       const figs = [];
       const cards = k.refs.map((id) => {
@@ -489,7 +531,7 @@ function sideBody(ch) {
           figs.push(fig.replace('<figure class="diagram">', `<figure class="diagram wide"><figcaption class="fig-from"><b>${id}</b>${escTitle(c.title)} 그림</figcaption>`));
           return `<p class="fig-note">▼ 그림은 왼쪽 실습의 이 부분이 끝나는 곳에 크게 실었습니다.</p>`;
         });
-        return `<div class="ccard">${keepHead(`<div class="ccard-h"><b>${id}</b>${escTitle(c.title)}</div>`, body)}</div>`;
+        return `<div class="ccard">${keepHead(`<div class="ccard-h"><b>${id}</b>${escTitle(c.title)}</div>`, keepHeadings(body))}</div>`;
       }).join('');
       const cls = ['pair', k.refs.length ? '' : 'solo', ki ? 'cont' : ''].filter(Boolean).join(' ');
       html += `<section class="${cls}"><div class="lab-col">${left}</div>${k.refs.length ? `<aside class="concept-col"><div class="concept-col-t">📘 개념 정리</div>${cards}</aside>` : ''}</section>`;
@@ -512,6 +554,25 @@ async function toPdf(browser, ch, kind, body) {
   if (title.startsWith('MERMAID-ERROR')) fail(`${ch.dir} ${kind}: ${title}`);
   fs.mkdirSync(path.join(OUT_PDF, k.dir), { recursive: true });
   const out = path.join(OUT_PDF, k.dir, `${name}.pdf`);
+  // 묶음 끝에 잡아 둔 자리(.reserve)를, 인쇄 폭에서 잰 「다음 상자·표의 첫 조각」 높이로 맞춘다
+  // (표는 머리행과 앞의 두 행, 코드 상자는 첫 세 줄까지 — 이만큼 자리가 없으면 제목·문단도 다음 쪽으로 함께 간다)
+  await tab.setViewport({ width: Math.floor((kind === 'side' ? 271 : 176) * 96 / 25.4), height: 1000 });
+  await tab.emulateMediaType('print');
+  await tab.evaluate(() => document.querySelectorAll('.reserve').forEach((r) => {
+    const next = r.parentElement.nextElementSibling;
+    if (!next) return;
+    const top = next.getBoundingClientRect().top;
+    let bottom = top + 100;
+    if (next.tagName === 'TABLE') {
+      const rows = [...(next.tBodies[0]?.rows || [])].slice(0, 2);
+      if (rows.length) bottom = rows[rows.length - 1].getBoundingClientRect().bottom;
+    } else {
+      const lg = next.querySelector('.lg');
+      if (lg) bottom = lg.getBoundingClientRect().bottom;
+    }
+    const h = Math.ceil(bottom - top + parseFloat(getComputedStyle(next).marginTop || '0') + 14);
+    r.style.height = `${h}px`; r.style.marginBottom = `-${h}px`;
+  }));
   await tab.pdf({ path: out, preferCSSPageSize: true, printBackground: true, outline: true, tagged: true });
   // 쪽 폭을 넘는 표·상자가 있으면 크롬이 PDF 전체를 줄여 찍으므로(글자가 작아지고 잘림) 인쇄 폭으로 다시 재어 막는다
   const width = Math.floor((kind === 'side' ? 271 : 176) * 96 / 25.4);   // 쪽 폭 − 좌우 여백 (textbook.css @page)

@@ -8,8 +8,8 @@
 
 ```mermaid
 flowchart LR
-    T["인덱스 템플릿<br/>orders-template<br/>패턴 orders-*"] -. "만들 때 적용" .-> I1["orders-001"]
-    T -. "만들 때 적용" .-> I2["orders-002"]
+    T["인덱스 템플릿<br/>orders-template<br/>패턴 orders-*"] -. "만들 때 적용" .- I1["orders-001"]
+    T -. "만들 때 적용" .- I2["orders-002"]
     S[("원본<br/>kibana_sample_data_ecommerce")] -- "10건 읽기" --> P["Python"]
     P -- "_bulk<br/>_id = order_id" --> I1
     P -- "_bulk<br/>_id = order_id" --> I2

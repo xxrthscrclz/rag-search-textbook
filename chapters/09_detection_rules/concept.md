@@ -244,6 +244,7 @@ Kibana ──POST JSON──▶ FastAPI ──▶ Pydantic 검사
 block-beta
     columns 9
     A["로그 파일"] space B["Elasticsearch<br/>filebeat-*"] space C["탐지 규칙<br/>실행"] space D["경보 문서<br/>Alerts"] space E["Webhook 액션"]
+    space:9
     space:8 F["수신 앱"]
     A --> B
     B --> C
